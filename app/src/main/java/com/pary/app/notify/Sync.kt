@@ -20,8 +20,8 @@ import com.pary.app.data.Lesson
 import com.pary.app.data.Logic
 import com.pary.app.data.Store
 import com.pary.app.data.taskAlarmRequestCode
-import com.pary.app.data.taskNotificationId
 import com.pary.app.data.TelegramApi
+import com.pary.app.data.taskNotificationId
 import org.json.JSONArray
 import java.time.Duration
 import java.time.LocalDate
@@ -36,7 +36,6 @@ object Sync {
 
     private const val ID_STATUS = 1
     private const val ID_ALARM = 2
-    private const val ID_TASK_BASE = 1000
     private const val ID_DRAFT_BASE = 20000
     private const val PREFS = "pary"
 
