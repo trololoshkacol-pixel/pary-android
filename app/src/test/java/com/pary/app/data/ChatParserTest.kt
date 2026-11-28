@@ -30,4 +30,10 @@ class ChatParserTest {
             ChatParser.dueFrom("Сдать 05.01", now),
         )
     }
+
+    @Test
+    fun numericDateRejectsExtraDigitsInsteadOfParsingAValidLookingSuffix() {
+        assertEquals(null, ChatParser.dueFrom("Сдать до 123.12.2025", now))
+        assertEquals(null, ChatParser.dueFrom("Сдать до 25.12.202", now))
+    }
 }

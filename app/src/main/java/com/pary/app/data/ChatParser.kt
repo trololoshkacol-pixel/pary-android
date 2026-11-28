@@ -101,7 +101,7 @@ object ChatParser {
         val t = text.lowercase()
         val today = now.toLocalDate()
 
-        Regex("""(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?""").find(t)?.let { m ->
+        Regex("""(?<!\d)(\d{1,2})[./](\d{1,2})(?:[./](\d{2}|\d{4}))?(?!\d)""").find(t)?.let { m ->
             val d = m.groupValues[1].toIntOrNull() ?: return@let
             val mo = m.groupValues[2].toIntOrNull() ?: return@let
             if (d !in 1..31 || mo !in 1..12) return@let
