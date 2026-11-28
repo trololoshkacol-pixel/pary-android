@@ -145,7 +145,10 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                                 .background(
                                     if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                                 )
-                                .clickable { Store.setWeek(p) }
+                                .clickable {
+                                    Store.setWeek(p)
+                                    view = if (p == Parity.NUM) 0 else 1
+                                }
                                 .padding(vertical = 10.dp),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )

@@ -54,14 +54,21 @@ object Logic {
     /** Непрерывные «тихие» отрезки дня: короткие перерывы между парами не растягивают тишину. */
     fun silentSpans(day: List<Lesson>, gapMin: Long = 40): List<Pair<LocalTime, LocalTime>> {
         val out = mutableListOf<Pair<LocalTime, LocalTime>>()
+        var previousWasQuiet = false
         for (l in day.sortedBy { it.start }) {
-            if (!l.quiet) continue
+            if (!l.quiet) {
+                // A lesson that should not be silenced is a hard boundary, even
+                // when the quiet lessons on either side are close together.
+                previousWasQuiet = false
+                continue
+            }
             val last = out.lastOrNull()
-            if (last != null && Duration.between(last.second, l.start).toMinutes() <= gapMin) {
-                out[out.size - 1] = last.first to l.end
+            if (previousWasQuiet && last != null && Duration.between(last.second, l.start).toMinutes() <= gapMin) {
+                out[out.lastIndex] = last.first to l.end
             } else {
                 out.add(l.start to l.end)
             }
+            previousWasQuiet = true
         }
         return out
     }

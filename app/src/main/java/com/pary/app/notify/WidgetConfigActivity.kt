@@ -3,6 +3,7 @@ package com.pary.app.notify
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.content.ComponentName
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
@@ -37,7 +38,7 @@ class WidgetConfigActivity : Activity() {
             AppWidgetManager.INVALID_APPWIDGET_ID,
         ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
         setResult(RESULT_CANCELED)
-        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+        if (!isOwnedWidgetId(widgetId)) {
             finish()
             return
         }
@@ -121,6 +122,15 @@ class WidgetConfigActivity : Activity() {
         }
         setContentView(root)
         title = "Настроить виджет Pary"
+    }
+
+    private fun isOwnedWidgetId(id: Int): Boolean {
+        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return false
+        val provider = ComponentName(this, WidgetProvider::class.java)
+        val info = runCatching {
+            AppWidgetManager.getInstance(this).getAppWidgetInfo(id)
+        }.getOrNull() ?: return false
+        return info.provider == provider
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
