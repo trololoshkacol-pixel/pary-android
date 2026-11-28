@@ -238,7 +238,8 @@ object Store {
 
     fun updateTelegramStatus(v: String, notify: Boolean = true) {
         telegramStatus = v
-        persist(notify)
+        sp?.edit()?.putString("tg_status", v)?.apply()
+        if (notify) onChanged?.invoke()
     }
 
     fun isChatHomework(text: String): Boolean = MiniBrain.judge(brain, text)
@@ -279,7 +280,7 @@ object Store {
         if (norm.isBlank()) return false
         if (chatDrafts.any { it.text.trim().lowercase() == norm && it.chat == draft.chat }) return false
         chatDrafts = (chatDrafts + draft).takeLast(60)
-        persist(notify)
+        persistChatDrafts(notify)
         return true
     }
 
@@ -445,7 +446,14 @@ object Store {
         return a.toString()
     }
 
-    private fun persist(notify: Boolean = true) {
+    private fun persistChatDrafts(notify: Boolean) {
+        sp?.edit()
+            ?.putString("chat_drafts", JSONArray().also { a -> chatDrafts.forEach { a.put(it.toJson()) } }.toString())
+            ?.apply()
+        if (notify) onChanged?.invoke()
+    }
+
+    private fun persist() {
         val s = sp ?: return
         val e = s.edit()
         e.putString("lessons", JSONArray().also { a -> lessons.forEach { a.put(it.toJson()) } }.toString())
@@ -491,7 +499,7 @@ object Store {
             runCatching { Secure.encrypt(platonusPassword) }.getOrNull()?.let { e.putString("plat_pass", it) }
         }
         e.apply()
-        if (notify) onChanged?.invoke()
+        onChanged?.invoke()
     }
 
     // ---------- резервная копия ----------
