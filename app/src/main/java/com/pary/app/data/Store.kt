@@ -52,6 +52,7 @@ object Store {
     var focusTodayMin by mutableStateOf(0); private set
     var focusTodaySessions by mutableStateOf(0); private set
     var focusGoalMin by mutableStateOf(90); private set
+    var focusSessions by mutableStateOf(emptyList<FocusSession>()); private set
     private var focusDate = LocalDate.now().toString()
     var animations by mutableStateOf(true); private set
     var silentMode by mutableStateOf(true); private set
@@ -95,6 +96,8 @@ object Store {
         focusDate = s.getString("focus_date", LocalDate.now().toString()) ?: LocalDate.now().toString()
         focusTodayMin = s.getInt("focus_today_min", 0).coerceAtLeast(0)
         focusTodaySessions = s.getInt("focus_today_sessions", 0).coerceAtLeast(0)
+        focusSessions = readArray(s.getString("focus_sessions_v1", null), FocusSession::from)
+            .filterNotNull().sortedBy { it.completedAt }.takeLast(500)
         focusGoalMin = s.getInt("focus_goal_min", 90).coerceIn(15, 480)
         if (focusDate != LocalDate.now().toString()) {
             focusDate = LocalDate.now().toString()
@@ -115,7 +118,7 @@ object Store {
         }
         platonusUrl = s.getString("plat_url", AppDefaults.platonusUrl) ?: AppDefaults.platonusUrl
         platonusLogin = s.getString("plat_login", "") ?: ""
-        platonusPassword = Secure.decrypt(s.getString("plat_pass", "") ?: "")
+        platonusPassword = readSecret(s, "plat_pass")
         platonusStatus = s.getString("plat_status", "") ?: ""
         platonusLastSync = s.getLong("plat_last", 0L)
         platonusGpa = s.getString("plat_gpa", "") ?: ""
@@ -125,7 +128,7 @@ object Store {
         widgetMode = s.getString("widget_mode", "next") ?: "next"
         chatDrafts = readArray(s.getString("chat_drafts", null), ::chatDraftFrom)
         watchChats = s.getBoolean("watch_chats", AppDefaults.watchChatsEnabled)
-        telegramToken = Secure.decrypt(s.getString("tg_token", "") ?: "")
+        telegramToken = readSecret(s, "tg_token")
         telegramAuto = s.getBoolean("tg_auto", false)
         telegramOffset = s.getLong("tg_offset", 0L)
         telegramStatus = s.getString("tg_status", "") ?: ""
@@ -141,6 +144,19 @@ object Store {
             .getOrElse { LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) }
         ready = true
         if (!s.contains("att")) attachFromLegacy(s)
+    }
+
+    /** Reads legacy plaintext credentials and replaces them with Keystore ciphertext when possible. */
+    private fun readSecret(s: SharedPreferences, key: String): String {
+        val stored = s.getString(key, "") ?: ""
+        val value = Secure.decrypt(stored)
+        if (Secure.needsMigration(stored) && value.isNotEmpty()) {
+            runCatching { Secure.encrypt(value) }.onSuccess { encrypted ->
+                // Keep the original value if Keystore is temporarily unavailable.
+                s.edit().putString(key, encrypted).commit()
+            }
+        }
+        return value
     }
 
     private fun loadAttendance(s: SharedPreferences): Map<String, Att> {
@@ -192,7 +208,8 @@ object Store {
     fun updateFocusGoal(minutes: Int) { focusGoalMin = minutes.coerceIn(15, 480); persist() }
     fun recordFocusSession(minutes: Int) {
         if (minutes !in 1..240) return
-        val today = LocalDate.now().toString()
+        val completedAt = LocalDateTime.now()
+        val today = completedAt.toLocalDate().toString()
         if (focusDate != today) {
             focusDate = today
             focusTodayMin = 0
@@ -200,6 +217,8 @@ object Store {
         }
         focusTodayMin += minutes
         focusTodaySessions += 1
+        focusSessions = (focusSessions + FocusSession(completedAt = completedAt, minutes = minutes))
+            .sortedBy { it.completedAt }.takeLast(500)
         persist()
     }
     fun updateAnimations(v: Boolean) { animations = v; persist() }
@@ -231,14 +250,17 @@ object Store {
         persist()
     }
 
-    fun updateTelegramOffset(v: Long) {
-        telegramOffset = v
-        persist()
+    fun updateTelegramOffset(v: Long): Boolean {
+        val next = maxOf(telegramOffset, v)
+        val saved = sp?.edit()?.putLong("tg_offset", next)?.commit() ?: false
+        if (saved) telegramOffset = next
+        return saved
     }
 
-    fun updateTelegramStatus(v: String) {
+    fun updateTelegramStatus(v: String, notify: Boolean = true) {
         telegramStatus = v
-        persist()
+        sp?.edit()?.putString("tg_status", v)?.apply()
+        if (notify) onChanged?.invoke()
     }
 
     fun isChatHomework(text: String): Boolean = MiniBrain.judge(brain, text)
@@ -274,12 +296,12 @@ object Store {
     }
 
     /** Кладёт черновик задачи; одинаковые сообщения не дублируются. */
-    fun addChatDraft(draft: ChatDraft): Boolean {
+    fun addChatDraft(draft: ChatDraft, notify: Boolean = true): Boolean {
         val norm = draft.text.trim().lowercase()
         if (norm.isBlank()) return false
         if (chatDrafts.any { it.text.trim().lowercase() == norm && it.chat == draft.chat }) return false
         chatDrafts = (chatDrafts + draft).takeLast(60)
-        persist()
+        persistChatDrafts(notify)
         return true
     }
 
@@ -445,6 +467,13 @@ object Store {
         return a.toString()
     }
 
+    private fun persistChatDrafts(notify: Boolean) {
+        sp?.edit()
+            ?.putString("chat_drafts", JSONArray().also { a -> chatDrafts.forEach { a.put(it.toJson()) } }.toString())
+            ?.apply()
+        if (notify) onChanged?.invoke()
+    }
+
     private fun persist() {
         val s = sp ?: return
         val e = s.edit()
@@ -474,6 +503,7 @@ object Store {
         e.putString("plat_status", platonusStatus)
             .putString("plat_gpa", platonusGpa).putString("plat_name", platonusName)
             .putString("plat_group", platonusGroup)
+        e.putString("focus_sessions_v1", JSONArray().also { a -> focusSessions.forEach { a.put(it.toJson()) } }.toString())
         e.putString("theme", theme).putInt("accent", accent).putBoolean("anim", animations)
             .putString("focus_date", focusDate).putInt("focus_today_min", focusTodayMin)
             .putInt("focus_today_sessions", focusTodaySessions).putInt("focus_goal_min", focusGoalMin)
@@ -496,8 +526,24 @@ object Store {
 
     // ---------- резервная копия ----------
 
+    private fun <T> readBackupArray(
+        root: JSONObject,
+        key: String,
+        parse: (JSONObject) -> T,
+    ): List<T>? {
+        val array = root.optJSONArray(key) ?: return null
+        val result = ArrayList<T>(array.length())
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: return null
+            val parsed = runCatching { parse(item) }.getOrNull() ?: return null
+            result += parsed
+        }
+        return result
+    }
+
     fun exportJson(): String = JSONObject()
-        .put("version", 5)
+        .put("version", 6)
+        .put("focusSessions", JSONArray().also { a -> focusSessions.forEach { a.put(it.toJson()) } })
         .put("lessons", JSONArray().also { a -> lessons.forEach { a.put(it.toJson()) } })
         .put("tasks", JSONArray().also { a -> tasks.forEach { a.put(it.toJson()) } })
         .put("grades", JSONArray().also { a -> grades.forEach { a.put(it.toJson()) } })
@@ -510,18 +556,23 @@ object Store {
     fun importJson(text: String): Boolean {
         return try {
             val o = JSONObject(text)
-            val l = readArray(o.optJSONArray("lessons")?.toString(), ::lessonFrom).filterIsInstance<Lesson>()
-            val t = readArray(o.optJSONArray("tasks")?.toString(), ::taskFrom).filterIsInstance<Task>()
-            val g = readArray(o.optJSONArray("grades")?.toString(), ::gradeFrom).filterIsInstance<Grade>()
-            val ex = readArray(o.optJSONArray("exams")?.toString(), ::examFrom).filterIsInstance<Exam>()
-            val gb = readArray(o.optJSONArray("gradebook")?.toString(), GradebookSubject::from)
-            val n = readArray(o.optJSONArray("notes")?.toString(), ::noteFrom).filterIsInstance<Note>()
-            val at = readArray(o.optJSONArray("att")?.toString(), { x ->
-                Att(x.optString("k"), x.optBoolean("p", true), x.optString("s"))
-            }).filterIsInstance<Att>()
-            val hasAnySection = listOf("lessons", "tasks", "grades", "gradebook", "exams", "notes", "att").any(o::has)
-            if (!hasAnySection || (l.isEmpty() && t.isEmpty() && g.isEmpty() && gb.isEmpty() && ex.isEmpty() && n.isEmpty() && at.isEmpty())) return false
+            val hasAnySection = listOf("lessons", "tasks", "grades", "gradebook", "exams", "notes", "att", "focusSessions").any(o::has)
+            if (!hasAnySection) return false
 
+            // Present sections must be valid arrays. A malformed value must never be
+            // interpreted as an empty list, because that could erase existing data.
+            val l = if (o.has("lessons")) readBackupArray(o, "lessons", ::lessonFrom) ?: return false else emptyList()
+            val t = if (o.has("tasks")) readBackupArray(o, "tasks", ::taskFrom) ?: return false else emptyList()
+            val g = if (o.has("grades")) readBackupArray(o, "grades", ::gradeFrom) ?: return false else emptyList()
+            val ex = if (o.has("exams")) readBackupArray(o, "exams", ::examFrom) ?: return false else emptyList()
+            val gb = if (o.has("gradebook")) readBackupArray(o, "gradebook", GradebookSubject::from) ?: return false else emptyList()
+            val n = if (o.has("notes")) readBackupArray(o, "notes", ::noteFrom) ?: return false else emptyList()
+            val at = if (o.has("att")) readBackupArray(o, "att") { x ->
+                Att(x.optString("k"), x.optBoolean("p", true), x.optString("s"))
+            } ?: return false else emptyList()
+            val fs = if (o.has("focusSessions")) readBackupArray(o, "focusSessions", FocusSession::from) ?: return false else emptyList()
+
+            // Empty but valid exports are intentional and must be restorable.
             // Partial backups update only the sections they actually contain.
             // This prevents a gradebook-only backup from erasing tasks, grades or attendance.
             if (o.has("lessons")) lessons = l
@@ -531,6 +582,7 @@ object Store {
             if (o.has("exams")) exams = ex
             if (o.has("notes")) notes = n
             if (o.has("att")) attendance = at.associateBy { it.key }
+            if (o.has("focusSessions")) focusSessions = fs.sortedBy { it.completedAt }.takeLast(500)
             persist()
             true
         } catch (e: Exception) {

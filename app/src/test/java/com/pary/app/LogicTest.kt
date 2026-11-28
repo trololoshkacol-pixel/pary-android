@@ -5,7 +5,12 @@ import com.pary.app.data.Lesson
 import com.pary.app.data.Parity
 import com.pary.app.data.Task
 import com.pary.app.data.TaskBucket
+import com.pary.app.data.Secure
+import com.pary.app.ui.screens.freeWindows
+import com.pary.app.data.taskAlarmRequestCode
+import com.pary.app.data.taskNotificationId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -19,6 +24,29 @@ class LogicTest {
         assertEquals("", com.pary.app.data.AppDefaults.platonusUrl)
         assertEquals(false, com.pary.app.data.AppDefaults.watchChatsEnabled)
         assertEquals(emptyList<com.pary.app.data.Lesson>(), com.pary.app.data.AppDefaults.lessons)
+    }
+
+    @Test
+    fun freeWindowsDoNotAppearInsideOverlappingLessons() {
+        val lessons = listOf(
+            Lesson(id = 1L, name = "Длинная пара", day = 0, start = LocalTime.of(9, 0), end = LocalTime.of(12, 0)),
+            Lesson(id = 2L, name = "Вложенная пара", day = 0, start = LocalTime.of(10, 0), end = LocalTime.of(10, 30)),
+            Lesson(id = 3L, name = "Ещё одна пара", day = 0, start = LocalTime.of(11, 0), end = LocalTime.of(11, 30)),
+            Lesson(id = 4L, name = "После", day = 0, start = LocalTime.of(13, 0), end = LocalTime.of(14, 0)),
+        )
+
+        assertEquals(1, freeWindows(lessons).size)
+        assertEquals(LocalTime.of(12, 0), freeWindows(lessons).single().from)
+        assertEquals(LocalTime.of(13, 0), freeWindows(lessons).single().to)
+        assertEquals(60, freeWindows(lessons).single().minutes)
+    }
+
+    @Test
+    fun legacySecretsAreMarkedForEncryptionMigration() {
+        assertEquals(true, Secure.needsMigration("legacy-token"))
+        assertEquals(true, Secure.needsMigration("plain:legacy-password"))
+        assertEquals(false, Secure.needsMigration("enc:YWJj"))
+        assertEquals(false, Secure.needsMigration(""))
     }
 
     private val anchor = LocalDate.of(2026, 11, 16) // понедельник
@@ -117,6 +145,34 @@ class LogicTest {
         assertEquals("1 ч 30 мин", Logic.humanLeft(now.plusMinutes(90), now))
         assertEquals("2 д", Logic.humanLeft(now.plusDays(2), now))
     }
+    @Test
+    fun taskAlarmAndNotificationIdsDoNotRepeatEveryMillionOrBillionMilliseconds() {
+        val firstId = 1_700_000_000_000L
+        val secondId = firstId + 1_000_000L
+        val thirdId = firstId + (1L shl 32)
+
+        assertNotEquals(taskAlarmRequestCode(firstId), taskAlarmRequestCode(secondId))
+        assertNotEquals(taskNotificationId(firstId), taskNotificationId(thirdId))
+        assertNotEquals(taskNotificationId(firstId), taskNotificationId(secondId))
+    }
+
+    @Test
+    fun nonQuietLessonBreaksSilentSpanEvenWhenQuietLessonsAreWithinMergeGap() {
+        val lessons = listOf(
+            Lesson(start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), quiet = true),
+            Lesson(start = LocalTime.of(10, 10), end = LocalTime.of(10, 30), quiet = false),
+            Lesson(start = LocalTime.of(10, 40), end = LocalTime.of(11, 30), quiet = true),
+        )
+
+        assertEquals(
+            listOf(
+                LocalTime.of(9, 0) to LocalTime.of(10, 0),
+                LocalTime.of(10, 40) to LocalTime.of(11, 30),
+            ),
+            Logic.silentSpans(lessons),
+        )
+    }
+
     @Test
     fun currentLessonFindsEarliestMatchingLessonEvenWhenInputIsUnsorted() {
         val now = LocalDateTime.of(2026, 11, 23, 10, 15)

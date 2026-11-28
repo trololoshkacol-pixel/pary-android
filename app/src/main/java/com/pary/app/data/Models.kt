@@ -11,6 +11,11 @@ private val idGen = AtomicLong(System.currentTimeMillis())
 
 fun newId(): Long = idGen.incrementAndGet()
 
+/** Stable 32-bit identifiers for Android PendingIntent and notification APIs. */
+fun taskAlarmRequestCode(taskId: Long): Int = taskId.hashCode()
+
+fun taskNotificationId(taskId: Long): Int = 100_000 + (taskId.hashCode() and 0x3fff_ffff)
+
 /** Empty, user-neutral data for a fresh installation. */
 object AppDefaults {
     const val profileGroup = ""
@@ -87,6 +92,29 @@ data class Note(
     val text: String = "",
     val at: LocalDateTime = LocalDateTime.now(),
 )
+
+/** A completed focus interval, retained for weekly productivity history. */
+data class FocusSession(
+    val id: Long = newId(),
+    val completedAt: LocalDateTime = LocalDateTime.now(),
+    val minutes: Int = 25,
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("id", id).put("at", completedAt.toString()).put("minutes", minutes)
+
+    companion object {
+        fun from(o: JSONObject): FocusSession? {
+            val completedAt = runCatching { LocalDateTime.parse(o.optString("at")) }.getOrNull() ?: return null
+            val minutes = o.optInt("minutes", 0)
+            if (minutes !in 1..240) return null
+            return FocusSession(
+                id = o.optLong("id", newId()),
+                completedAt = completedAt,
+                minutes = minutes,
+            )
+        }
+    }
+}
 
 // ---------- JSON ----------
 
