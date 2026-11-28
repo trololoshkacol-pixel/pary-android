@@ -510,20 +510,35 @@ object Store {
     fun importJson(text: String): Boolean {
         return try {
             val o = JSONObject(text)
-            val l = readArray(o.optJSONArray("lessons")?.toString(), ::lessonFrom).filterIsInstance<Lesson>()
-            val t = readArray(o.optJSONArray("tasks")?.toString(), ::taskFrom).filterIsInstance<Task>()
-            val g = readArray(o.optJSONArray("grades")?.toString(), ::gradeFrom).filterIsInstance<Grade>()
-            val ex = readArray(o.optJSONArray("exams")?.toString(), ::examFrom).filterIsInstance<Exam>()
-            val gb = readArray(o.optJSONArray("gradebook")?.toString(), GradebookSubject::from)
-            val n = readArray(o.optJSONArray("notes")?.toString(), ::noteFrom).filterIsInstance<Note>()
-            val at = readArray(o.optJSONArray("att")?.toString(), { x ->
+            val sectionKeys = listOf("lessons", "tasks", "grades", "gradebook", "exams", "notes", "att")
+            if (sectionKeys.none(o::has)) return false
+
+            // A present section must be a valid array of objects. Do not silently
+            // interpret malformed data as an empty list and erase existing records.
+            fun <T> parseSection(key: String, parse: (JSONObject) -> T): List<T>? {
+                if (!o.has(key)) return emptyList()
+                val array = o.optJSONArray(key) ?: return null
+                val values = ArrayList<T>(array.length())
+                for (index in 0 until array.length()) {
+                    val item = array.opt(index) as? JSONObject ?: return null
+                    val value = runCatching { parse(item) }.getOrNull() ?: return null
+                    values.add(value)
+                }
+                return values
+            }
+
+            val l = parseSection("lessons", ::lessonFrom) ?: return false
+            val t = parseSection("tasks", ::taskFrom) ?: return false
+            val g = parseSection("grades", ::gradeFrom) ?: return false
+            val gb = parseSection("gradebook", GradebookSubject::from) ?: return false
+            val ex = parseSection("exams", ::examFrom) ?: return false
+            val n = parseSection("notes", ::noteFrom) ?: return false
+            val at = parseSection("att") { x ->
                 Att(x.optString("k"), x.optBoolean("p", true), x.optString("s"))
-            }).filterIsInstance<Att>()
-            val hasAnySection = listOf("lessons", "tasks", "grades", "gradebook", "exams", "notes", "att").any(o::has)
-            if (!hasAnySection || (l.isEmpty() && t.isEmpty() && g.isEmpty() && gb.isEmpty() && ex.isEmpty() && n.isEmpty() && at.isEmpty())) return false
+            } ?: return false
 
             // Partial backups update only the sections they actually contain.
-            // This prevents a gradebook-only backup from erasing tasks, grades or attendance.
+            // Empty arrays are valid and intentionally clear that section.
             if (o.has("lessons")) lessons = l
             if (o.has("tasks")) tasks = t
             if (o.has("grades")) grades = g
