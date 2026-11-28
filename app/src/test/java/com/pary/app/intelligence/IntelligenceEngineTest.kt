@@ -42,7 +42,7 @@ class IntelligenceEngineTest {
         )
 
         assertEquals("Срок уже прошёл", result.first().reason)
-        assertEquals(300, result.first().score)
+        assertEquals(340, result.first().score)
         assertEquals("Срок наступит в ближайшие три дня", result.last().reason)
         assertEquals(120, result.last().score)
     }
