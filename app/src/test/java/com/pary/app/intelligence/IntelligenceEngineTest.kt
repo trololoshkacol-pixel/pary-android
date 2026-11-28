@@ -14,7 +14,7 @@ class IntelligenceEngineTest {
 
     @Test
     fun plannerRanksOverdueAndUrgentTasksBeforeUnscheduledTasks() {
-        val overdue = Task(id = 1, title = "Просрочено", due = now.minusHours(1))
+        val overdue = Task(id = 1, title = "Просрочено", due = now.minusMinutes(30))
         val tomorrow = Task(id = 2, title = "Завтра", due = now.plusHours(12))
         val later = Task(id = 3, title = "Без срока", priority = 2)
 
@@ -24,6 +24,45 @@ class IntelligenceEngineTest {
 
         assertEquals(listOf(1L, 2L, 3L), result.map { it.task.id })
         assertEquals("Срок уже прошёл", result.first().reason)
+    }
+
+
+    @Test
+    fun plannerDoesNotRoundRecentOverdueDeadlinesIntoTheFuture() {
+        val overdue = Task(id = 10, title = "Опоздали на 30 минут", due = now.minusMinutes(30))
+        val inOneDayAndHalfHour = Task(
+            id = 11,
+            title = "Через 24 часа 30 минут",
+            due = now.plusHours(24).plusMinutes(30),
+            priority = 0,
+        )
+
+        val result = IntelligenceEngine.planTasks(
+            StudentContext(now = now, tasks = listOf(inOneDayAndHalfHour, overdue)),
+        )
+
+        assertEquals("Срок уже прошёл", result.first().reason)
+        assertEquals(300, result.first().score)
+        assertEquals("Срок наступит в ближайшие три дня", result.last().reason)
+        assertEquals(120, result.last().score)
+    }
+
+    @Test
+    fun analyzerSeparatesOverdueTasksFromRemainingTasksDueToday() {
+        val context = StudentContext(
+            now = now,
+            tasks = listOf(
+                Task(title = "Уже просрочено", due = now.minusHours(1)),
+                Task(title = "Ещё предстоит", due = now.plusHours(2)),
+            ),
+        )
+
+        val insights = IntelligenceEngine.analyze(context)
+        val overdue = insights.single { it.kind == InsightKind.OVERDUE_TASKS }
+        val dueToday = insights.single { it.kind == InsightKind.TASKS_DUE_TODAY }
+
+        assertTrue(overdue.description.contains("1"))
+        assertTrue(dueToday.description.contains("1"))
     }
 
     @Test

@@ -50,7 +50,9 @@ object IntelligenceEngine {
             )
         }
 
-        val dueToday = openTasks.count { it.due?.toLocalDate() == context.now.toLocalDate() }
+        val dueToday = openTasks.count { task ->
+            task.due?.let { it.toLocalDate() == context.now.toLocalDate() && !it.isBefore(context.now) } == true
+        }
         if (dueToday > 0) {
             insights += StudyInsight(
                 kind = InsightKind.TASKS_DUE_TODAY,
@@ -96,21 +98,21 @@ object IntelligenceEngine {
         context.tasks.asSequence()
             .filterNot { it.done }
             .map { task ->
-                val hoursUntilDue = task.due?.let { Duration.between(context.now, it).toHours() }
+                val timeUntilDue = task.due?.let { Duration.between(context.now, it) }
                 val deadlineScore = when {
-                    hoursUntilDue == null -> 0
-                    hoursUntilDue < 0 -> 300
-                    hoursUntilDue <= 24 -> 200
-                    hoursUntilDue <= 72 -> 120
-                    hoursUntilDue <= 168 -> 60
+                    timeUntilDue == null -> 0
+                    timeUntilDue.isNegative -> 300
+                    timeUntilDue <= Duration.ofHours(24) -> 200
+                    timeUntilDue <= Duration.ofHours(72) -> 120
+                    timeUntilDue <= Duration.ofHours(168) -> 60
                     else -> 0
                 }
                 val score = task.priority.coerceIn(0, 2) * 40 + deadlineScore
                 val reason = when {
-                    hoursUntilDue != null && hoursUntilDue < 0 -> "Срок уже прошёл"
-                    hoursUntilDue != null && hoursUntilDue <= 24 -> "Срок наступит в течение суток"
+                    timeUntilDue?.isNegative == true -> "Срок уже прошёл"
+                    timeUntilDue != null && timeUntilDue <= Duration.ofHours(24) -> "Срок наступит в течение суток"
                     task.priority == 2 -> "Высокий приоритет"
-                    hoursUntilDue != null && hoursUntilDue <= 72 -> "Срок наступит в ближайшие три дня"
+                    timeUntilDue != null && timeUntilDue <= Duration.ofHours(72) -> "Срок наступит в ближайшие три дня"
                     else -> "Можно запланировать позже"
                 }
                 PlannedTask(task, score, reason)
