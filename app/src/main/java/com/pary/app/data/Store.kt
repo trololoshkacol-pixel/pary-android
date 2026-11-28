@@ -232,8 +232,10 @@ object Store {
     }
 
     fun updateTelegramOffset(v: Long): Boolean {
-        telegramOffset = maxOf(telegramOffset, v)
-        return sp?.edit()?.putLong("tg_offset", telegramOffset)?.commit() ?: false
+        val next = maxOf(telegramOffset, v)
+        val saved = sp?.edit()?.putLong("tg_offset", next)?.commit() ?: false
+        if (saved) telegramOffset = next
+        return saved
     }
 
     fun updateTelegramStatus(v: String, notify: Boolean = true) {
