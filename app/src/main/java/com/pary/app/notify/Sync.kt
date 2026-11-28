@@ -707,22 +707,23 @@ object Sync {
             val (updates, next) = pair
             var added = 0
             for (u in updates) {
-                if (u.text.length < 4) continue
-                if (!Store.isChatHomework(u.text)) continue
-                val draft = com.pary.app.data.ChatDraft(
-                    text = u.text.take(200),
-                    chat = u.chatTitle,
-                    pkg = "telegram_bot",
-                    due = com.pary.app.data.ChatParser.dueFrom(u.text),
-                )
-                if (Store.addChatDraft(draft)) {
-                    added++
-                    // Notification delivery must not roll back a successfully persisted draft.
-                    runCatching { notifyDraft(ctx, draft) }
+                if (u.text.length >= 4 && Store.isChatHomework(u.text)) {
+                    val draft = com.pary.app.data.ChatDraft(
+                        text = u.text.take(200),
+                        chat = u.chatTitle,
+                        pkg = "telegram_bot",
+                        due = com.pary.app.data.ChatParser.dueFrom(u.text),
+                    )
+                    if (Store.addChatDraft(draft)) {
+                        added++
+                        // Notification delivery must not roll back a successfully persisted draft.
+                        runCatching { notifyDraft(ctx, draft) }
+                    }
                 }
+                // Checkpoint each update so a later failure cannot replay the whole batch.
+                Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1))
             }
-            // Advance the offset only after every update has been processed and persisted.
-            Store.updateTelegramOffset(next)
+            Store.updateTelegramOffset(maxOf(Store.telegramOffset, next))
             if (added > 0) {
                 Store.updateTelegramStatus("Новых сообщений с ДЗ: $added")
                 refresh(ctx)
