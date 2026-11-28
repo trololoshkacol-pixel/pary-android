@@ -48,7 +48,7 @@ android {
     buildTypes {
         debug {
             // Keep the preview installable alongside the stable app without replacing its data.
-            applicationIdSuffix = ".preview"
+            applicationIdSuffix = ".preview2"
         }
         release {
             isMinifyEnabled = false
