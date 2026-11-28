@@ -105,8 +105,17 @@ object ChatParser {
             val d = m.groupValues[1].toIntOrNull() ?: return@let
             val mo = m.groupValues[2].toIntOrNull() ?: return@let
             if (d !in 1..31 || mo !in 1..12) return@let
-            var date = runCatching { LocalDate.of(today.year, mo, d) }.getOrNull() ?: return@let
-            if (date.isBefore(today)) date = date.plusYears(1)
+            val yearText = m.groupValues[3]
+            val explicitYear = yearText.isNotBlank()
+            val parsedYear = yearText.toIntOrNull()
+            val year = when {
+                !explicitYear -> today.year
+                parsedYear == null -> return@let
+                yearText.length == 2 -> 2000 + parsedYear
+                else -> parsedYear
+            }
+            var date = runCatching { LocalDate.of(year, mo, d) }.getOrNull() ?: return@let
+            if (!explicitYear && date.isBefore(today)) date = date.plusYears(1)
             return date.atTime(DEADLINE)
         }
 
