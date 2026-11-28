@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -95,7 +97,7 @@ fun IntelligenceScreen(modifier: Modifier = Modifier) {
         if (report.plannedTasks.isEmpty()) {
             item {
                 EmptyState(
-                    icon = androidx.compose.material.icons.Icons.Filled.CheckCircle,
+                    icon = Icons.Filled.CheckCircle,
                     title = "Нет открытых задач",
                     subtitle = "Добавленные задачи появятся в персональном плане.",
                 )
