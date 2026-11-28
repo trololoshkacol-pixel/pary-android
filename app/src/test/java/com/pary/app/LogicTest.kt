@@ -118,6 +118,23 @@ class LogicTest {
         assertEquals("2 д", Logic.humanLeft(now.plusDays(2), now))
     }
     @Test
+    fun nonQuietLessonBreaksSilentSpanEvenWhenQuietLessonsAreWithinMergeGap() {
+        val lessons = listOf(
+            Lesson(start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), quiet = true),
+            Lesson(start = LocalTime.of(10, 10), end = LocalTime.of(10, 30), quiet = false),
+            Lesson(start = LocalTime.of(10, 40), end = LocalTime.of(11, 30), quiet = true),
+        )
+
+        assertEquals(
+            listOf(
+                LocalTime.of(9, 0) to LocalTime.of(10, 0),
+                LocalTime.of(10, 40) to LocalTime.of(11, 30),
+            ),
+            Logic.silentSpans(lessons),
+        )
+    }
+
+    @Test
     fun currentLessonFindsEarliestMatchingLessonEvenWhenInputIsUnsorted() {
         val now = LocalDateTime.of(2026, 11, 23, 10, 15)
         val later = Lesson(start = LocalTime.of(11, 0), end = LocalTime.of(12, 30), name = "Позже")
