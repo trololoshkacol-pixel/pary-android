@@ -5,7 +5,6 @@ import com.pary.app.data.Lesson
 import com.pary.app.data.Parity
 import com.pary.app.data.Task
 import com.pary.app.data.TaskBucket
-import com.pary.app.data.Lesson
 import com.pary.app.ui.screens.freeWindows
 import org.junit.Assert.assertEquals
 import org.junit.Test

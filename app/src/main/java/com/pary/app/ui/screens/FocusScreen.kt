@@ -283,7 +283,7 @@ private fun DailyFocusGoalCard() {
 
 // ---------- окна между парами ----------
 
-private data class FreeWindow(val from: LocalTime, val to: LocalTime, val minutes: Int)
+internal data class FreeWindow(val from: LocalTime, val to: LocalTime, val minutes: Int)
 
 /** Промежутки между парами длиной от 30 минут.
  * Сначала объединяем пересекающиеся занятия, иначе вложенные пары могут
