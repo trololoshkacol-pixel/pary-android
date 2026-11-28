@@ -231,9 +231,9 @@ object Store {
         persist()
     }
 
-    fun updateTelegramOffset(v: Long) {
+    fun updateTelegramOffset(v: Long): Boolean {
         telegramOffset = maxOf(telegramOffset, v)
-        sp?.edit()?.putLong("tg_offset", telegramOffset)?.apply()
+        return sp?.edit()?.putLong("tg_offset", telegramOffset)?.commit() ?: false
     }
 
     fun updateTelegramStatus(v: String, notify: Boolean = true) {

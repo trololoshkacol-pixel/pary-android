@@ -721,9 +721,9 @@ object Sync {
                     }
                 }
                 // Checkpoint each update so a later failure cannot replay the whole batch.
-                Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1))
+                if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1))) return false
             }
-            Store.updateTelegramOffset(maxOf(Store.telegramOffset, next))
+            if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, next))) return false
             if (added > 0) {
                 Store.updateTelegramStatus("Новых сообщений с ДЗ: $added", notify = false)
                 refresh(ctx)
