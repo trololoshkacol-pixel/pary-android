@@ -496,6 +496,21 @@ object Store {
 
     // ---------- резервная копия ----------
 
+    private fun <T> readBackupArray(
+        root: JSONObject,
+        key: String,
+        parse: (JSONObject) -> T,
+    ): List<T>? {
+        val array = root.optJSONArray(key) ?: return null
+        val result = ArrayList<T>(array.length())
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: return null
+            val parsed = runCatching { parse(item) }.getOrNull() ?: return null
+            result += parsed
+        }
+        return result
+    }
+
     fun exportJson(): String = JSONObject()
         .put("version", 5)
         .put("lessons", JSONArray().also { a -> lessons.forEach { a.put(it.toJson()) } })
@@ -510,18 +525,22 @@ object Store {
     fun importJson(text: String): Boolean {
         return try {
             val o = JSONObject(text)
-            val l = readArray(o.optJSONArray("lessons")?.toString(), ::lessonFrom).filterIsInstance<Lesson>()
-            val t = readArray(o.optJSONArray("tasks")?.toString(), ::taskFrom).filterIsInstance<Task>()
-            val g = readArray(o.optJSONArray("grades")?.toString(), ::gradeFrom).filterIsInstance<Grade>()
-            val ex = readArray(o.optJSONArray("exams")?.toString(), ::examFrom).filterIsInstance<Exam>()
-            val gb = readArray(o.optJSONArray("gradebook")?.toString(), GradebookSubject::from)
-            val n = readArray(o.optJSONArray("notes")?.toString(), ::noteFrom).filterIsInstance<Note>()
-            val at = readArray(o.optJSONArray("att")?.toString(), { x ->
-                Att(x.optString("k"), x.optBoolean("p", true), x.optString("s"))
-            }).filterIsInstance<Att>()
             val hasAnySection = listOf("lessons", "tasks", "grades", "gradebook", "exams", "notes", "att").any(o::has)
-            if (!hasAnySection || (l.isEmpty() && t.isEmpty() && g.isEmpty() && gb.isEmpty() && ex.isEmpty() && n.isEmpty() && at.isEmpty())) return false
+            if (!hasAnySection) return false
 
+            // Present sections must be valid arrays. A malformed value must never be
+            // interpreted as an empty list, because that could erase existing data.
+            val l = if (o.has("lessons")) readBackupArray(o, "lessons", ::lessonFrom) ?: return false else emptyList()
+            val t = if (o.has("tasks")) readBackupArray(o, "tasks", ::taskFrom) ?: return false else emptyList()
+            val g = if (o.has("grades")) readBackupArray(o, "grades", ::gradeFrom) ?: return false else emptyList()
+            val ex = if (o.has("exams")) readBackupArray(o, "exams", ::examFrom) ?: return false else emptyList()
+            val gb = if (o.has("gradebook")) readBackupArray(o, "gradebook", GradebookSubject::from) ?: return false else emptyList()
+            val n = if (o.has("notes")) readBackupArray(o, "notes", ::noteFrom) ?: return false else emptyList()
+            val at = if (o.has("att")) readBackupArray(o, "att") { x ->
+                Att(x.optString("k"), x.optBoolean("p", true), x.optString("s"))
+            } ?: return false else emptyList()
+
+            // Empty but valid exports are intentional and must be restorable.
             // Partial backups update only the sections they actually contain.
             // This prevents a gradebook-only backup from erasing tasks, grades or attendance.
             if (o.has("lessons")) lessons = l
