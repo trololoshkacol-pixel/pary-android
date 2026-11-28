@@ -236,9 +236,9 @@ object Store {
         sp?.edit()?.putLong("tg_offset", telegramOffset)?.apply()
     }
 
-    fun updateTelegramStatus(v: String) {
+    fun updateTelegramStatus(v: String, notify: Boolean = true) {
         telegramStatus = v
-        persist()
+        persist(notify)
     }
 
     fun isChatHomework(text: String): Boolean = MiniBrain.judge(brain, text)

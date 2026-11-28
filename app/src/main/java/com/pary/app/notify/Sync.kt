@@ -725,7 +725,7 @@ object Sync {
             }
             Store.updateTelegramOffset(maxOf(Store.telegramOffset, next))
             if (added > 0) {
-                Store.updateTelegramStatus("Новых сообщений с ДЗ: $added")
+                Store.updateTelegramStatus("Новых сообщений с ДЗ: $added", notify = false)
                 refresh(ctx)
             }
             true
