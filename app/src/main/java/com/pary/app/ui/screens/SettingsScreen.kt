@@ -1090,9 +1090,11 @@ private fun PlatonusCard() {
                         out.subjects?.let { Store.updateJournal(it) }
                         out.tasks?.let { Store.replacePlatonusTasks(it) }
                         out.attendance?.let { Store.replacePlatonusAttendance(it) }
-                        if (hasData) {
-                            Store.updatePlatonusProfile(out.gpa, out.name, out.group)
-                            Store.updatePlatonusLastSync(System.currentTimeMillis())
+                        if (authenticated || hasData) {
+                            if (hasData) {
+                                Store.updatePlatonusProfile(out.gpa, out.name, out.group)
+                                Store.updatePlatonusLastSync(System.currentTimeMillis())
+                            }
                             PlatonusSyncScheduler.schedule(ctx)
                             Sync.refreshAsync(ctx)
                         }

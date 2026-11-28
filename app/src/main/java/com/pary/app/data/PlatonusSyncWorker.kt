@@ -22,6 +22,7 @@ class PlatonusSyncWorker(context: Context, params: WorkerParameters) : Worker(co
             .getOrElse { return Result.retry() }
         if (out.lessons == null && out.subjects == null && out.tasks == null && out.attendance == null && out.gpa.isBlank()) {
             Store.updatePlatonusStatus(out.message)
+            Store.flushPersistence()
             return Result.retry()
         }
         out.lessons?.let { Store.replaceImported(it) }
@@ -31,6 +32,7 @@ class PlatonusSyncWorker(context: Context, params: WorkerParameters) : Worker(co
         Store.updatePlatonusProfile(out.gpa, out.name, out.group)
         Store.updatePlatonusStatus(out.message)
         Store.updatePlatonusLastSync(System.currentTimeMillis())
+        Store.flushPersistence()
         Sync.refresh(applicationContext)
         return Result.success()
     }

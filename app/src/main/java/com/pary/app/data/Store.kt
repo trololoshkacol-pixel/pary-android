@@ -11,7 +11,9 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.TemporalAdjusters
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Единственное хранилище приложения: настройки и данные в SharedPreferences,
@@ -502,10 +504,19 @@ object Store {
             runCatching {
                 prefs.edit()
                     .putString("chat_drafts", JSONArray().also { a -> drafts.forEach { a.put(it.toJson()) } }.toString())
-                    .apply()
+                    .commit()
             }
         }
         if (notify) onChanged?.invoke()
+    }
+
+    /** Waits for queued persistence work; used by background workers before they finish. */
+    fun flushPersistence(timeoutMillis: Long = 5_000): Boolean {
+        val latch = CountDownLatch(1)
+        return runCatching {
+            persistenceExecutor.execute { latch.countDown() }
+            latch.await(timeoutMillis, TimeUnit.MILLISECONDS)
+        }.getOrDefault(false)
     }
 
     private fun persist() {
@@ -587,7 +598,7 @@ object Store {
         } else {
             runCatching { Secure.encrypt(snapshot.platonusPassword) }.getOrNull()?.let { e.putString("plat_pass", it) }
         }
-        e.apply()
+        e.commit()
     }
 
     // ---------- резервная копия ----------
