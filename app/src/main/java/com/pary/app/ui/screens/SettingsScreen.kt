@@ -115,7 +115,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 if (ok) "Данные загружены" else "Не получилось прочитать файл",
                 Toast.LENGTH_LONG,
             ).show()
-            if (ok) Sync.refresh(ctx)
+            if (ok) Sync.refreshAsync(ctx)
         }
     }
     val dndGranted = nm.isNotificationPolicyAccessGranted
@@ -284,7 +284,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                     )
                                     .clickable {
                                         Store.updateTheme(key)
-                                        Sync.refresh(ctx)
+                                        Sync.refreshAsync(ctx)
                                     }
                                     .padding(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -345,7 +345,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                             Modifier
                                         },
                                     )
-                                    .clickable { Store.updateAccent(i); Sync.refresh(ctx) },
+                                    .clickable { Store.updateAccent(i); Sync.refreshAsync(ctx) },
                             )
                         }
                     }
@@ -378,7 +378,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         modes.indexOf(Store.widgetMode).coerceAtLeast(0),
                         onSelect = {
                             Store.updateWidgetMode(modes[it])
-                            Sync.refresh(ctx)
+                            Sync.refreshAsync(ctx)
                         },
                     )
                     Spacer(Modifier.height(6.dp))
@@ -450,7 +450,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 )
                             }
                         }
-                        Sync.refresh(ctx)
+                        Sync.refreshAsync(ctx)
                     }
                     if (!dndGranted) {
                         Spacer(Modifier.height(8.dp))
@@ -474,15 +474,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         Store.smartAlarm,
                     ) {
                         Store.updateSmartAlarm(it)
-                        Sync.refresh(ctx)
+                        Sync.refreshAsync(ctx)
                     }
                     if (Store.smartAlarm) {
                         Spacer(Modifier.height(10.dp))
                         Stepper(
                             "На сборы и дорогу",
                             Logic.dur(Store.prepMin),
-                            minus = { Store.updatePrep(Store.prepMin - 15); Sync.refresh(ctx) },
-                            plus = { Store.updatePrep(Store.prepMin + 15); Sync.refresh(ctx) },
+                            minus = { Store.updatePrep(Store.prepMin - 15); Sync.refreshAsync(ctx) },
+                            plus = { Store.updatePrep(Store.prepMin + 15); Sync.refreshAsync(ctx) },
                         )
                         Spacer(Modifier.height(8.dp))
                         val learned = Store.learnedPrep()
@@ -494,7 +494,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.clickable {
                                     Store.updatePrep(learned)
-                                    Sync.refresh(ctx)
+                                    Sync.refreshAsync(ctx)
                                 },
                             )
                         }
@@ -506,8 +506,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             } else {
                                 "раньше ${"%02d:00".format(Store.alarmBefore / 60)}"
                             },
-                            minus = { Store.updateAlarmBefore(Store.alarmBefore - 60); Sync.refresh(ctx) },
-                            plus = { Store.updateAlarmBefore(Store.alarmBefore + 60); Sync.refresh(ctx) },
+                            minus = { Store.updateAlarmBefore(Store.alarmBefore - 60); Sync.refreshAsync(ctx) },
+                            plus = { Store.updateAlarmBefore(Store.alarmBefore + 60); Sync.refreshAsync(ctx) },
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
@@ -794,7 +794,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         Store.telegramAuto,
                     ) {
                         Store.updateTelegram(token.ifBlank { Store.telegramToken }, it)
-                        Sync.refresh(ctx)
+                        Sync.refreshAsync(ctx)
                         if (it) {
                             scope.launch {
                                 withContext(Dispatchers.IO) { Sync.pollTelegram(ctx) }

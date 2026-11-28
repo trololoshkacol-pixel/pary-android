@@ -16,12 +16,12 @@ class BootReceiver : BroadcastReceiver() {
 
 class WidgetProvider : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        Sync.refresh(ctx)
+        Sync.refreshAsync(ctx)
     }
 
     override fun onReceive(ctx: Context, intent: Intent) {
         super.onReceive(ctx, intent)
-        Sync.refresh(ctx)
+        Sync.refreshAsync(ctx)
     }
 }
 
@@ -64,7 +64,7 @@ class MarkReceiver : BroadcastReceiver() {
                     ?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: LocalDate.now()
                 val lesson = Store.lessons.firstOrNull { it.id == id } ?: return
                 Store.mark(lesson, date, intent.action == "pary.MARK_P")
-                Sync.refresh(ctx)
+                Sync.refreshAsync(ctx)
             }
 
             "pary.TASK_DONE" -> {
@@ -72,7 +72,7 @@ class MarkReceiver : BroadcastReceiver() {
                 Store.tasks.firstOrNull { it.id == id }?.let { Store.updateTask(it.copy(done = true)) }
                 Sync.cancelTaskNotification(ctx, id)
                 Sync.rescheduleTasks(ctx)
-                Sync.refresh(ctx)
+                Sync.refreshAsync(ctx)
             }
 
             "pary.TASK_SNOOZE" -> {
@@ -86,7 +86,7 @@ class MarkReceiver : BroadcastReceiver() {
                 if (id > 0) {
                     Store.acceptDraft(id)
                     Sync.cancelDraftNotification(ctx, id)
-                    Sync.refresh(ctx)
+                    Sync.refreshAsync(ctx)
                 }
             }
 

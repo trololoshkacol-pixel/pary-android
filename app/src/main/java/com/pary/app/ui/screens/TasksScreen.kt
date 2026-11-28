@@ -302,7 +302,7 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                                     .background(MaterialTheme.colorScheme.primary)
                                     .clickable {
                                         Store.acceptDraft(d.id)
-                                        Sync.refresh(ctx)
+                                        Sync.refreshAsync(ctx)
                                     }
                                     .padding(horizontal = 14.dp, vertical = 7.dp),
                             )
