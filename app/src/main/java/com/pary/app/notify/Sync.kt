@@ -689,21 +689,22 @@ object Sync {
         }
     }
 
-    /** Забирает сообщения бота и превращает их в черновики задач. */
-    fun pollTelegram(ctx: Context) {
-        runCatching {
+    /** Забирает сообщения бота и сообщает Worker, нужно ли повторить сетевой запрос. */
+    fun pollTelegram(ctx: Context): Boolean {
+        return try {
             Store.init(ctx)
-            if (!Store.telegramAuto) return
+            if (!Store.telegramAuto) return true
             val token = Store.telegramToken
-            if (token.isBlank()) return
-            val r = TelegramApi.getUpdates(token, Store.telegramOffset)
-            val pair = r.value
+            if (token.isBlank()) return true
+
+            val response = TelegramApi.getUpdates(token, Store.telegramOffset)
+            val pair = response.value
             if (pair == null) {
-                Store.updateTelegramStatus(r.error)
-                return
+                Store.updateTelegramStatus(response.error)
+                return false
             }
+
             val (updates, next) = pair
-            Store.updateTelegramOffset(next)
             var added = 0
             for (u in updates) {
                 if (u.text.length < 4) continue
@@ -716,13 +717,20 @@ object Sync {
                 )
                 if (Store.addChatDraft(draft)) {
                     added++
-                    notifyDraft(ctx, draft)
+                    // Notification delivery must not roll back a successfully persisted draft.
+                    runCatching { notifyDraft(ctx, draft) }
                 }
             }
+            // Advance the offset only after every update has been processed and persisted.
+            Store.updateTelegramOffset(next)
             if (added > 0) {
                 Store.updateTelegramStatus("Новых сообщений с ДЗ: $added")
                 refresh(ctx)
             }
+            true
+        } catch (error: Exception) {
+            runCatching { Store.updateTelegramStatus("Ошибка синхронизации Telegram") }
+            false
         }
     }
 

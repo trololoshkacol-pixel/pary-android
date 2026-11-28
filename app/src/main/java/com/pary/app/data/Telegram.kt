@@ -14,19 +14,24 @@ object TelegramApi {
     private fun call(token: String, method: String, query: String = ""): String? {
         if (token.isBlank()) return null
         val url = "https://api.telegram.org/bot$token/$method" + if (query.isBlank()) "" else "?$query"
-        return try {
-            val c = (URL(url).openConnection() as HttpURLConnection).apply {
+        val connection = try {
+            (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15000
                 readTimeout = 20000
                 requestMethod = "GET"
             }
-            val code = c.responseCode
-            val text = (if (code in 200..299) c.inputStream else c.errorStream)
+        } catch (e: Exception) {
+            return null
+        }
+        return try {
+            val code = connection.responseCode
+            val text = (if (code in 200..299) connection.inputStream else connection.errorStream)
                 ?.bufferedReader()?.use { it.readText() }.orEmpty()
-            c.disconnect()
             if (code in 200..299) text else null
         } catch (e: Exception) {
             null
+        } finally {
+            connection.disconnect()
         }
     }
 
