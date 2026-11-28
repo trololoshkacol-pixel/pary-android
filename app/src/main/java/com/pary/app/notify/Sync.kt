@@ -374,8 +374,10 @@ object Sync {
         runCatching {
             when {
                 want && !on -> {
-                    sp.edit().putInt("prevF", nm.currentInterruptionFilter).putBoolean("silenced", true).apply()
+                    val previousFilter = nm.currentInterruptionFilter
                     nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS)
+                    // Persist the active flag only after Android accepted the filter change.
+                    sp.edit().putInt("prevF", previousFilter).putBoolean("silenced", true).apply()
                 }
                 !want && on -> {
                     val prev = sp.getInt("prevF", NotificationManager.INTERRUPTION_FILTER_ALL)
