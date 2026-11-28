@@ -283,17 +283,23 @@ private fun DailyFocusGoalCard() {
 
 // ---------- окна между парами ----------
 
-private data class FreeWindow(val from: LocalTime, val to: LocalTime, val minutes: Int)
+internal data class FreeWindow(val from: LocalTime, val to: LocalTime, val minutes: Int)
 
-/** Промежутки между парами длиной от 30 минут. */
-private fun freeWindows(lessons: List<Lesson>): List<FreeWindow> {
+/** Промежутки между парами длиной от 30 минут.
+ * Сначала объединяем пересекающиеся занятия, иначе вложенные пары могут
+ * создать несуществующее «свободное окно» внутри более длинной пары.
+ */
+internal fun freeWindows(lessons: List<Lesson>): List<FreeWindow> {
     val sorted = lessons.sortedBy { it.start }
+    if (sorted.size < 2) return emptyList()
+
     val out = mutableListOf<FreeWindow>()
-    for (i in 0 until sorted.size - 1) {
-        val a = sorted[i].end
-        val b = sorted[i + 1].start
-        val mins = (b.toSecondOfDay() - a.toSecondOfDay()) / 60
-        if (mins >= 30) out.add(FreeWindow(a, b, mins))
+    var occupiedUntil = sorted.first().end
+    for (lesson in sorted.drop(1)) {
+        val nextStart = lesson.start
+        val gapMinutes = (nextStart.toSecondOfDay() - occupiedUntil.toSecondOfDay()) / 60
+        if (gapMinutes >= 30) out.add(FreeWindow(occupiedUntil, nextStart, gapMinutes))
+        if (lesson.end.isAfter(occupiedUntil)) occupiedUntil = lesson.end
     }
     return out
 }

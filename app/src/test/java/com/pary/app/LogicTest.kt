@@ -5,6 +5,8 @@ import com.pary.app.data.Lesson
 import com.pary.app.data.Parity
 import com.pary.app.data.Task
 import com.pary.app.data.TaskBucket
+import com.pary.app.data.Secure
+import com.pary.app.ui.screens.freeWindows
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -19,6 +21,14 @@ class LogicTest {
         assertEquals("", com.pary.app.data.AppDefaults.platonusUrl)
         assertEquals(false, com.pary.app.data.AppDefaults.watchChatsEnabled)
         assertEquals(emptyList<com.pary.app.data.Lesson>(), com.pary.app.data.AppDefaults.lessons)
+    }
+
+    @Test
+    fun legacySecretsAreMarkedForEncryptionMigration() {
+        assertEquals(true, Secure.needsMigration("legacy-token"))
+        assertEquals(true, Secure.needsMigration("plain:legacy-password"))
+        assertEquals(false, Secure.needsMigration("enc:YWJj"))
+        assertEquals(false, Secure.needsMigration(""))
     }
 
     private val anchor = LocalDate.of(2026, 11, 16) // понедельник
@@ -278,4 +288,21 @@ class LogicTest {
         assertEquals(90.0, record.percent, 0.001)
         assertEquals("A-", Logic.letterGrade(92.0).first)
     }
+
+    @Test
+    fun freeWindowsDoNotAppearInsideOverlappingLessons() {
+        val lessons = listOf(
+            Lesson(id = 1L, name = "Длинная пара", day = 0, start = LocalTime.of(9, 0), end = LocalTime.of(12, 0)),
+            Lesson(id = 2L, name = "Вложенная пара", day = 0, start = LocalTime.of(10, 0), end = LocalTime.of(10, 30)),
+            Lesson(id = 3L, name = "Ещё одна пара", day = 0, start = LocalTime.of(11, 0), end = LocalTime.of(11, 30)),
+            Lesson(id = 4L, name = "После", day = 0, start = LocalTime.of(13, 0), end = LocalTime.of(14, 0)),
+        )
+
+        assertEquals(1, freeWindows(lessons).size)
+        assertEquals(LocalTime.of(12, 0), freeWindows(lessons).single().from)
+        assertEquals(LocalTime.of(13, 0), freeWindows(lessons).single().to)
+        assertEquals(60, freeWindows(lessons).single().minutes)
+    }
+
+    private val anchor = LocalDate.of(2026, 11, 16) // понедельник
 }
