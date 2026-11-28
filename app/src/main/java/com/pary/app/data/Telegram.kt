@@ -49,7 +49,11 @@ object TelegramApi {
         val q = "timeout=0&allowed_updates=%5B%22message%22%5D" + if (offset > 0) "&offset=$offset" else ""
         val t = call(token, "getUpdates", q)
             ?: return Res(error = "Не удалось получить сообщения")
-        val root = runCatching { JSONObject(t) }.getOrNull()
+        return parseUpdatesResponse(t, offset)
+    }
+
+    internal fun parseUpdatesResponse(response: String, offset: Long): Res<Pair<List<Update>, Long>> {
+        val root = runCatching { JSONObject(response) }.getOrNull()
             ?: return Res(error = "Неожиданный ответ Telegram")
         if (!root.optBoolean("ok", false)) {
             val desc = root.optString("description", "ошибка")
@@ -60,17 +64,21 @@ object TelegramApi {
         var nextOffset = offset
         for (i in 0 until arr.length()) {
             val u = arr.optJSONObject(i) ?: continue
+            // Telegram update_id is mandatory. Never process or checkpoint malformed updates.
             val uid = u.optLong("update_id", 0)
-            if (uid > nextOffset) nextOffset = uid + 1
+            if (uid <= 0 || uid <= offset) continue
+            if (uid >= nextOffset) nextOffset = uid + 1
             val msg = u.optJSONObject("message") ?: continue
             val text = msg.optString("text").ifBlank { msg.optString("caption") }
             if (text.isBlank()) continue
             val chat = msg.optJSONObject("chat") ?: continue
+            val chatId = chat.optLong("id", 0)
+            if (chatId == 0L) continue
             val title = chat.optString("title").ifBlank {
                 listOf(chat.optString("first_name"), chat.optString("last_name"))
                     .filter { it.isNotBlank() }.joinToString(" ").ifBlank { "Telegram" }
             }
-            out.add(Update(uid, chat.optLong("id"), title, text))
+            out.add(Update(uid, chatId, title, text))
         }
         return Res(value = out to nextOffset)
     }
