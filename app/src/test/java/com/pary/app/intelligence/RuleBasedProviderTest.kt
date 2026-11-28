@@ -1,6 +1,5 @@
 package com.pary.app.intelligence
 
-import com.pary.app.data.Task
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,8 +12,8 @@ class RuleBasedProviderTest {
         val context = StudentContext(
             now = now,
             tasks = listOf(
-                Task(id = 1, title = "Просрочено", due = now.minusHours(1)),
-                Task(id = 2, title = "Сегодня", due = now.plusHours(2)),
+                IntelligenceTask(1, "Просрочено", "", now.minusHours(1), 1, false),
+                IntelligenceTask(2, "Сегодня", "", now.plusHours(2), 1, false),
             ),
         )
 
@@ -22,18 +21,13 @@ class RuleBasedProviderTest {
 
         assertEquals(IntelligenceEngine.analyze(context), provider.analyze(context))
         assertEquals(IntelligenceEngine.planTasks(context), provider.planTasks(context))
-        assertEquals(
-            listOf(1L, 2L),
-            provider.planTasks(context).map { it.task.id },
-        )
+        assertEquals(listOf(1L, 2L), provider.planTasks(context).map { it.task.id })
     }
 
     @Test
-    fun repositoryContractCanProvideOnlyAnExplicitSnapshot() {
+    fun repositoryContractCanProvideAnExplicitSnapshot() {
         val now = LocalDateTime.of(2026, 11, 28, 12, 0)
-        val repository = IntelligenceRepository { requestedNow ->
-            StudentContext(now = requestedNow)
-        }
+        val repository = IntelligenceRepository { requestedNow -> StudentContext(now = requestedNow) }
 
         val snapshot = repository.snapshot(now)
 

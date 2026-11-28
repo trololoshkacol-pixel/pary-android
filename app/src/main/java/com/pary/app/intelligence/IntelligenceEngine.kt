@@ -1,21 +1,40 @@
 package com.pary.app.intelligence
 
-import com.pary.app.data.Exam
-import com.pary.app.data.Grade
-import com.pary.app.data.Task
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+/** Explicit allow-list of fields available to intelligence providers. */
+data class IntelligenceTask(
+    val id: Long,
+    val title: String,
+    val subject: String,
+    val due: LocalDateTime?,
+    val priority: Int,
+    val done: Boolean,
+)
+
+data class IntelligenceGrade(
+    val subject: String,
+    val value: Int,
+    val date: LocalDate,
+)
+
+data class IntelligenceExam(
+    val subject: String,
+    val at: LocalDateTime,
+    val passed: Boolean,
+)
+
 /**
  * Immutable, privacy-minimized snapshot consumed by the intelligence layer.
- * Callers decide which personal fields are included; providers never read Store directly.
+ * It deliberately contains no notes, credentials, chat drafts, or profile data.
  */
 data class StudentContext(
     val now: LocalDateTime,
-    val tasks: List<Task> = emptyList(),
-    val grades: List<Grade> = emptyList(),
-    val exams: List<Exam> = emptyList(),
+    val tasks: List<IntelligenceTask> = emptyList(),
+    val grades: List<IntelligenceGrade> = emptyList(),
+    val exams: List<IntelligenceExam> = emptyList(),
 )
 
 enum class InsightKind { OVERDUE_TASKS, TASKS_DUE_TODAY, UPCOMING_EXAM, LOW_SUBJECT_AVERAGE }
@@ -29,7 +48,7 @@ data class StudyInsight(
 )
 
 data class PlannedTask(
-    val task: Task,
+    val task: IntelligenceTask,
     val score: Int,
     val reason: String,
 )

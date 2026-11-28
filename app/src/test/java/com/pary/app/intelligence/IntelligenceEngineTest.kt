@@ -1,8 +1,5 @@
 package com.pary.app.intelligence
 
-import com.pary.app.data.Exam
-import com.pary.app.data.Grade
-import com.pary.app.data.Task
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,9 +11,9 @@ class IntelligenceEngineTest {
 
     @Test
     fun plannerRanksOverdueAndUrgentTasksBeforeUnscheduledTasks() {
-        val overdue = Task(id = 1, title = "Просрочено", due = now.minusMinutes(30))
-        val tomorrow = Task(id = 2, title = "Завтра", due = now.plusHours(12))
-        val later = Task(id = 3, title = "Без срока", priority = 2)
+        val overdue = IntelligenceTask(1, "Просрочено", "", now.minusMinutes(30), 1, false)
+        val tomorrow = IntelligenceTask(2, "Завтра", "", now.plusHours(12), 1, false)
+        val later = IntelligenceTask(3, "Без срока", "", null, 2, false)
 
         val result = IntelligenceEngine.planTasks(
             StudentContext(now = now, tasks = listOf(later, tomorrow, overdue)),
@@ -26,15 +23,11 @@ class IntelligenceEngineTest {
         assertEquals("Срок уже прошёл", result.first().reason)
     }
 
-
     @Test
     fun plannerDoesNotRoundRecentOverdueDeadlinesIntoTheFuture() {
-        val overdue = Task(id = 10, title = "Опоздали на 30 минут", due = now.minusMinutes(30))
-        val inOneDayAndHalfHour = Task(
-            id = 11,
-            title = "Через 24 часа 30 минут",
-            due = now.plusHours(24).plusMinutes(30),
-            priority = 0,
+        val overdue = IntelligenceTask(10, "Опоздали на 30 минут", "", now.minusMinutes(30), 1, false)
+        val inOneDayAndHalfHour = IntelligenceTask(
+            11, "Через 24 часа 30 минут", "", now.plusHours(24).plusMinutes(30), 0, false,
         )
 
         val result = IntelligenceEngine.planTasks(
@@ -52,8 +45,8 @@ class IntelligenceEngineTest {
         val context = StudentContext(
             now = now,
             tasks = listOf(
-                Task(title = "Уже просрочено", due = now.minusHours(1)),
-                Task(title = "Ещё предстоит", due = now.plusHours(2)),
+                IntelligenceTask(1, "Уже просрочено", "", now.minusHours(1), 1, false),
+                IntelligenceTask(2, "Ещё предстоит", "", now.plusHours(2), 1, false),
             ),
         )
 
@@ -70,7 +63,7 @@ class IntelligenceEngineTest {
         val result = IntelligenceEngine.planTasks(
             StudentContext(
                 now = now,
-                tasks = listOf(Task(id = 1, title = "Готово", done = true)),
+                tasks = listOf(IntelligenceTask(1, "Готово", "", null, 1, true)),
             ),
         )
 
@@ -81,8 +74,8 @@ class IntelligenceEngineTest {
     fun analyzerReportsOverdueTasksAndExamWithinSevenDays() {
         val context = StudentContext(
             now = now,
-            tasks = listOf(Task(title = "Домашняя работа", due = now.minusDays(1))),
-            exams = listOf(Exam(subject = "Математика", at = now.plusDays(3))),
+            tasks = listOf(IntelligenceTask(1, "Домашняя работа", "", now.minusDays(1), 1, false)),
+            exams = listOf(IntelligenceExam("Математика", now.plusDays(3), false)),
         )
 
         val kinds = IntelligenceEngine.analyze(context).map { it.kind }
@@ -96,8 +89,8 @@ class IntelligenceEngineTest {
         val context = StudentContext(
             now = now,
             exams = listOf(
-                Exam(subject = "История", at = now.plusDays(1), passed = true),
-                Exam(subject = "Физика", at = now.plusDays(8)),
+                IntelligenceExam("История", now.plusDays(1), true),
+                IntelligenceExam("Физика", now.plusDays(8), false),
             ),
         )
 
@@ -109,9 +102,9 @@ class IntelligenceEngineTest {
         val context = StudentContext(
             now = now,
             grades = listOf(
-                Grade(subject = "Физика", value = 2, date = LocalDate.now()),
-                Grade(subject = "Физика", value = 3, date = LocalDate.now()),
-                Grade(subject = "", value = 1, date = LocalDate.now()),
+                IntelligenceGrade("Физика", 2, LocalDate.now()),
+                IntelligenceGrade("Физика", 3, LocalDate.now()),
+                IntelligenceGrade("", 1, LocalDate.now()),
             ),
         )
 
