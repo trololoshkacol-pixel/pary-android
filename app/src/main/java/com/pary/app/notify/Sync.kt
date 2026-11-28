@@ -714,7 +714,7 @@ object Sync {
                         pkg = "telegram_bot",
                         due = com.pary.app.data.ChatParser.dueFrom(u.text),
                     )
-                    if (Store.addChatDraft(draft)) {
+                    if (Store.addChatDraft(draft, notify = false)) {
                         added++
                         // Notification delivery must not roll back a successfully persisted draft.
                         runCatching { notifyDraft(ctx, draft) }

@@ -232,8 +232,8 @@ object Store {
     }
 
     fun updateTelegramOffset(v: Long) {
-        telegramOffset = v
-        persist()
+        telegramOffset = maxOf(telegramOffset, v)
+        sp?.edit()?.putLong("tg_offset", telegramOffset)?.apply()
     }
 
     fun updateTelegramStatus(v: String) {
@@ -274,12 +274,12 @@ object Store {
     }
 
     /** Кладёт черновик задачи; одинаковые сообщения не дублируются. */
-    fun addChatDraft(draft: ChatDraft): Boolean {
+    fun addChatDraft(draft: ChatDraft, notify: Boolean = true): Boolean {
         val norm = draft.text.trim().lowercase()
         if (norm.isBlank()) return false
         if (chatDrafts.any { it.text.trim().lowercase() == norm && it.chat == draft.chat }) return false
         chatDrafts = (chatDrafts + draft).takeLast(60)
-        persist()
+        persist(notify)
         return true
     }
 
@@ -445,7 +445,7 @@ object Store {
         return a.toString()
     }
 
-    private fun persist() {
+    private fun persist(notify: Boolean = true) {
         val s = sp ?: return
         val e = s.edit()
         e.putString("lessons", JSONArray().also { a -> lessons.forEach { a.put(it.toJson()) } }.toString())
@@ -491,7 +491,7 @@ object Store {
             runCatching { Secure.encrypt(platonusPassword) }.getOrNull()?.let { e.putString("plat_pass", it) }
         }
         e.apply()
-        onChanged?.invoke()
+        if (notify) onChanged?.invoke()
     }
 
     // ---------- резервная копия ----------
