@@ -32,6 +32,16 @@ class ChatParserTest {
     }
 
     @Test
+    fun explicitYearUsesRealCalendarDatesIncludingLeapYears() {
+        assertEquals(
+            LocalDateTime.of(2024, 2, 29, 20, 0),
+            ChatParser.dueFrom("Сдать до 29.02.2024", now),
+        )
+        assertEquals(null, ChatParser.dueFrom("Сдать до 31.02.2025", now))
+        assertEquals(null, ChatParser.dueFrom("Сдать до 29.02.2025", now))
+    }
+
+    @Test
     fun numericDateRejectsExtraDigitsInsteadOfParsingAValidLookingSuffix() {
         assertEquals(null, ChatParser.dueFrom("Сдать до 123.12.2025", now))
         assertEquals(null, ChatParser.dueFrom("Сдать до 25.12.202", now))
