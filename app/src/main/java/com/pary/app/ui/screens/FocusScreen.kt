@@ -26,6 +26,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +45,7 @@ import com.pary.app.data.FocusLogic
 import com.pary.app.data.Lesson
 import com.pary.app.data.Store
 import com.pary.app.data.Task
+import com.pary.app.ui.LocalExtra
 import com.pary.app.ui.ParyCard
 import com.pary.app.ui.ParyBarChart
 import com.pary.app.ui.ParyBarEntry
@@ -173,7 +175,13 @@ private fun FocusTimerCard() {
     val shown = left.coerceAtLeast(0)
     val clock = String.format(Locale.US, "%02d:%02d", shown / 60, shown % 60)
     val progress = (1f - shown / total.toFloat()).coerceIn(0f, 1f)
-    val animatedProgress by animateFloatAsState(progress, animationSpec = tween(450), label = "focus-progress")
+    val animationsEnabled = LocalExtra.current.animationsEnabled
+    val animatedProgress by animateFloatAsState(
+        progress,
+        animationSpec = if (animationsEnabled) tween(450) else snap(),
+        label = "focus-progress",
+    )
+    val displayedProgress = if (animationsEnabled) animatedProgress else progress
     val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val progressColor = MaterialTheme.colorScheme.primary
 
@@ -207,7 +215,7 @@ private fun FocusTimerCard() {
                     drawArc(
                         color = progressColor,
                         startAngle = -90f,
-                        sweepAngle = 360f * animatedProgress,
+                        sweepAngle = 360f * displayedProgress,
                         useCenter = false,
                         style = stroke,
                     )
