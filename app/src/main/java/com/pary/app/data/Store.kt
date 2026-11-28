@@ -115,7 +115,7 @@ object Store {
         }
         platonusUrl = s.getString("plat_url", AppDefaults.platonusUrl) ?: AppDefaults.platonusUrl
         platonusLogin = s.getString("plat_login", "") ?: ""
-        platonusPassword = Secure.decrypt(s.getString("plat_pass", "") ?: "")
+        platonusPassword = readSecret(s, "plat_pass")
         platonusStatus = s.getString("plat_status", "") ?: ""
         platonusLastSync = s.getLong("plat_last", 0L)
         platonusGpa = s.getString("plat_gpa", "") ?: ""
@@ -125,7 +125,7 @@ object Store {
         widgetMode = s.getString("widget_mode", "next") ?: "next"
         chatDrafts = readArray(s.getString("chat_drafts", null), ::chatDraftFrom)
         watchChats = s.getBoolean("watch_chats", AppDefaults.watchChatsEnabled)
-        telegramToken = Secure.decrypt(s.getString("tg_token", "") ?: "")
+        telegramToken = readSecret(s, "tg_token")
         telegramAuto = s.getBoolean("tg_auto", false)
         telegramOffset = s.getLong("tg_offset", 0L)
         telegramStatus = s.getString("tg_status", "") ?: ""
@@ -141,6 +141,19 @@ object Store {
             .getOrElse { LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) }
         ready = true
         if (!s.contains("att")) attachFromLegacy(s)
+    }
+
+    /** Reads legacy plaintext credentials and replaces them with Keystore ciphertext when possible. */
+    private fun readSecret(s: SharedPreferences, key: String): String {
+        val stored = s.getString(key, "") ?: ""
+        val value = Secure.decrypt(stored)
+        if (Secure.needsMigration(stored) && value.isNotEmpty()) {
+            runCatching { Secure.encrypt(value) }.onSuccess { encrypted ->
+                // Keep the original value if Keystore is temporarily unavailable.
+                s.edit().putString(key, encrypted).commit()
+            }
+        }
+        return value
     }
 
     private fun loadAttendance(s: SharedPreferences): Map<String, Att> {

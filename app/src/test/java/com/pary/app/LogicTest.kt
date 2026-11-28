@@ -5,6 +5,7 @@ import com.pary.app.data.Lesson
 import com.pary.app.data.Parity
 import com.pary.app.data.Task
 import com.pary.app.data.TaskBucket
+import com.pary.app.data.Secure
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -19,6 +20,14 @@ class LogicTest {
         assertEquals("", com.pary.app.data.AppDefaults.platonusUrl)
         assertEquals(false, com.pary.app.data.AppDefaults.watchChatsEnabled)
         assertEquals(emptyList<com.pary.app.data.Lesson>(), com.pary.app.data.AppDefaults.lessons)
+    }
+
+    @Test
+    fun legacySecretsAreMarkedForEncryptionMigration() {
+        assertEquals(true, Secure.needsMigration("legacy-token"))
+        assertEquals(true, Secure.needsMigration("plain:legacy-password"))
+        assertEquals(false, Secure.needsMigration("enc:YWJj"))
+        assertEquals(false, Secure.needsMigration(""))
     }
 
     private val anchor = LocalDate.of(2026, 11, 16) // понедельник
