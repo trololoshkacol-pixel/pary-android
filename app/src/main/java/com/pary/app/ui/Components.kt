@@ -44,6 +44,21 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 @Composable
+fun SheetHandle() {
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(width = 40.dp, height = 4.dp)
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
+        )
+    }
+}
+
+@Composable
 fun ParyCard(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.surface,

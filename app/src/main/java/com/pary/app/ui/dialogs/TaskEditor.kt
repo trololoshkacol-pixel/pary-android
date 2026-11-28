@@ -34,6 +34,7 @@ import com.pary.app.ui.ChoiceRow
 import com.pary.app.ui.LocalExtra
 import com.pary.app.ui.ParyTextField
 import com.pary.app.ui.Ru
+import com.pary.app.ui.SheetHandle
 import com.pary.app.ui.TimeField
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -77,7 +78,8 @@ fun TaskEditorDialog(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                Text(if (initial == null) "Новая задача" else "Задача", style = MaterialTheme.typography.titleLarge)
+                SheetHandle()
+                Text(if (initial == null) "Новая задача" else "Задача", style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(14.dp))
                 ParyTextField(title, { title = it }, "Что нужно сделать")
                 Spacer(Modifier.height(10.dp))

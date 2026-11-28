@@ -59,6 +59,7 @@ import com.pary.app.ui.ParyCard
 import com.pary.app.ui.Ru
 import com.pary.app.ui.NoticeCard
 import com.pary.app.ui.SectionHeader
+import com.pary.app.ui.SheetHandle
 import com.pary.app.ui.dialogs.TaskEditorDialog
 import com.pary.app.ui.StatTile
 import com.pary.app.ui.ThinProgress
@@ -629,7 +630,8 @@ private fun LessonDialog(l: Lesson, date: LocalDate, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.padding(20.dp)) {
-                Text(l.name, style = MaterialTheme.typography.titleLarge)
+                SheetHandle()
+                Text(l.name, style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "${Ru.time(l.start)}–${Ru.time(l.end)}" +

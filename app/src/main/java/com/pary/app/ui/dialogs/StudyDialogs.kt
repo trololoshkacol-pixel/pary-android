@@ -36,6 +36,7 @@ import com.pary.app.ui.ChoiceRow
 import com.pary.app.ui.LocalExtra
 import com.pary.app.ui.ParyTextField
 import com.pary.app.ui.Ru
+import com.pary.app.ui.SheetHandle
 import com.pary.app.ui.TimeField
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -50,7 +51,8 @@ private fun DialogFrame(title: String, onDismiss: () -> Unit, content: @Composab
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
+                SheetHandle()
+                Text(title, style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(14.dp))
                 content()
             }

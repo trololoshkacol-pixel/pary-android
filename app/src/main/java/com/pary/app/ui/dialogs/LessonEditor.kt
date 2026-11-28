@@ -35,6 +35,7 @@ import com.pary.app.data.Store
 import com.pary.app.ui.ChoiceRow
 import com.pary.app.ui.LocalExtra
 import com.pary.app.ui.ParyTextField
+import com.pary.app.ui.SheetHandle
 import com.pary.app.ui.TimeField
 import java.time.LocalTime
 
@@ -73,9 +74,10 @@ fun LessonEditorDialog(
                     .verticalScroll(rememberScrollState())
                     .padding(20.dp),
             ) {
+                SheetHandle()
                 Text(
                     if (initial == null) "Новая пара" else "Изменить пару",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineSmall,
                 )
                 val known = remember {
                     Store.lessons.map { it.name to it }.distinctBy { it.first }.take(6)

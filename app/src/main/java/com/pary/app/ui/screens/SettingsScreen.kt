@@ -64,6 +64,7 @@ import com.pary.app.ui.ChoiceRow
 import com.pary.app.ui.ParyCard
 import com.pary.app.ui.ParyTextField
 import com.pary.app.ui.SectionHeader
+import com.pary.app.ui.SheetHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -982,7 +983,8 @@ private fun ProfileDialog(name: String, group: String, onDismiss: () -> Unit, on
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.padding(20.dp)) {
-                Text("Профиль", style = MaterialTheme.typography.titleLarge)
+                SheetHandle()
+                Text("Профиль", style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(12.dp))
                 ParyTextField(n, { n = it }, "Имя")
                 Spacer(Modifier.height(10.dp))
