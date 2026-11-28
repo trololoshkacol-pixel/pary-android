@@ -428,22 +428,20 @@ private fun Header(today: LocalDate, day: List<Lesson>) {
 @Composable
 private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTime) {
     val accent = MaterialTheme.colorScheme.primary
-    val shape = RoundedCornerShape(22.dp)
+    val heroEnd = accent.copy(
+        red = (accent.red * 0.82f).coerceIn(0f, 1f),
+        green = (accent.green * 0.82f).coerceIn(0f, 1f),
+        blue = (accent.blue * 0.82f).coerceIn(0f, 1f),
+    )
+    val heroText = Color.White
+    val heroMuted = Color.White.copy(alpha = 0.82f)
+    val shape = RoundedCornerShape(14.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        accent.copy(alpha = if (LocalExtra.current.isLight) 0.075f else 0.16f),
-                        MaterialTheme.colorScheme.surface,
-                        MaterialTheme.colorScheme.surface,
-                    ),
-                ),
-                shape,
-            )
-            .border(1.dp, accent.copy(alpha = 0.20f), shape)
+            .background(Brush.linearGradient(listOf(accent, heroEnd)), shape)
+            .border(1.dp, Color.White.copy(alpha = 0.22f), shape)
             .padding(20.dp),
     ) {
         when {
@@ -451,42 +449,28 @@ private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTi
                 val total = Duration.between(cur.start, cur.end).toSeconds().coerceAtLeast(1)
                 val done = Duration.between(cur.start, now).toSeconds().coerceAtLeast(0).toFloat()
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "СЕЙЧАС ИДЁТ",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = accent,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Text("СЕЙЧАС ИДЁТ", style = MaterialTheme.typography.labelSmall, color = heroText, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
-                    Text(
-                        "до ${Ru.time(cur.end)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text("до ${Ru.time(cur.end)}", style = MaterialTheme.typography.labelMedium, color = heroMuted)
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(cur.name, style = MaterialTheme.typography.headlineSmall, maxLines = 2)
+                Text(cur.name, style = MaterialTheme.typography.headlineSmall, color = heroText, maxLines = 2)
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    listOf(cur.room, "${Ru.time(cur.start)}–${Ru.time(cur.end)}").filter { it.isNotBlank() }
-                        .joinToString(" · "),
+                    listOf(cur.room, "${Ru.time(cur.start)}–${Ru.time(cur.end)}").filter { it.isNotBlank() }.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = heroMuted,
                 )
                 Spacer(Modifier.height(12.dp))
-                ThinProgress(done / total)
+                ThinProgress(done / total, color = Color.White, trackColor = Color.White.copy(alpha = 0.26f))
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "осталось",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text("осталось", style = MaterialTheme.typography.labelMedium, color = heroMuted)
                     Spacer(Modifier.weight(1f))
                     Text(
                         Logic.humanLeft(cur.end.atDate(today), now),
                         style = MaterialTheme.typography.headlineSmall,
-                        color = accent,
+                        color = heroText,
                     )
                 }
                 if (next != null) {
@@ -494,38 +478,33 @@ private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTi
                     Text(
                         "Дальше в ${Ru.time(next.start)} · ${next.name}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = heroMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
             next != null -> {
-                Text(
-                    "ДАЛЬШЕ",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = accent,
-                    fontWeight = FontWeight.Bold,
-                )
+                Text("ДАЛЬШЕ", style = MaterialTheme.typography.labelSmall, color = heroText, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
-                Text(next.name, style = MaterialTheme.typography.headlineSmall, maxLines = 2)
+                Text(next.name, style = MaterialTheme.typography.headlineSmall, color = heroText, maxLines = 2)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "в ${Ru.time(next.start)} · через " + Logic.humanLeft(next.start.atDate(today), now) +
                         if (next.room.isNotBlank()) " · ${next.room}" else "",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = heroMuted,
                 )
             }
             else -> {
                 Text(
                     if (LocalTime.now().isBefore(LocalTime.of(12, 0))) "ПАР ЕЩЁ НЕТ" else "НА СЕГОДНЯ ВСЁ",
                     style = MaterialTheme.typography.labelSmall,
-                    color = accent,
+                    color = heroText,
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(6.dp))
-                Text("Свободный день", style = MaterialTheme.typography.headlineSmall)
+                Text("Свободный день", style = MaterialTheme.typography.headlineSmall, color = heroText)
                 val nx = (1..7).firstNotNullOfOrNull { i ->
                     val d = today.plusDays(i.toLong())
                     Store.dayLessons(d).firstOrNull()?.let { d to it }
@@ -536,17 +515,16 @@ private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTi
                         "Ближайшая пара: ${Ru.dow(nx.first)} в ${Ru.time(nx.second.start)} · ${nx.second.name}"
                     else "В ближайшую неделю пар нет",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = heroMuted,
                 )
                 if (Store.afterNote.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
-                    Text(Store.afterNote, style = MaterialTheme.typography.bodySmall, color = accent)
+                    Text(Store.afterNote, style = MaterialTheme.typography.bodySmall, color = heroText)
                 }
             }
         }
     }
 }
-
 @Composable
 private fun LessonRow(l: Lesson, date: LocalDate, now: LocalDateTime, onClick: () -> Unit) {
     val att: Att? = Store.attendanceFor(l, date)

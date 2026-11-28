@@ -184,7 +184,13 @@ fun EmptyState(icon: ImageVector, title: String, subtitle: String, modifier: Mod
 }
 
 @Composable
-fun ThinProgress(progress: Float, modifier: Modifier = Modifier, height: Int = 6) {
+fun ThinProgress(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    height: Int = 6,
+    color: Color = MaterialTheme.colorScheme.primary,
+    trackColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+) {
     val target = progress.coerceIn(0f, 1f)
     val enabled = LocalExtra.current.animationsEnabled
     val animated by animateFloatAsState(
@@ -198,14 +204,14 @@ fun ThinProgress(progress: Float, modifier: Modifier = Modifier, height: Int = 6
             .fillMaxWidth()
             .height(height.dp)
             .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+            .background(trackColor),
     ) {
         Box(
             Modifier
                 .fillMaxWidth(displayed)
                 .height(height.dp)
                 .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.primary),
+                .background(color),
         )
     }
 }
