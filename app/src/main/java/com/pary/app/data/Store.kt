@@ -570,7 +570,7 @@ object Store {
             val at = if (o.has("att")) readBackupArray(o, "att") { x ->
                 Att(x.optString("k"), x.optBoolean("p", true), x.optString("s"))
             } ?: return false else emptyList()
-            val fs = if (o.has("focusSessions")) readBackupArray(o, "focusSessions", FocusSession::from) ?: return false else emptyList()
+            val fs = if (o.has("focusSessions")) readBackupArray(o, "focusSessions") { FocusSession.from(it) ?: throw IllegalArgumentException("Invalid focus session") } ?: return false else emptyList()
 
             // Empty but valid exports are intentional and must be restorable.
             // Partial backups update only the sections they actually contain.
