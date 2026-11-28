@@ -77,7 +77,7 @@ object Store {
     var telegramOffset by mutableStateOf(0L); private set
     var telegramStatus by mutableStateOf(""); private set
 
-    var theme by mutableStateOf("dark"); private set
+    var theme by mutableStateOf("light"); private set
     var accent by mutableStateOf(0); private set
     var focusTodayMin by mutableStateOf(0); private set
     var focusTodaySessions by mutableStateOf(0); private set
@@ -121,7 +121,7 @@ object Store {
         attendance = loadAttendance(s)
         journal = readArray(s.getString("journal_v1", null), ::journalSubjectFrom)
         platonusAttendance = readArray(s.getString("plat_att", null)) { PlatonusAttendance.from(it) }
-        theme = s.getString("theme", "dark") ?: "dark"
+        theme = s.getString("theme", "light") ?: "light"
         accent = s.getInt("accent", 0).coerceIn(0, 9)
         focusDate = s.getString("focus_date", LocalDate.now().toString()) ?: LocalDate.now().toString()
         focusTodayMin = s.getInt("focus_today_min", 0).coerceAtLeast(0)
