@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pary.app.data.Store
 import com.pary.app.ui.screens.FocusScreen
+import com.pary.app.ui.screens.IntelligenceScreen
 import com.pary.app.ui.screens.OnboardingScreen
 import com.pary.app.ui.screens.ScheduleScreen
 import com.pary.app.ui.screens.SettingsScreen
@@ -159,13 +160,14 @@ private fun MoreWorkspace(
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
                 color = MaterialTheme.colorScheme.primary,
             )
-            ChoiceRow(listOf("Профиль", "Задачи", "Фокус"), section, onSelect = onSectionChange)
+            ChoiceRow(listOf("Профиль", "Задачи", "Фокус", "Интеллект"), section, onSelect = onSectionChange)
         }
         Box(Modifier.weight(1f)) {
             when (section) {
                 0 -> SettingsScreen(Modifier.fillMaxSize())
                 1 -> TasksScreen(Modifier.fillMaxSize())
-                else -> FocusScreen(Modifier.fillMaxSize())
+                2 -> FocusScreen(Modifier.fillMaxSize())
+                else -> IntelligenceScreen(Modifier.fillMaxSize())
             }
         }
     }
@@ -174,7 +176,7 @@ private fun MoreWorkspace(
 @Composable
 private fun MainShell(initialTab: Int, initialMoreSection: Int = 0) {
     var tab by rememberSaveable { mutableStateOf(initialTab.coerceIn(0, 4)) }
-    var moreSection by rememberSaveable { mutableStateOf(initialMoreSection.coerceIn(0, 2)) }
+    var moreSection by rememberSaveable { mutableStateOf(initialMoreSection.coerceIn(0, 3)) }
     val tabStateHolder = rememberSaveableStateHolder()
     val tabs = listOf(
         TabItem("Главная", Icons.Filled.Home),
