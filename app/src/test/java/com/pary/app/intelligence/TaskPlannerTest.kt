@@ -34,6 +34,16 @@ class TaskPlannerTest {
     }
 
     @Test
+    fun deadlineAtCurrentTimeIsNotDescribedAsFuture() {
+        val task = IntelligenceTask(1, "Срок сейчас", "", now, 1, false)
+
+        val result = TaskPlanner.plan(listOf(task), now).single()
+
+        assertEquals(240, result.score)
+        assertEquals("Срок наступил сейчас", result.reason)
+    }
+
+    @Test
     fun completedTasksAreExcludedAndEqualScoresHaveStableOrder() {
         val tasks = listOf(
             IntelligenceTask(3, "Готово", "", now.plusHours(1), 2, true),

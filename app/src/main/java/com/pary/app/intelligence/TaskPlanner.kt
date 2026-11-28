@@ -22,6 +22,7 @@ object TaskPlanner {
                 val score = priority * 40 + deadlineScore
                 val reason = when {
                     timeUntilDue?.isNegative == true -> "Срок уже прошёл"
+                    timeUntilDue == Duration.ZERO -> "Срок наступил сейчас"
                     timeUntilDue != null && timeUntilDue <= Duration.ofHours(24) -> "Срок наступит в течение суток"
                     priority == 2 -> "Высокий приоритет"
                     timeUntilDue != null && timeUntilDue <= Duration.ofHours(72) -> "Срок наступит в ближайшие три дня"
