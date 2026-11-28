@@ -47,7 +47,8 @@ android {
 
     buildTypes {
         debug {
-            // Android's generated debug keystore keeps local and CI debug builds self-contained.
+            // Keep the preview installable alongside the stable app without replacing its data.
+            applicationIdSuffix = ".preview"
         }
         release {
             isMinifyEnabled = false
