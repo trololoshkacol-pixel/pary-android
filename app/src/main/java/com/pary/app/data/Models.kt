@@ -11,6 +11,11 @@ private val idGen = AtomicLong(System.currentTimeMillis())
 
 fun newId(): Long = idGen.incrementAndGet()
 
+/** Stable 32-bit identifiers for Android PendingIntent and notification APIs. */
+fun taskAlarmRequestCode(taskId: Long): Int = taskId.hashCode()
+
+fun taskNotificationId(taskId: Long): Int = 100_000 + (taskId.hashCode() and 0x3fff_ffff)
+
 /** Empty, user-neutral data for a fresh installation. */
 object AppDefaults {
     const val profileGroup = ""

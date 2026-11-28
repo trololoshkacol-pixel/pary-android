@@ -118,6 +118,17 @@ class LogicTest {
         assertEquals("2 д", Logic.humanLeft(now.plusDays(2), now))
     }
     @Test
+    fun taskAlarmAndNotificationIdsDoNotRepeatEveryMillionOrBillionMilliseconds() {
+        val firstId = 1_700_000_000_000L
+        val secondId = firstId + 1_000_000L
+        val thirdId = firstId + (1L shl 32)
+
+        assertNotEquals(taskAlarmRequestCode(firstId), taskAlarmRequestCode(secondId))
+        assertNotEquals(taskNotificationId(firstId), taskNotificationId(thirdId))
+        assertNotEquals(taskNotificationId(firstId), taskNotificationId(secondId))
+    }
+
+    @Test
     fun currentLessonFindsEarliestMatchingLessonEvenWhenInputIsUnsorted() {
         val now = LocalDateTime.of(2026, 11, 23, 10, 15)
         val later = Lesson(start = LocalTime.of(11, 0), end = LocalTime.of(12, 30), name = "Позже")

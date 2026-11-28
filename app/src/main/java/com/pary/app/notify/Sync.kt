@@ -19,6 +19,8 @@ import com.pary.app.R
 import com.pary.app.data.Lesson
 import com.pary.app.data.Logic
 import com.pary.app.data.Store
+import com.pary.app.data.taskAlarmRequestCode
+import com.pary.app.data.taskNotificationId
 import com.pary.app.data.TelegramApi
 import org.json.JSONArray
 import java.time.Duration
@@ -485,7 +487,7 @@ object Sync {
         for (t in Store.tasks.filterNot { it.done }) {
             val at = t.remindAt() ?: continue
             if (!at.isAfter(now)) continue
-            val code = (t.id % 1_000_000).toInt()
+            val code = taskAlarmRequestCode(t.id)
             val pi = taskPi(ctx, code, t.id)
             val ms = at.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
             runCatching {
@@ -546,12 +548,12 @@ object Sync {
                     PendingIntent.getBroadcast(ctx, 32, snoozeI, PI_FLAGS),
                 ).build(),
             )
-        runCatching { nm.notify(ID_TASK_BASE + taskId.toInt(), b.build()) }
+        runCatching { nm.notify(taskNotificationId(taskId), b.build()) }
     }
 
     fun snoozeTask(ctx: Context, taskId: Long) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
-        val pi = taskPi(ctx, (taskId % 1_000_000).toInt(), taskId)
+        val pi = taskPi(ctx, taskAlarmRequestCode(taskId), taskId)
         val ms = System.currentTimeMillis() + 15 * 60_000
         runCatching {
             if (canExact(am)) am?.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
@@ -618,7 +620,7 @@ object Sync {
 
     fun cancelTaskNotification(ctx: Context, taskId: Long) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        runCatching { nm.cancel(ID_TASK_BASE + taskId.toInt()) }
+        runCatching { nm.cancel(taskNotificationId(taskId)) }
     }
 
     private fun taskPi(ctx: Context, code: Int, taskId: Long): PendingIntent {
