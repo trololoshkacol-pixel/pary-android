@@ -27,6 +27,8 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Уведомление-статус, виджет, будильник, напоминания о задачах и тихий режим. */
 object Sync {
@@ -40,6 +42,29 @@ object Sync {
     private const val PREFS = "pary"
 
     private val PI_FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    private val refreshExecutor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "pary-notification-refresh").apply { isDaemon = true }
+    }
+    private val refreshRequested = AtomicBoolean(false)
+    private val refreshRunning = AtomicBoolean(false)
+
+    /** Coalesces rapid changes and performs notification/widget/alarm work off the UI thread. */
+    fun refreshAsync(ctx: Context) {
+        val app = ctx.applicationContext
+        refreshRequested.set(true)
+        if (!refreshRunning.compareAndSet(false, true)) return
+        refreshExecutor.execute {
+            try {
+                do {
+                    refreshRequested.set(false)
+                    refresh(app)
+                } while (refreshRequested.get())
+            } finally {
+                refreshRunning.set(false)
+                if (refreshRequested.get()) refreshAsync(app)
+            }
+        }
+    }
 
     fun refresh(ctx: Context) {
         runCatching {

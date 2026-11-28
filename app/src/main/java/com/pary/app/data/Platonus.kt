@@ -13,6 +13,18 @@ import java.time.LocalTime
  */
 internal fun shouldTryNextScheduleEndpoint(code: Int): Boolean = code == 403 || code == 404 || code == 405
 
+/** Normalizes common web-login URL forms to the HTTPS API origin. */
+internal fun normalizePlatonusBaseUrl(raw: String): String {
+    var value = raw.trim()
+    if (value.isEmpty()) return ""
+    if (!value.contains("://")) value = "https://$value"
+    val parsed = runCatching { URL(value) }.getOrNull() ?: return ""
+    val host = parsed.host.orEmpty()
+    if (host.isBlank() || parsed.userInfo != null) return ""
+    val port = if (parsed.port != -1) ":${parsed.port}" else ""
+    return "https://$host$port"
+}
+
 /**
  * Неофициальный клиент REST API Платонуса (тот же, что использует
  * мобильное приложение Platonus Student).
@@ -31,16 +43,7 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
      * каналу не шлём, да и Android блокирует http, поэтому всегда https.
      */
     val baseUrl: String
-        get() {
-            var u = baseUrlRaw.trim()
-            if (u.isEmpty()) return ""
-            if (!u.contains("://")) u = "https://$u"
-            val parsed = runCatching { URL(u) }.getOrNull() ?: return ""
-            val host = parsed.host.orEmpty()
-            if (host.isBlank()) return ""
-            val port = if (parsed.port != -1) ":${parsed.port}" else ""
-            return "https://$host$port"
-        }
+        get() = normalizePlatonusBaseUrl(baseUrlRaw)
 
     data class Result<T>(val value: T? = null, val error: String = "")
 
@@ -212,6 +215,18 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
         if (t.isBlank()) return "Сервер не выдал токен"
         token = t
         return ""
+    }
+
+    /** Checks credentials first; a missing version endpoint does not invalidate a successful login. */
+    fun checkConnection(): String {
+        val error = auth()
+        if (error.isNotBlank()) return "Подключение не выполнено: $error"
+        val serverVersion = version()
+        return if (serverVersion.isNotBlank()) {
+            "Подключение подтверждено · Platonus $serverVersion"
+        } else {
+            "Авторизация подтверждена. Сервер не сообщил версию API, но вход выполнен успешно."
+        }
     }
 
     /** Расписание студента. Возвращает ошибку текстом либо разобранное расписание. */

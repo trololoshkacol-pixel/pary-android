@@ -3,6 +3,7 @@ package com.pary.app.ui
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,7 +51,7 @@ fun ParyCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(13.dp)
     val base = modifier
         .fillMaxWidth()
         .clip(shape)
@@ -96,14 +97,15 @@ fun SectionHeader(title: String, trailing: String? = null, modifier: Modifier = 
 fun StatTile(value: String, label: String, tone: Color, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(17.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f), RoundedCornerShape(17.dp))
-            .padding(vertical = 16.dp, horizontal = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .clip(RoundedCornerShape(13.dp))
+            .background(tone.copy(alpha = if (LocalExtra.current.isLight) 0.075f else 0.12f))
+            .border(0.8.dp, tone.copy(alpha = 0.24f), RoundedCornerShape(13.dp))
+            .padding(horizontal = 11.dp, vertical = 13.dp),
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(tone))
         Text(value, style = MaterialTheme.typography.headlineSmall, color = tone, maxLines = 1)
-        Spacer(Modifier.height(2.dp))
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
@@ -183,11 +185,14 @@ fun EmptyState(icon: ImageVector, title: String, subtitle: String, modifier: Mod
 
 @Composable
 fun ThinProgress(progress: Float, modifier: Modifier = Modifier, height: Int = 6) {
+    val target = progress.coerceIn(0f, 1f)
+    val enabled = LocalExtra.current.animationsEnabled
     val animated by animateFloatAsState(
-        targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(600),
+        targetValue = target,
+        animationSpec = if (enabled) tween(420) else snap(),
         label = "progress",
     )
+    val displayed = if (enabled) animated else target
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -197,7 +202,7 @@ fun ThinProgress(progress: Float, modifier: Modifier = Modifier, height: Int = 6
     ) {
         Box(
             Modifier
-                .fillMaxWidth(animated)
+                .fillMaxWidth(displayed)
                 .height(height.dp)
                 .clip(RoundedCornerShape(50))
                 .background(MaterialTheme.colorScheme.primary),

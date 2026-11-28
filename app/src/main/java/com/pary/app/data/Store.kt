@@ -11,6 +11,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.TemporalAdjusters
+import java.util.concurrent.Executors
 
 /**
  * Единственное хранилище приложения: настройки и данные в SharedPreferences,
@@ -25,6 +26,33 @@ object Store {
     var onChanged: (() -> Unit)? = null
 
     private var ready = false
+
+    private data class PersistSnapshot(
+        val lessons: List<Lesson>, val tasks: List<Task>, val grades: List<Grade>,
+        val gradebook: List<GradebookSubject>, val exams: List<Exam>, val notes: List<Note>,
+        val attendance: Map<String, Att>, val journal: List<JournalSubject>,
+        val platonusAttendance: List<PlatonusAttendance>, val journalAt: Long,
+        val chatDrafts: List<ChatDraft>, val watchChats: Boolean, val watchedPkgs: Set<String>,
+        val wakeLog: List<Int>, val brain: Map<String, Double>, val telegramToken: String,
+        val telegramAuto: Boolean, val telegramOffset: Long, val telegramStatus: String,
+        val platonusStatus: String, val platonusGpa: String, val platonusName: String,
+        val platonusGroup: String, val focusSessions: List<FocusSession>, val theme: String,
+        val accent: Int, val animations: Boolean, val focusDate: String, val focusTodayMin: Int,
+        val focusTodaySessions: Int, val focusGoalMin: Int, val silentMode: Boolean,
+        val smartAlarm: Boolean, val prepMin: Int, val alarmBefore: Int, val missLimit: Int,
+        val widgetMode: String, val profileName: String, val profileGroup: String,
+        val afterNote: String, val anchor: LocalDate, val anchorParity: Parity,
+        val platonusUrl: String, val platonusLogin: String, val platonusPassword: String,
+        val platonusLastSync: Long,
+    )
+
+    // JSON encoding and SharedPreferences writes are kept off the UI thread.
+    private val persistenceExecutor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "pary-persistence").apply { isDaemon = true }
+    }
+    private val persistenceLock = Any()
+    private var pendingSnapshot: PersistSnapshot? = null
+    private var persistenceScheduled = false
 
     var lessons by mutableStateOf(emptyList<Lesson>()); private set
     var tasks by mutableStateOf(emptyList<Task>()); private set
@@ -468,60 +496,98 @@ object Store {
     }
 
     private fun persistChatDrafts(notify: Boolean) {
-        sp?.edit()
-            ?.putString("chat_drafts", JSONArray().also { a -> chatDrafts.forEach { a.put(it.toJson()) } }.toString())
-            ?.apply()
+        val prefs = sp ?: return
+        val drafts = chatDrafts
+        persistenceExecutor.execute {
+            runCatching {
+                prefs.edit()
+                    .putString("chat_drafts", JSONArray().also { a -> drafts.forEach { a.put(it.toJson()) } }.toString())
+                    .apply()
+            }
+        }
         if (notify) onChanged?.invoke()
     }
 
     private fun persist() {
-        val s = sp ?: return
-        val e = s.edit()
-        e.putString("lessons", JSONArray().also { a -> lessons.forEach { a.put(it.toJson()) } }.toString())
-        e.putString("tasks_v4", JSONArray().also { a -> tasks.forEach { a.put(it.toJson()) } }.toString())
-        e.putString("grades", JSONArray().also { a -> grades.forEach { a.put(it.toJson()) } }.toString())
-        e.putString("gradebook_v1", JSONArray().also { a -> gradebook.forEach { a.put(it.toJson()) } }.toString())
-        e.putString("exams", JSONArray().also { a -> exams.forEach { a.put(it.toJson()) } }.toString())
-        e.putString("notes", JSONArray().also { a -> notes.forEach { a.put(it.toJson()) } }.toString())
-        e.putString("att", attJson())
-        e.putString("journal_v1", JSONArray().also { a -> journal.forEach { a.put(it.toJson()) } }.toString())
-        e.putString("plat_att", JSONArray().also { a -> platonusAttendance.forEach { a.put(it.toJson()) } }.toString())
-        e.putLong("journal_at", journalAt)
-        e.putString("chat_drafts", JSONArray().also { a -> chatDrafts.forEach { a.put(it.toJson()) } }.toString())
-        e.putBoolean("watch_chats", watchChats)
-        e.putStringSet("watched_pkgs", watchedPkgs.toSet())
-        e.putString("wake_log", wakeLog.joinToString(","))
-        e.putString("brain", JSONObject().also { o -> brain.forEach { (k, v) -> o.put(k, v) } }.toString())
-        e.putBoolean("tg_auto", telegramAuto)
-        e.putLong("tg_offset", telegramOffset)
-        e.putString("tg_status", telegramStatus)
-        if (telegramToken.isBlank()) {
+        val prefs = sp ?: return
+        val snapshot = PersistSnapshot(
+            lessons, tasks, grades, gradebook, exams, notes, attendance.toMap(), journal,
+            platonusAttendance, journalAt, chatDrafts, watchChats, watchedPkgs.toSet(),
+            wakeLog, brain.toMap(), telegramToken, telegramAuto, telegramOffset, telegramStatus,
+            platonusStatus, platonusGpa, platonusName, platonusGroup, focusSessions,
+            theme, accent, animations, focusDate, focusTodayMin, focusTodaySessions, focusGoalMin,
+            silentMode, smartAlarm, prepMin, alarmBefore, missLimit, widgetMode,
+            profileName, profileGroup, afterNote, anchor, anchorParity,
+            platonusUrl, platonusLogin, platonusPassword, platonusLastSync,
+        )
+        synchronized(persistenceLock) {
+            pendingSnapshot = snapshot
+            if (!persistenceScheduled) {
+                persistenceScheduled = true
+                persistenceExecutor.execute {
+                    while (true) {
+                        val next = synchronized(persistenceLock) {
+                            val value = pendingSnapshot
+                            pendingSnapshot = null
+                            if (value == null) persistenceScheduled = false
+                            value
+                        } ?: break
+                        runCatching { writeSnapshot(prefs, next) }
+                    }
+                }
+            }
+        }
+        onChanged?.invoke()
+    }
+
+    private fun writeSnapshot(prefs: SharedPreferences, snapshot: PersistSnapshot) {
+        val e = prefs.edit()
+        e.putString("lessons", JSONArray().also { a -> snapshot.lessons.forEach { a.put(it.toJson()) } }.toString())
+        e.putString("tasks_v4", JSONArray().also { a -> snapshot.tasks.forEach { a.put(it.toJson()) } }.toString())
+        e.putString("grades", JSONArray().also { a -> snapshot.grades.forEach { a.put(it.toJson()) } }.toString())
+        e.putString("gradebook_v1", JSONArray().also { a -> snapshot.gradebook.forEach { a.put(it.toJson()) } }.toString())
+        e.putString("exams", JSONArray().also { a -> snapshot.exams.forEach { a.put(it.toJson()) } }.toString())
+        e.putString("notes", JSONArray().also { a -> snapshot.notes.forEach { a.put(it.toJson()) } }.toString())
+        e.putString("att", JSONArray().also { a -> snapshot.attendance.values.forEach { v ->
+            a.put(JSONObject().put("k", v.key).put("p", v.present).put("s", v.subject))
+        } }.toString())
+        e.putString("journal_v1", JSONArray().also { a -> snapshot.journal.forEach { a.put(it.toJson()) } }.toString())
+        e.putString("plat_att", JSONArray().also { a -> snapshot.platonusAttendance.forEach { a.put(it.toJson()) } }.toString())
+        e.putLong("journal_at", snapshot.journalAt)
+        e.putString("chat_drafts", JSONArray().also { a -> snapshot.chatDrafts.forEach { a.put(it.toJson()) } }.toString())
+        e.putBoolean("watch_chats", snapshot.watchChats)
+        e.putStringSet("watched_pkgs", snapshot.watchedPkgs.toSet())
+        e.putString("wake_log", snapshot.wakeLog.joinToString(","))
+        e.putString("brain", JSONObject().also { o -> snapshot.brain.forEach { (k, v) -> o.put(k, v) } }.toString())
+        e.putBoolean("tg_auto", snapshot.telegramAuto)
+        e.putLong("tg_offset", snapshot.telegramOffset)
+        e.putString("tg_status", snapshot.telegramStatus)
+        if (snapshot.telegramToken.isBlank()) {
             e.putString("tg_token", "")
         } else {
-            runCatching { Secure.encrypt(telegramToken) }.getOrNull()?.let { e.putString("tg_token", it) }
+            runCatching { Secure.encrypt(snapshot.telegramToken) }.getOrNull()?.let { e.putString("tg_token", it) }
         }
-        e.putString("plat_status", platonusStatus)
-            .putString("plat_gpa", platonusGpa).putString("plat_name", platonusName)
-            .putString("plat_group", platonusGroup)
-        e.putString("focus_sessions_v1", JSONArray().also { a -> focusSessions.forEach { a.put(it.toJson()) } }.toString())
-        e.putString("theme", theme).putInt("accent", accent).putBoolean("anim", animations)
-            .putString("focus_date", focusDate).putInt("focus_today_min", focusTodayMin)
-            .putInt("focus_today_sessions", focusTodaySessions).putInt("focus_goal_min", focusGoalMin)
-            .putBoolean("silent", silentMode).putBoolean("alarm", smartAlarm)
-            .putInt("prep", prepMin).putInt("alarmBefore", alarmBefore).putInt("limit", missLimit)
-            .putString("widget_mode", widgetMode)
-            .putString("pname", profileName).putString("pgroup", profileGroup)
-            .putString("note", afterNote)
-            .putString("anchor", anchor.toString()).putString("anchorT", anchorParity.key)
-            .putString("plat_url", platonusUrl).putString("plat_login", platonusLogin)
-            .putLong("plat_last", platonusLastSync)
-        if (platonusPassword.isBlank()) {
+        e.putString("plat_status", snapshot.platonusStatus)
+            .putString("plat_gpa", snapshot.platonusGpa).putString("plat_name", snapshot.platonusName)
+            .putString("plat_group", snapshot.platonusGroup)
+        e.putString("focus_sessions_v1", JSONArray().also { a -> snapshot.focusSessions.forEach { a.put(it.toJson()) } }.toString())
+        e.putString("theme", snapshot.theme).putInt("accent", snapshot.accent).putBoolean("anim", snapshot.animations)
+            .putString("focus_date", snapshot.focusDate).putInt("focus_today_min", snapshot.focusTodayMin)
+            .putInt("focus_today_sessions", snapshot.focusTodaySessions).putInt("focus_goal_min", snapshot.focusGoalMin)
+            .putBoolean("silent", snapshot.silentMode).putBoolean("alarm", snapshot.smartAlarm)
+            .putInt("prep", snapshot.prepMin).putInt("alarmBefore", snapshot.alarmBefore).putInt("limit", snapshot.missLimit)
+            .putString("widget_mode", snapshot.widgetMode)
+            .putString("pname", snapshot.profileName).putString("pgroup", snapshot.profileGroup)
+            .putString("note", snapshot.afterNote)
+            .putString("anchor", snapshot.anchor.toString()).putString("anchorT", snapshot.anchorParity.key)
+            .putString("plat_url", snapshot.platonusUrl).putString("plat_login", snapshot.platonusLogin)
+            .putLong("plat_last", snapshot.platonusLastSync)
+        if (snapshot.platonusPassword.isBlank()) {
             e.putString("plat_pass", "")
         } else {
-            runCatching { Secure.encrypt(platonusPassword) }.getOrNull()?.let { e.putString("plat_pass", it) }
+            runCatching { Secure.encrypt(snapshot.platonusPassword) }.getOrNull()?.let { e.putString("plat_pass", it) }
         }
         e.apply()
-        onChanged?.invoke()
     }
 
     // ---------- резервная копия ----------
