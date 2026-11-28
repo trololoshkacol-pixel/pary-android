@@ -60,7 +60,7 @@ fun IntelligenceScreen(modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "$openTasks активных задач · ${Store.grades.size} оценок · ${Store.exams.count { !it.passed }} экзаменов",
+                    "$openTasks активных задач · ${Store.grades.size} оценок · ${Store.exams.count { !it.passed && !it.at.isBefore(now) }} предстоящих экзаменов",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
