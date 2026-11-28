@@ -263,8 +263,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         listOf(
-                            Triple("light", "Светлая", Color(0xFFF5F5F2)),
-                            Triple("dark", "Тёмная", Color(0xFF171819)),
+                            Triple("light", "Светлая", Color(0xFFF7F1F3)),
+                            Triple("dark", "Тёмная", Color(0xFF1E1518)),
                             Triple("amoled", "AMOLED", Color(0xFF000000)),
                         ).forEach { (key, label, preview) ->
                             val selected = Store.theme == key
@@ -286,20 +286,20 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFFB69CFF)))
-                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFF5EEAD4)))
-                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFFFFB86B)))
+                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFFE19CB1)))
+                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFFF2C07A)))
+                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFFC8A7D8)))
                                 }
                                 Text(
                                     label,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (key == "light") Color(0xFF202434) else Color(0xFFF3F5FA),
+                                    color = if (key == "light") Color(0xFF2A1C21) else Color(0xFFF0E7EA),
                                     maxLines = 1,
                                 )
                                 Text(
                                     if (selected) "Выбрано" else "Выбрать",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (key == "light") Color(0xFF596174) else Color(0xFFB8BDCB),
+                                    color = if (key == "light") Color(0xFF8A6F79) else Color(0xFFBBAAB1),
                                 )
                             }
                         }
@@ -307,11 +307,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     Spacer(Modifier.height(6.dp))
                     Text(
                         when (Store.theme) {
-                            "amoled" -> "Чёрный фон для OLED-экранов и экономии энергии."
-                            "light" -> "Чистая светлая поверхность с мягким контрастом."
-                            "midnight" -> "Тёмная тема Swiss Modern."
-                            "forest" -> "Тёмная тема Swiss Modern."
-                            else -> "Строгая графитовая тема Swiss Modern."
+                            "amoled" -> "Глубокий чёрный фон с тёплыми акцентами."
+                            "light" -> "Светлая тёплая палитра с мягким контрастом."
+                            "midnight" -> "Тёмная палитра с розовым акцентом."
+                            "forest" -> "Тёмная палитра с розовым акцентом."
+                            else -> "Тёплый тёмный фон с розовым акцентом."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

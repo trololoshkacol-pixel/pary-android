@@ -331,9 +331,9 @@ object Sync {
             }
 
             val light = theme == "light"
-            val headColor = if (light) 0xFF7A8494.toInt() else 0xFF9CA6B8.toInt()
-            val titleColor = if (light) 0xFF171923.toInt() else 0xFFF7F5FF.toInt()
-            val bodyColor = if (light) 0xFF535D6D.toInt() else 0xFFBEC4D2.toInt()
+            val headColor = if (light) 0xFF8A6F79.toInt() else 0xFFBBAAB1.toInt()
+            val titleColor = if (light) 0xFF2A1C21.toInt() else 0xFFF0E7EA.toInt()
+            val bodyColor = if (light) 0xFF6E5A63.toInt() else 0xFFD6C5CB.toInt()
             val bg = when (theme) {
                 "light" -> R.drawable.widget_bg_light
                 "amoled" -> R.drawable.widget_bg_amoled
