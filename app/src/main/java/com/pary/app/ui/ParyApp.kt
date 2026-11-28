@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -100,15 +101,18 @@ private fun ParyDock(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             tabs.forEachIndexed { index, item ->
                 val active = selected == index
+                val animationsEnabled = LocalExtra.current.animationsEnabled
+                val targetScale = if (active) 1f else 0.97f
                 val scale by animateFloatAsState(
-                    targetValue = if (active) 1f else 0.97f,
-                    animationSpec = tween(160),
+                    targetValue = targetScale,
+                    animationSpec = if (animationsEnabled) tween(160) else snap(),
                     label = "swiss_dock_scale",
                 )
+                val displayedScale = if (animationsEnabled) scale else targetScale
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .scale(scale)
+                        .scale(displayedScale)
                         .clip(RoundedCornerShape(14.dp))
                         .clickable(
                             role = androidx.compose.ui.semantics.Role.Button,

@@ -177,7 +177,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Column {
-                            Text(if (Store.platonusLogin.isNotBlank()) "Настроен" else "Не настроен", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            Text(when { Store.platonusLastSync > 0 -> "Синхронизирован"; Store.platonusLogin.isNotBlank() -> "Данные сохранены"; else -> "Не настроен" }, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                             Text("Platonus", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Column {
