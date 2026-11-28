@@ -286,9 +286,9 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFFE19CB1)))
-                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFFF2C07A)))
-                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFFC8A7D8)))
+                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFFF0A9C2)))
+                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFFFFC9A3)))
+                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFFD9B6EA)))
                                 }
                                 Text(
                                     label,
@@ -311,7 +311,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             "light" -> "Светлая тёплая палитра с мягким контрастом."
                             "midnight" -> "Тёмная палитра с розовым акцентом."
                             "forest" -> "Тёмная палитра с розовым акцентом."
-                            else -> "Тёплый тёмный фон с розовым акцентом."
+                            else -> "Тёплый тёмный фон с ярким розовым акцентом."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -50,12 +50,12 @@ fun ParyCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = MaterialTheme.shapes.medium
     val base = modifier
         .fillMaxWidth()
         .clip(shape)
         .background(color, shape)
-        .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.72f), shape)
+        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f), shape)
     val animated = if (LocalExtra.current.animationsEnabled) {
         base.animateContentSize(animationSpec = tween(180))
     } else base
@@ -78,7 +78,7 @@ fun SectionHeader(title: String, trailing: String? = null, modifier: Modifier = 
     ) {
         Text(
             title,
-            style = MaterialTheme.typography.titleSmall.copy(letterSpacing = (-0.15).sp),
+            style = MaterialTheme.typography.titleMedium.copy(letterSpacing = (-0.2).sp),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
@@ -96,9 +96,9 @@ fun SectionHeader(title: String, trailing: String? = null, modifier: Modifier = 
 fun StatTile(value: String, label: String, tone: Color, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(17.dp))
+            .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surface)
-            .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f), RoundedCornerShape(17.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.9f), MaterialTheme.shapes.small)
             .padding(vertical = 16.dp, horizontal = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -129,7 +129,7 @@ fun Chip(
             .clip(RoundedCornerShape(50))
             .background(bg)
             .clickable(onClick = onClick)
-            .padding(horizontal = if (small) 12.dp else 16.dp, vertical = if (small) 6.dp else 9.dp),
+            .padding(horizontal = if (small) 14.dp else 18.dp, vertical = if (small) 8.dp else 11.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(

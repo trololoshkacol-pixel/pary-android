@@ -84,7 +84,7 @@ fun ParyApp(initialTab: Int = 0) {
 /** Compact Swiss navigation: five academic destinations, with secondary tools grouped under More. */
 @Composable
 private fun ParyDock(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(28.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -108,7 +108,7 @@ private fun ParyDock(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit
                     modifier = Modifier
                         .weight(1f)
                         .scale(scale)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .clickable(
                             role = androidx.compose.ui.semantics.Role.Button,
                             onClickLabel = "Открыть раздел ${item.label}",
@@ -120,8 +120,8 @@ private fun ParyDock(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit
                     Box(
                         modifier = Modifier
                             .size(width = 42.dp, height = 29.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.11f) else Color.Transparent),
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -134,7 +134,7 @@ private fun ParyDock(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit
                     Text(
                         item.label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         ),
                         color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
