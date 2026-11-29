@@ -497,17 +497,40 @@ object Store {
         return a.toString()
     }
 
+    private fun draftsJson(drafts: List<ChatDraft>): String =
+        JSONArray().also { a -> drafts.forEach { a.put(it.toJson()) } }.toString()
+
     private fun persistChatDrafts(notify: Boolean) {
         val prefs = sp ?: return
-        val drafts = chatDrafts
+        val drafts = chatDrafts.toList()
         persistenceExecutor.execute {
             runCatching {
                 prefs.edit()
-                    .putString("chat_drafts", JSONArray().also { a -> drafts.forEach { a.put(it.toJson()) } }.toString())
+                    .putString("chat_drafts", draftsJson(drafts))
                     .commit()
             }
         }
         if (notify) onChanged?.invoke()
+    }
+
+    /**
+     * Commits the latest draft snapshot after earlier queued writes have completed.
+     * Call from a background worker before acknowledging an external update.
+     */
+    fun flushChatDrafts(timeoutMillis: Long = 5_000): Boolean {
+        val prefs = sp ?: return false
+        return try {
+            persistenceExecutor.submit<Boolean> {
+                prefs.edit()
+                    .putString("chat_drafts", draftsJson(chatDrafts.toList()))
+                    .commit()
+            }.get(timeoutMillis, TimeUnit.MILLISECONDS)
+        } catch (interrupted: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        } catch (_: Exception) {
+            false
+        }
     }
 
     /** Waits for queued persistence work; used by background workers before they finish. */

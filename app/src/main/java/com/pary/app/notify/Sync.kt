@@ -742,14 +742,22 @@ object Sync {
                         pkg = "telegram_bot",
                         due = com.pary.app.data.ChatParser.dueFrom(u.text),
                     )
-                    if (Store.addChatDraft(draft, notify = false)) {
-                        added++
-                        // Notification delivery must not roll back a successfully persisted draft.
-                        runCatching { notifyDraft(ctx, draft) }
-                    }
+                    val addedDraft = Store.addChatDraft(draft, notify = false)
+                    if (addedDraft) added++
+
+                    // The offset must never advance before the derived draft is on disk.
+                    if (!checkpointAfterDraftFlush(
+                            flushDrafts = { Store.flushChatDrafts() },
+                            checkpoint = { Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1)) },
+                        )
+                    ) return false
+
+                    // Notifications are best-effort; the durable draft is the source of truth.
+                    if (addedDraft) runCatching { notifyDraft(ctx, draft) }
+                } else {
+                    // No draft was created, so this update can be acknowledged directly.
+                    if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1))) return false
                 }
-                // Checkpoint each update so a later failure cannot replay the whole batch.
-                if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1))) return false
             }
             if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, next))) return false
             if (added > 0) {
