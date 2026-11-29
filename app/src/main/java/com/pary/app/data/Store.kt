@@ -11,7 +11,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.TemporalAdjusters
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -55,6 +54,8 @@ object Store {
     private val persistenceLock = Any()
     private var pendingSnapshot: PersistSnapshot? = null
     private var persistenceScheduled = false
+    // Updated only by the single persistence executor; read there after queued writes.
+    private var lastPersistenceSucceeded = true
 
     var lessons by mutableStateOf(emptyList<Lesson>()); private set
     var tasks by mutableStateOf(emptyList<Task>()); private set
@@ -510,13 +511,20 @@ object Store {
         if (notify) onChanged?.invoke()
     }
 
-    /** Waits for queued persistence work; used by background workers before they finish. */
+    /**
+     * Waits for all previously queued snapshots and returns the actual SharedPreferences commit result.
+     * Call from a background worker, never from the UI thread.
+     */
     fun flushPersistence(timeoutMillis: Long = 5_000): Boolean {
-        val latch = CountDownLatch(1)
-        return runCatching {
-            persistenceExecutor.execute { latch.countDown() }
-            latch.await(timeoutMillis, TimeUnit.MILLISECONDS)
-        }.getOrDefault(false)
+        return try {
+            persistenceExecutor.submit<Boolean> { lastPersistenceSucceeded }
+                .get(timeoutMillis, TimeUnit.MILLISECONDS)
+        } catch (interrupted: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun persist() {
@@ -543,7 +551,7 @@ object Store {
                             if (value == null) persistenceScheduled = false
                             value
                         } ?: break
-                        runCatching { writeSnapshot(prefs, next) }
+                        lastPersistenceSucceeded = runCatching { writeSnapshot(prefs, next) }.getOrDefault(false)
                     }
                 }
             }
@@ -551,7 +559,7 @@ object Store {
         onChanged?.invoke()
     }
 
-    private fun writeSnapshot(prefs: SharedPreferences, snapshot: PersistSnapshot) {
+    private fun writeSnapshot(prefs: SharedPreferences, snapshot: PersistSnapshot): Boolean {
         val e = prefs.edit()
         e.putString("lessons", JSONArray().also { a -> snapshot.lessons.forEach { a.put(it.toJson()) } }.toString())
         e.putString("tasks_v4", JSONArray().also { a -> snapshot.tasks.forEach { a.put(it.toJson()) } }.toString())
@@ -598,7 +606,7 @@ object Store {
         } else {
             runCatching { Secure.encrypt(snapshot.platonusPassword) }.getOrNull()?.let { e.putString("plat_pass", it) }
         }
-        e.commit()
+        return e.commit()
     }
 
     // ---------- резервная копия ----------
