@@ -53,24 +53,46 @@ object Logic {
 
     /** Непрерывные «тихие» отрезки дня: короткие перерывы между парами не растягивают тишину. */
     fun silentSpans(day: List<Lesson>, gapMin: Long = 40): List<Pair<LocalTime, LocalTime>> {
-        val out = mutableListOf<Pair<LocalTime, LocalTime>>()
-        var previousWasQuiet = false
-        for (l in day.sortedBy { it.start }) {
-            if (!l.quiet) {
-                // A lesson that should not be silenced is a hard boundary, even
-                // when the quiet lessons on either side are close together.
-                previousWasQuiet = false
-                continue
+        val quietLessons = day.filter { it.quiet && it.start.isBefore(it.end) }.sortedBy { it.start }
+        val nonQuietLessons = day.filter { !it.quiet && it.start.isBefore(it.end) }.sortedBy { it.start }
+
+        // Merge nearby quiet lessons only when no non-quiet lesson occupies the gap.
+        val merged = mutableListOf<Pair<LocalTime, LocalTime>>()
+        for (lesson in quietLessons) {
+            val last = merged.lastOrNull()
+            val blockedGap = last != null && nonQuietLessons.any { blocker ->
+                blocker.start.isBefore(lesson.start) && blocker.end.isAfter(last.second)
             }
-            val last = out.lastOrNull()
-            if (previousWasQuiet && last != null && Duration.between(last.second, l.start).toMinutes() <= gapMin) {
-                out[out.lastIndex] = last.first to l.end
+            if (last != null && !blockedGap &&
+                Duration.between(last.second, lesson.start).toMinutes() <= gapMin
+            ) {
+                // Overlapping/nested quiet lessons must never shorten an existing span.
+                merged[merged.lastIndex] = last.first to maxOf(last.second, lesson.end)
             } else {
-                out.add(l.start to l.end)
+                merged.add(lesson.start to lesson.end)
             }
-            previousWasQuiet = true
         }
-        return out
+
+        // A non-quiet lesson can overlap a quiet lesson even when it starts earlier
+        // (or later), so subtract every non-quiet interval from the merged spans.
+        var result = merged
+        for (blocker in nonQuietLessons) {
+            val remaining = mutableListOf<Pair<LocalTime, LocalTime>>()
+            for ((start, end) in result) {
+                if (!blocker.start.isBefore(end) || !blocker.end.isAfter(start)) {
+                    remaining.add(start to end)
+                    continue
+                }
+                if (blocker.start.isAfter(start)) {
+                    remaining.add(start to minOf(blocker.start, end))
+                }
+                if (blocker.end.isBefore(end)) {
+                    remaining.add(maxOf(blocker.end, start) to end)
+                }
+            }
+            result = remaining
+        }
+        return result.filter { it.first.isBefore(it.second) }
     }
 
     fun currentLesson(day: List<Lesson>, now: LocalDateTime): Lesson? =
