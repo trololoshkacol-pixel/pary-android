@@ -1103,7 +1103,14 @@ private fun PlatonusCard() {
                         connectionOk = false
                         Store.updatePlatonusStatus(result)
                     } finally {
-                        busy = false
+                        try {
+                            val persisted = withContext(Dispatchers.IO) { Store.flushPersistence() }
+                            if (!persisted) {
+                                result = "$result\nЛокальное сохранение не подтверждено. Проверь доступность защищённого хранилища и повтори ввод учётных данных."
+                            }
+                        } finally {
+                            busy = false
+                        }
                     }
                 }
             },
@@ -1134,7 +1141,14 @@ private fun PlatonusCard() {
                         connectionOk = false
                         Store.updatePlatonusStatus(result)
                     } finally {
-                        busy = false
+                        try {
+                            val persisted = withContext(Dispatchers.IO) { Store.flushPersistence() }
+                            if (!persisted) {
+                                result = "$result\nЛокальное сохранение не подтверждено. Проверь доступность защищённого хранилища и повтори ввод учётных данных."
+                            }
+                        } finally {
+                            busy = false
+                        }
                     }
                 }
             },
