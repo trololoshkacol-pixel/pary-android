@@ -19,9 +19,9 @@ import androidx.compose.ui.unit.sp
 val AccentHex = listOf(0xFFF0A9C2, 0xFFFFC9A3, 0xFFD9B6EA, 0xFFB6D8CE, 0xFFEBA2B2)
 val AccentNames = listOf("Роза", "Персик", "Лаванда", "Шалфей", "Малина")
 
-internal const val LightSuccessArgb = 0xFF0E704F
-internal const val LightWarningArgb = 0xFF8B4D00
-internal const val LightDangerArgb = 0xFFB52D45
+internal const val LightSuccessArgb = 0xFF095E43
+internal const val LightWarningArgb = 0xFF804300
+internal const val LightDangerArgb = 0xFFA01F37
 
 data class ExtraColors(
     val success: Color,
