@@ -96,6 +96,20 @@ def main():
         parser.errors.append("document appears truncated")
     if "prefers-reduced-motion" not in source:
         parser.errors.append("reduced-motion support is missing")
+    escape_start = source.find("document.addEventListener('keydown'")
+    if escape_start < 0:
+        parser.errors.append("mobile menu Escape handler is missing")
+    else:
+        escape_end = source.find("});", escape_start)
+        escape_handler = source[escape_start:escape_end + 3] if escape_end >= 0 else source[escape_start:]
+        required_escape_behavior = (
+            "event.key==='Escape'&&menu.classList.contains('open')" in escape_handler
+            and "menuButton.setAttribute('aria-expanded','false')" in escape_handler
+            and "menuButton.setAttribute('aria-label','Открыть меню')" in escape_handler
+            and "menuButton.focus()" in escape_handler
+        )
+        if not required_escape_behavior:
+            parser.errors.append("Escape must close the mobile menu, reset its label, and restore focus")
     if parser.errors:
         print("\n".join("ERROR: " + error for error in parser.errors), file=sys.stderr)
         return 1
