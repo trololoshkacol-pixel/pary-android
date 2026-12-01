@@ -19,6 +19,10 @@ import androidx.compose.ui.unit.sp
 val AccentHex = listOf(0xFFF0A9C2, 0xFFFFC9A3, 0xFFD9B6EA, 0xFFB6D8CE, 0xFFEBA2B2)
 val AccentNames = listOf("Роза", "Персик", "Лаванда", "Шалфей", "Малина")
 
+internal const val LightSuccessArgb = 0xFF0E704F
+internal const val LightWarningArgb = 0xFF8B4D00
+internal const val LightDangerArgb = 0xFFB52D45
+
 data class ExtraColors(
     val success: Color,
     val warning: Color,
@@ -130,9 +134,9 @@ fun ParyTheme(theme: String, accentIndex: Int, animationsEnabled: Boolean = true
     }
 
     val extra = ExtraColors(
-        success = if (isLight) Color(0xFF12805D) else Color(0xFF8CDCC4),
-        warning = if (isLight) Color(0xFF8B4D00) else Color(0xFFF2C07A),
-        danger = if (isLight) Color(0xFFC64255) else Color(0xFFF2A3AC),
+        success = if (isLight) Color(LightSuccessArgb) else Color(0xFF8CDCC4),
+        warning = if (isLight) Color(LightWarningArgb) else Color(0xFFF2C07A),
+        danger = if (isLight) Color(LightDangerArgb) else Color(0xFFF2A3AC),
         cardAlt = scheme.surfaceVariant,
         accentSoft = accent.copy(alpha = if (isLight) 0.16f else 0.24f),
         isLight = isLight,
