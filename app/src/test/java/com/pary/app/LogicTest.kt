@@ -16,6 +16,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
+// Regression coverage for DND interval subtraction and nested quiet lessons.
 class LogicTest {
 
     @Test
