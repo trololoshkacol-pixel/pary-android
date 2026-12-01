@@ -8,6 +8,8 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,7 +100,7 @@ private fun ParyDock(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit
             .clip(shape)
             .padding(horizontal = 7.dp, vertical = 7.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             tabs.forEachIndexed { index, item ->
                 val active = selected == index
                 val animationsEnabled = LocalExtra.current.animationsEnabled
@@ -114,9 +116,9 @@ private fun ParyDock(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit
                         .weight(1f)
                         .scale(displayedScale)
                         .clip(RoundedCornerShape(14.dp))
-                        .clickable(
-                            role = androidx.compose.ui.semantics.Role.Button,
-                            onClickLabel = "Открыть раздел ${item.label}",
+                        .selectable(
+                            selected = active,
+                            role = androidx.compose.ui.semantics.Role.Tab,
                         ) { onSelect(index) }
                         .padding(vertical = 7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -131,7 +133,7 @@ private fun ParyDock(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit
                     ) {
                         Icon(
                             item.icon,
-                            contentDescription = item.label,
+                            contentDescription = null,
                             tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(19.dp),
                         )
