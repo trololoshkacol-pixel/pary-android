@@ -9,7 +9,6 @@ on:
       - ".github/scripts/check_site.py"
       - ".github/workflows/site.yml"
   pull_request:
-    branches: [main]
     paths:
       - "index.html"
       - "favicon.svg"
