@@ -3,10 +3,11 @@ package com.pary.app.ui
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 class ThemeStatusContrastTest {
     @Test
-    fun lightStatusColorsMeetAaOnThemeSurfaces() {
+    fun lightStatusColorsMeetAaOnThemeSurfacesAndTintedBadges() {
         val surfaces = listOf(
             0xFFF7F1F3L, // background
             0xFFFDF8FAL, // surface
@@ -24,8 +25,26 @@ class ThemeStatusContrastTest {
                     "$name contrast on #${background.toString(16)}",
                     contrastRatio(foreground, background) >= 4.5,
                 )
+                val tintedBackground = composite(foreground, background, alpha = 0.16)
+                assertTrue(
+                    "$name contrast on tinted #${background.toString(16)}",
+                    contrastRatio(foreground, tintedBackground) >= 4.5,
+                )
             }
         }
+    }
+
+    private fun composite(foreground: Long, background: Long, alpha: Double): Long {
+        fun channel(shift: Int): Long {
+            val front = (foreground shr shift) and 0xFF
+            val back = (background shr shift) and 0xFF
+            return (front * alpha + back * (1.0 - alpha)).roundToInt().toLong()
+        }
+
+        return 0xFF000000L or
+            (channel(16) shl 16) or
+            (channel(8) shl 8) or
+            channel(0)
     }
 
     private fun contrastRatio(first: Long, second: Long): Double {
