@@ -560,6 +560,11 @@ object Store {
     }
 
     private fun writeSnapshot(prefs: SharedPreferences, snapshot: PersistSnapshot): Boolean {
+        val encryptedSecrets = encryptSecrets(
+            snapshot.telegramToken,
+            snapshot.platonusPassword,
+            Secure::encrypt,
+        ).getOrElse { return false }
         val e = prefs.edit()
         e.putString("lessons", JSONArray().also { a -> snapshot.lessons.forEach { a.put(it.toJson()) } }.toString())
         e.putString("tasks_v4", JSONArray().also { a -> snapshot.tasks.forEach { a.put(it.toJson()) } }.toString())
@@ -581,11 +586,7 @@ object Store {
         e.putBoolean("tg_auto", snapshot.telegramAuto)
         e.putLong("tg_offset", snapshot.telegramOffset)
         e.putString("tg_status", snapshot.telegramStatus)
-        if (snapshot.telegramToken.isBlank()) {
-            e.putString("tg_token", "")
-        } else {
-            runCatching { Secure.encrypt(snapshot.telegramToken) }.getOrNull()?.let { e.putString("tg_token", it) }
-        }
+        e.putString("tg_token", encryptedSecrets.telegramToken.orEmpty())
         e.putString("plat_status", snapshot.platonusStatus)
             .putString("plat_gpa", snapshot.platonusGpa).putString("plat_name", snapshot.platonusName)
             .putString("plat_group", snapshot.platonusGroup)
@@ -601,11 +602,7 @@ object Store {
             .putString("anchor", snapshot.anchor.toString()).putString("anchorT", snapshot.anchorParity.key)
             .putString("plat_url", snapshot.platonusUrl).putString("plat_login", snapshot.platonusLogin)
             .putLong("plat_last", snapshot.platonusLastSync)
-        if (snapshot.platonusPassword.isBlank()) {
-            e.putString("plat_pass", "")
-        } else {
-            runCatching { Secure.encrypt(snapshot.platonusPassword) }.getOrNull()?.let { e.putString("plat_pass", it) }
-        }
+        e.putString("plat_pass", encryptedSecrets.platonusPassword.orEmpty())
         return e.commit()
     }
 
