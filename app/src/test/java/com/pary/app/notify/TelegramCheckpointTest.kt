@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Ensures a Telegram update is not acknowledged before its draft is durable. */
 class TelegramCheckpointTest {
     @Test
     fun draftFlushCompletesBeforeOffsetCheckpoint() {
