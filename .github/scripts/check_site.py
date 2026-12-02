@@ -75,10 +75,12 @@ def css_variables(source, selector):
     match = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", source)
     if not match:
         return {}
-    return dict(re.findall(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})", match.group(1)))
+    return dict(re.findall(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?)", match.group(1)))
 
 
 def relative_luminance(color):
+    if len(color) == 4:
+        color = "#" + "".join(channel * 2 for channel in color[1:])
     channels = [int(color[index:index + 2], 16) / 255 for index in (1, 3, 5)]
 
     def linear(channel):
