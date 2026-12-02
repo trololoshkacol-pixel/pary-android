@@ -22,6 +22,14 @@ val AccentNames = listOf("Роза", "Персик", "Лаванда", "Шалф
 internal const val LightSuccessArgb = 0xFF095E43
 internal const val LightWarningArgb = 0xFF804300
 internal const val LightDangerArgb = 0xFFA01F37
+// Dark foregrounds for text/icons on light surfaces; the pastel swatches remain unchanged.
+internal val LightAccentArgb = listOf(
+    0xFF9A355B, // rose
+    0xFF8A4B1D, // peach
+    0xFF6D438E, // lavender
+    0xFF2F6254, // sage
+    0xFF8B3450, // raspberry
+)
 
 data class ExtraColors(
     val success: Color,
@@ -77,13 +85,15 @@ private val ParyShapes = Shapes(
 fun ParyTheme(theme: String, accentIndex: Int, animationsEnabled: Boolean = true, content: @Composable () -> Unit) {
     val isLight = theme == "light"
     val amoled = theme == "amoled"
-    val accent = Color(AccentHex[accentIndex.coerceIn(0, AccentHex.lastIndex)])
+    val safeAccentIndex = accentIndex.coerceIn(0, AccentHex.lastIndex)
+    val accent = Color(AccentHex[safeAccentIndex])
+    val primary = if (isLight) Color(LightAccentArgb[safeAccentIndex]) else accent
     val accentInk = accent.copy(red = accent.red * 0.52f, green = accent.green * 0.52f, blue = accent.blue * 0.52f)
 
     val scheme = if (isLight) {
         lightColorScheme(
-            primary = accent,
-            onPrimary = Color(0xFF2A1C21),
+            primary = primary,
+            onPrimary = Color.White,
             primaryContainer = accent.copy(alpha = 0.24f),
             onPrimaryContainer = Color(0xFF5A3A47),
             secondary = Color(0xFF8A6F79),
@@ -109,7 +119,7 @@ fun ParyTheme(theme: String, accentIndex: Int, animationsEnabled: Boolean = true
         val surface = if (amoled) Color(0xFF160F12) else Color(0xFF33282C)
         val surfaceVariant = if (amoled) Color(0xFF241A1E) else Color(0xFF43363B)
         darkColorScheme(
-            primary = accent,
+            primary = primary,
             onPrimary = Color(0xFF2A1C21),
             primaryContainer = accent.copy(alpha = 0.30f),
             onPrimaryContainer = Color(0xFFFFE1EC),
