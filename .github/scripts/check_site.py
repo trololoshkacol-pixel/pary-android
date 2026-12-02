@@ -98,23 +98,41 @@ def contrast_ratio(first, second):
     return (lighter + 0.05) / (darker + 0.05)
 
 
-def check_status_contrast(source, errors):
+def check_theme_contrast(source, errors):
     light = css_variables(source, ":root")
     dark = {**light, **css_variables(source, '[data-theme="dark"]')}
 
     for theme, variables in (("light", light), ("dark", dark)):
-        foreground = variables.get("--green")
-        if foreground is None:
-            errors.append(f"{theme} theme is missing --green status color")
-            continue
-        for surface_name in ("--paper", "--surface"):
-            background = variables.get(surface_name)
-            if background is None:
-                errors.append(f"{theme} theme is missing {surface_name}")
-            elif contrast_ratio(foreground, background) < 4.5:
+        for token in ("--green", "--accent-text"):
+            foreground = variables.get(token)
+            if foreground is None:
+                errors.append(f"{theme} theme is missing {token}")
+                continue
+            for surface_name in ("--paper", "--surface"):
+                background = variables.get(surface_name)
+                if background is None:
+                    errors.append(f"{theme} theme is missing {surface_name}")
+                elif contrast_ratio(foreground, background) < 4.5:
+                    errors.append(
+                        f"{theme} {token} contrast on {surface_name} is below WCAG AA"
+                    )
+
+    button_color = light.get("--accent-dark")
+    if button_color is None:
+        errors.append("light theme is missing --accent-dark")
+    elif contrast_ratio("#FFFFFF", button_color) < 4.5:
+        errors.append("white button text contrast on --accent-dark is below WCAG AA")
+
+    preview_muted = light.get("--preview-muted")
+    if preview_muted is None:
+        errors.append("site preview is missing --preview-muted")
+    else:
+        for background in ("#F5F4F0", "#F9F8F4", "#FFFFFF"):
+            if contrast_ratio(preview_muted, background) < 4.5:
                 errors.append(
-                    f"{theme} --green contrast on {surface_name} is below WCAG AA"
+                    f"site preview muted text contrast on {background} is below WCAG AA"
                 )
+
 
 def main():
     if not PAGE.exists():
@@ -143,7 +161,7 @@ def main():
         parser.errors.append("document appears truncated")
     if "prefers-reduced-motion" not in source:
         parser.errors.append("reduced-motion support is missing")
-    check_status_contrast(source, parser.errors)
+    check_theme_contrast(source, parser.errors)
     escape_start = source.find("document.addEventListener('keydown'")
     if escape_start < 0:
         parser.errors.append("mobile menu Escape handler is missing")
