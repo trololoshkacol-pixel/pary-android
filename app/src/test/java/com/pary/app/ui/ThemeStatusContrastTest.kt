@@ -34,6 +34,28 @@ class ThemeStatusContrastTest {
         }
     }
 
+    @Test
+    fun everyLightAccentMeetsAaOnSurfacesAndHasReadableButtonText() {
+        val surfaces = listOf(
+            0xFFF7F1F3L, // background
+            0xFFFDF8FAL, // surface
+            0xFFF0E4E9L, // surfaceVariant
+        )
+
+        LightAccentArgb.forEachIndexed { index, foreground ->
+            surfaces.forEach { background ->
+                assertTrue(
+                    "accent ${AccentNames[index]} contrast on #${background.toString(16)}",
+                    contrastRatio(foreground, background) >= 4.5,
+                )
+            }
+            assertTrue(
+                "white text contrast on accent ${AccentNames[index]}",
+                contrastRatio(0xFFFFFFFFL, foreground) >= 4.5,
+            )
+        }
+    }
+
     private fun composite(foreground: Long, background: Long, alpha: Double): Long {
         fun channel(shift: Int): Long {
             val front = (foreground shr shift) and 0xFF
