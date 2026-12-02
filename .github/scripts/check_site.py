@@ -72,10 +72,10 @@ class SiteParser(HTMLParser):
 
 
 def css_variables(source, selector):
-    match = re.search(re.escape(selector) + r"\\s*\\{([^}]*)\\}", source)
+    match = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", source)
     if not match:
         return {}
-    return dict(re.findall(r"(--[\\w-]+)\\s*:\\s*(#[0-9a-fA-F]{6})", match.group(1)))
+    return dict(re.findall(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})", match.group(1)))
 
 
 def relative_luminance(color):
