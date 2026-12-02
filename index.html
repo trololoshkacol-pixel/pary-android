@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root{color-scheme:light;--paper:#f5f4f0;--surface:#fff;--ink:#171916;--muted:#666b63;--line:#e5e5df;--accent:#e5484d;--accent-dark:#bd3038;--accent-text:#bd3038;--preview-muted:#666B63;--soft:#f8e9e7;--green:#1f6848;--blue:#4778b8;--amber:#b7791f;--shadow:0 24px 70px rgba(25,29,23,.10);--radius:28px;--max:1200px}
+    :root{color-scheme:light;--paper:#f5f4f0;--surface:#fff;--ink:#171916;--muted:#666b63;--line:#e5e5df;--accent:#e5484d;--accent-dark:#bd3038;--accent-text:#bd3038;--preview-muted:#666B63;--preview-success:#1f6848;--soft:#f8e9e7;--green:#1f6848;--blue:#4778b8;--amber:#b7791f;--shadow:0 24px 70px rgba(25,29,23,.10);--radius:28px;--max:1200px}
     [data-theme="dark"]{color-scheme:dark;--paper:#101210;--surface:#191d19;--ink:#f2f3ed;--muted:#a1a69d;--line:#30362f;--soft:#352323;--green:#55B88B;--accent-text:#F36C70;--shadow:0 24px 70px rgba(0,0,0,.28)}
     *{box-sizing:border-box}
     html{scroll-behavior:smooth;scroll-padding-top:100px}
@@ -84,7 +84,7 @@
     .phone-lesson{display:grid;grid-template-columns:43px 1fr auto;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #e3e2dc}
     .phone-time{font:9px "DM Mono",monospace;color:var(--preview-muted)}
     .phone-lesson strong{display:block;font-size:10px}.phone-lesson small{display:block;margin-top:3px;font-size:8px;color:var(--preview-muted)}
-    .phone-dot{width:7px;height:7px;border-radius:50%;background:#27845a}
+    .phone-dot{width:7px;height:7px;border-radius:50%;background:var(--preview-success)}
     .phone-bottom{display:flex;justify-content:space-around;margin-top:17px;padding-top:12px;border-top:1px solid #e3e2dc}
     .phone-nav-item{display:grid;justify-items:center;gap:4px;color:#666b63;font-size:7px}
     .phone-nav-item b{font-size:13px;font-weight:500}
@@ -120,9 +120,9 @@
     .demo-title{margin-top:21px;font-size:23px;font-weight:800;letter-spacing:-.07em}.demo-sub{margin-top:4px;color:#686c64;font-size:10px}
     .demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:19px}
     .demo-card{padding:15px;border:1px solid #e8e7e0;border-radius:14px;background:#fff}
-    .demo-card small{display:block;color:var(--preview-muted);font-size:9px}.demo-card strong{display:block;margin-top:7px;font-size:19px;letter-spacing:-.06em}.demo-card em{font-style:normal;color:#27845a;font-size:9px}
+    .demo-card small{display:block;color:var(--preview-muted);font-size:9px}.demo-card strong{display:block;margin-top:7px;font-size:19px;letter-spacing:-.06em}.demo-card em{font-style:normal;color:var(--preview-success);font-size:9px}
     .demo-row{display:grid;grid-template-columns:55px 1fr auto;align-items:center;gap:11px;margin-top:10px;padding:12px;border:1px solid #e8e7e0;border-radius:12px;background:#fff}
-    .demo-row time{font:10px "DM Mono",monospace;color:var(--preview-muted)}.demo-row strong{display:block;font-size:10px}.demo-row small{display:block;margin-top:3px;color:var(--preview-muted);font-size:9px}.demo-tag{padding:5px 7px;border-radius:7px;background:#eef4ef;color:#1f6848;font:8px "DM Mono",monospace}
+    .demo-row time{font:10px "DM Mono",monospace;color:var(--preview-muted)}.demo-row strong{display:block;font-size:10px}.demo-row small{display:block;margin-top:3px;color:var(--preview-muted);font-size:9px}.demo-tag{padding:5px 7px;border-radius:7px;background:#eef4ef;color:var(--preview-success);font:8px "DM Mono",monospace}
     .demo-bars{display:flex;align-items:end;gap:12px;height:110px;margin-top:19px;padding:0 8px 19px;border-bottom:1px solid #d9d8d0}
     .demo-bar{position:relative;flex:1;min-width:0;border-radius:7px 7px 2px 2px;background:#e8aaa8}.demo-bar.active{background:#e5484d}
     .demo-bar:after{content:attr(data-day);position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);color:var(--preview-muted);font:8px "DM Mono",monospace}
