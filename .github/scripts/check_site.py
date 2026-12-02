@@ -133,6 +133,16 @@ def check_theme_contrast(source, errors):
                     f"site preview muted text contrast on {background} is below WCAG AA"
                 )
 
+    preview_success = light.get("--preview-success")
+    if preview_success is None:
+        errors.append("site preview is missing --preview-success")
+    else:
+        for background in ("#EEF4EF", "#FFFFFF"):
+            if contrast_ratio(preview_success, background) < 4.5:
+                errors.append(
+                    f"site preview success text contrast on {background} is below WCAG AA"
+                )
+
 
 def main():
     if not PAGE.exists():
