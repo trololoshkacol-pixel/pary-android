@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.pary.app.data.ChatImport
+import com.pary.app.data.ICalendarScheduleImporter
 import com.pary.app.data.Logic
 import com.pary.app.data.Platonus
 import com.pary.app.data.PlatonusGrades
@@ -114,6 +115,27 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             if (ok) Sync.refresh(ctx)
         }
     }
+    val calendarImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val raw = runCatching { readChatExport(ctx, uri) }.getOrNull()
+            val parsed = runCatching {
+                raw?.let { ICalendarScheduleImporter.parse(it, Store.anchor, Store.anchorParity) }
+            }.getOrNull()
+            if (parsed != null && parsed.lessons.isNotEmpty()) {
+                Store.replaceCalendarImported(parsed.lessons)
+                Sync.refresh(ctx)
+                val warningCount = parsed.warnings.size
+                val message = "Добавлено занятий: ${parsed.lessons.size}. Пропущено событий: ${parsed.skippedEvents}." +
+                    if (warningCount > 0) " Есть предупреждения: $warningCount." else ""
+                Toast.makeText(ctx, message, Toast.LENGTH_LONG).show()
+            } else {
+                val message = parsed?.warnings?.firstOrNull()
+                    ?: "Не удалось прочитать календарь. Выбери файл .ics."
+                Toast.makeText(ctx, message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     val dndGranted = nm.isNotificationPolicyAccessGranted
     val notifGranted = nm.areNotificationsEnabled()
 
@@ -820,6 +842,24 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(10.dp))
+                ParyCard {
+                    Text("Импорт расписания", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Добавь расписание из календаря университета (.ics). Импортируются повторяющиеся еженедельные занятия; ручные пары и данные Platonus сохраняются.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(
+                        onClick = {
+                            calendarImportLauncher.launch(arrayOf("text/calendar", "application/ics", "text/plain", "*/*"))
+                        },
+                    ) {
+                        Text("Выбрать файл .ics")
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
                 ParyCard {
                     Text("Резервная копия", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(4.dp))
