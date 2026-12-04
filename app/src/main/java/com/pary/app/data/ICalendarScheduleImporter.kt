@@ -66,6 +66,9 @@ object ICalendarScheduleImporter {
             val recurrence = parseWeeklyRule(rule, start.dayOfWeek)
             if (recurrence == null) {
                 skipped++
+                if (rule.isNotBlank()) {
+                    warnings += "Правило повторения для «$summary» не поддерживается. Событие пропущено, чтобы не создавать неверное расписание."
+                }
                 continue
             }
             if (properties.containsKey("EXDATE") || properties.containsKey("RDATE")) {
@@ -112,20 +115,24 @@ object ICalendarScheduleImporter {
             if (index <= 0) null else part.substring(0, index).uppercase() to part.substring(index + 1)
         }.toMap()
         if (fields["FREQ"]?.uppercase() != "WEEKLY") return null
+        // Lesson models repeat weekly without an end date. Do not turn a finite
+        // RFC 5545 series into an infinite timetable entry.
+        if ("COUNT" in fields || "UNTIL" in fields) return null
         val interval = fields["INTERVAL"]?.toIntOrNull() ?: 1
         if (interval !in 1..2) return null
-        val days = fields["BYDAY"]
-            ?.split(',')
-            ?.mapNotNull(::parseDayCode)
-            ?.distinct()
-            ?.sortedBy { it.value }
-            .orEmpty()
-            .ifEmpty { listOf(defaultDay) }
+        val rawDays = fields["BYDAY"]?.split(',')
+        val days = if (rawDays == null) {
+            listOf(defaultDay)
+        } else {
+            val parsedDays = rawDays.map(::parseDayCode)
+            if (parsedDays.isEmpty() || parsedDays.any { it == null }) return null
+            parsedDays.filterNotNull().distinct().sortedBy { it.value }
+        }
         return WeeklyRule(interval, days)
     }
 
     private fun parseDayCode(raw: String): DayOfWeek? {
-        val code = raw.trim().uppercase().filter(Char::isLetter).takeLast(2)
+        val code = raw.trim().uppercase()
         return when (code) {
             "MO" -> DayOfWeek.MONDAY
             "TU" -> DayOfWeek.TUESDAY
