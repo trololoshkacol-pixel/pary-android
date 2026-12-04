@@ -1146,6 +1146,7 @@ private fun PlatonusCard() {
                         try {
                             val persisted = withContext(Dispatchers.IO) { Store.flushPersistence() }
                             if (!persisted) {
+                                connectionOk = false
                                 result = "$result\nЛокальное сохранение не подтверждено. Проверь защищённое хранилище и повтори попытку."
                             }
                         } finally {
