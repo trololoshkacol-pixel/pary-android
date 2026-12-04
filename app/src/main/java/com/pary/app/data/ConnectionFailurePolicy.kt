@@ -52,7 +52,7 @@ object ConnectionFailureClassifier {
      * Keep permanent configuration/auth/access failures terminal while retrying transient failures.
      */
     fun shouldRetryPlatonusSync(message: String): Boolean {
-        val statusCode = Regex("""(?:\\(|код\\s*)([1-5]\\d{2})(?:\\)|\\b)""", RegexOption.IGNORE_CASE)
+        val statusCode = Regex("""(?:\(|код\s*)([1-5]\d{2})(?:\)|\b)""", RegexOption.IGNORE_CASE)
             .findAll(message)
             .lastOrNull()
             ?.groupValues
