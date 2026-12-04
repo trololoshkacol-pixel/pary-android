@@ -742,16 +742,28 @@ object Sync {
                         pkg = "telegram_bot",
                         due = com.pary.app.data.ChatParser.dueFrom(u.text),
                     )
-                    if (Store.addChatDraft(draft, notify = false)) {
-                        added++
-                        // Notification delivery must not roll back a successfully persisted draft.
-                        runCatching { notifyDraft(ctx, draft) }
-                    }
+                    val addedDraft = Store.addChatDraft(draft, notify = false)
+                    if (addedDraft) added++
+
+                    // The offset must never advance before the derived draft is durable.
+                    if (!checkpointAfterDraftFlush(
+                            flushDrafts = { Store.flushChatDrafts() },
+                            checkpoint = {
+                                Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1)) &&
+                                    Store.flushPersistence()
+                            },
+                        )
+                    ) return false
+
+                    // Notifications are best-effort; the durable draft is the source of truth.
+                    if (addedDraft) runCatching { notifyDraft(ctx, draft) }
+                } else {
+                    if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1)) ||
+                        !Store.flushPersistence()
+                    ) return false
                 }
-                // Checkpoint each update so a later failure cannot replay the whole batch.
-                if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1))) return false
             }
-            if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, next))) return false
+            if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, next)) || !Store.flushPersistence()) return false
             if (added > 0) {
                 Store.updateTelegramStatus("Новых сообщений с ДЗ: $added", notify = false)
                 refresh(ctx)

@@ -11,7 +11,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.TemporalAdjusters
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -55,6 +54,8 @@ object Store {
     private val persistenceLock = Any()
     private var pendingSnapshot: PersistSnapshot? = null
     private var persistenceScheduled = false
+    // Written by the single persistence executor and observed after queued writes.
+    private var lastPersistenceSucceeded = true
 
     var lessons by mutableStateOf(emptyList<Lesson>()); private set
     var tasks by mutableStateOf(emptyList<Task>()); private set
@@ -520,26 +521,46 @@ object Store {
         return a.toString()
     }
 
+    private fun draftsJson(drafts: List<ChatDraft>): String =
+        JSONArray().also { a -> drafts.forEach { a.put(it.toJson()) } }.toString()
+
     private fun persistChatDrafts(notify: Boolean) {
         val prefs = sp ?: return
-        val drafts = chatDrafts
+        val drafts = chatDrafts.toList()
         persistenceExecutor.execute {
             runCatching {
-                prefs.edit()
-                    .putString("chat_drafts", JSONArray().also { a -> drafts.forEach { a.put(it.toJson()) } }.toString())
-                    .commit()
+                prefs.edit().putString("chat_drafts", draftsJson(drafts)).commit()
             }
         }
         if (notify) onChanged?.invoke()
     }
 
-    /** Waits for queued persistence work; used by background workers before they finish. */
+    /** Commits the latest draft snapshot before a Telegram update is acknowledged. */
+    fun flushChatDrafts(timeoutMillis: Long = 5_000): Boolean {
+        val prefs = sp ?: return false
+        return try {
+            persistenceExecutor.submit<Boolean> {
+                prefs.edit().putString("chat_drafts", draftsJson(chatDrafts.toList())).commit()
+            }.get(timeoutMillis, TimeUnit.MILLISECONDS)
+        } catch (interrupted: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Waits for queued snapshots and returns the actual SharedPreferences commit result. */
     fun flushPersistence(timeoutMillis: Long = 5_000): Boolean {
-        val latch = CountDownLatch(1)
-        return runCatching {
-            persistenceExecutor.execute { latch.countDown() }
-            latch.await(timeoutMillis, TimeUnit.MILLISECONDS)
-        }.getOrDefault(false)
+        return try {
+            persistenceExecutor.submit<Boolean> { lastPersistenceSucceeded }
+                .get(timeoutMillis, TimeUnit.MILLISECONDS)
+        } catch (interrupted: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun persist() {
@@ -566,7 +587,7 @@ object Store {
                             if (value == null) persistenceScheduled = false
                             value
                         } ?: break
-                        runCatching { writeSnapshot(prefs, next) }
+                        lastPersistenceSucceeded = runCatching { writeSnapshot(prefs, next) }.getOrDefault(false)
                     }
                 }
             }
@@ -574,7 +595,12 @@ object Store {
         onChanged?.invoke()
     }
 
-    private fun writeSnapshot(prefs: SharedPreferences, snapshot: PersistSnapshot) {
+    private fun writeSnapshot(prefs: SharedPreferences, snapshot: PersistSnapshot): Boolean {
+        val encryptedSecrets = encryptSecrets(
+            snapshot.telegramToken,
+            snapshot.platonusPassword,
+            Secure::encrypt,
+        ).getOrElse { return false }
         val e = prefs.edit()
         e.putString("lessons", JSONArray().also { a -> snapshot.lessons.forEach { a.put(it.toJson()) } }.toString())
         e.putString("tasks_v4", JSONArray().also { a -> snapshot.tasks.forEach { a.put(it.toJson()) } }.toString())
@@ -596,11 +622,7 @@ object Store {
         e.putBoolean("tg_auto", snapshot.telegramAuto)
         e.putLong("tg_offset", snapshot.telegramOffset)
         e.putString("tg_status", snapshot.telegramStatus)
-        if (snapshot.telegramToken.isBlank()) {
-            e.putString("tg_token", "")
-        } else {
-            runCatching { Secure.encrypt(snapshot.telegramToken) }.getOrNull()?.let { e.putString("tg_token", it) }
-        }
+        e.putString("tg_token", encryptedSecrets.telegramToken.orEmpty())
         e.putString("plat_status", snapshot.platonusStatus)
             .putString("plat_gpa", snapshot.platonusGpa).putString("plat_name", snapshot.platonusName)
             .putString("plat_group", snapshot.platonusGroup)
@@ -616,12 +638,8 @@ object Store {
             .putString("anchor", snapshot.anchor.toString()).putString("anchorT", snapshot.anchorParity.key)
             .putString("plat_url", snapshot.platonusUrl).putString("plat_login", snapshot.platonusLogin)
             .putLong("plat_last", snapshot.platonusLastSync)
-        if (snapshot.platonusPassword.isBlank()) {
-            e.putString("plat_pass", "")
-        } else {
-            runCatching { Secure.encrypt(snapshot.platonusPassword) }.getOrNull()?.let { e.putString("plat_pass", it) }
-        }
-        e.commit()
+        e.putString("plat_pass", encryptedSecrets.platonusPassword.orEmpty())
+        return e.commit()
     }
 
     // ---------- резервная копия ----------
