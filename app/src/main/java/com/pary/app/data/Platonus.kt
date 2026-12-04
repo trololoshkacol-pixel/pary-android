@@ -8,10 +8,10 @@ import java.net.URL
 import java.time.LocalTime
 
 /**
- * A route-level access/method error does not prove that every schedule endpoint
- * is unavailable: Platonus deployments expose different route sets.
+ * Only missing/unsupported routes may trigger controlled route discovery.
+ * 403 is an explicit access decision and must never trigger endpoint probing.
  */
-internal fun shouldTryNextScheduleEndpoint(code: Int): Boolean = code == 403 || code == 404 || code == 405
+internal fun shouldTryNextScheduleEndpoint(code: Int): Boolean = code == 404 || code == 405 || code == 501
 
 /**
  * Неофициальный клиент REST API Платонуса (тот же, что использует
@@ -315,6 +315,10 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
         var year = 2025
         var term = 1
         sb.appendLine("годы: код $yc, ${yt.length} б")
+        if (yc == 401 || yc == 403 || yc == 429 || yc < 0 || yc in 500..599) {
+            sb.appendLine("дальнейшая проверка остановлена: ${ConnectionFailureClassifier.fromHttpStatus(yc).userMessage}")
+            return sb.toString()
+        }
         runCatching {
             val o = JSONObject(yt)
             year = o.optInt("defaultYear", year)
@@ -326,12 +330,19 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
             if (first?.optInt("year", 0)?.let { it > 0 } == true) year = first!!.optInt("year")
         }.onFailure { sb.appendLine("  разбор не удался") }
 
+        var stopRouteDiscovery = false
         for (t in listOf(term, if (term == 1) 2 else 1)) {
             val (jc, jt) = open("/rest/api/journal/$year/$t/ru", "GET", null, true)
             sb.appendLine("журнал $year/$t: код $jc, ${jt.length} б | " + keysOf(jt))
             if (jc == 200) sb.appendLine("  " + examKeysOf(jt))
+            if (jc == 401 || jc == 403 || jc == 429 || jc < 0 || jc in 500..599) {
+                sb.appendLine("дальнейшая проверка остановлена: ${ConnectionFailureClassifier.fromHttpStatus(jc).userMessage}")
+                stopRouteDiscovery = true
+                break
+            }
         }
 
+        if (!stopRouteDiscovery) {
         val candidates = listOf(
             "/rest/mobile/schedule/student/ru",
             "/rest/mobile/student/schedule/ru",
@@ -345,6 +356,11 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
             val (code, text) = open(c, "GET", null, true)
             sb.appendLine(c.removePrefix("/rest/") + ": $code, ${text.length} б" +
                 if (code == 200) " | " + keysOf(text) else "")
+            if (code == 401 || code == 403 || code == 429 || code < 0 || code in 500..599) {
+                sb.appendLine("дальнейший перебор остановлен: ${ConnectionFailureClassifier.fromHttpStatus(code).userMessage}")
+                break
+            }
+        }
         }
         return sb.toString()
     }
