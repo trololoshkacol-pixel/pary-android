@@ -16,8 +16,8 @@ An institution is not the same thing as a provider. One institution may expose s
 
 1. Official/documented provider API or institution-approved OAuth integration.
 2. Official login flow requiring user interaction (SSO, MFA, CAPTCHA, consent). Completing login does not itself grant permission to scrape the site; data access still requires an approved API/export.
-3. Read-only calendar subscription or iCalendar import.
-4. Structured file import (CSV/XLSX/ICS and supported PDF exports), with preview and user confirmation.
+3. Read-only calendar subscription or iCalendar import. The current Android implementation imports recurring weekly VEVENT entries from .ics files, handles time zones and biweekly parity, and deliberately skips one-off events rather than repeating them every week.
+4. Structured file import (CSV/XLSX and supported PDF exports), with preview and user confirmation.
 5. Manual entry, always available and never blocked by provider failures.
 
 No password collection for a provider that cannot be verified. No CAPTCHA/MFA bypass, credential forwarding to third-party proxies, hidden WebView scraping, or brute-force endpoint discovery.
