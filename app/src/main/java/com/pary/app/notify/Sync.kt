@@ -748,17 +748,22 @@ object Sync {
                     // The offset must never advance before the derived draft is durable.
                     if (!checkpointAfterDraftFlush(
                             flushDrafts = { Store.flushChatDrafts() },
-                            checkpoint = { Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1)) },
+                            checkpoint = {
+                                Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1)) &&
+                                    Store.flushPersistence()
+                            },
                         )
                     ) return false
 
                     // Notifications are best-effort; the durable draft is the source of truth.
                     if (addedDraft) runCatching { notifyDraft(ctx, draft) }
                 } else {
-                    if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1))) return false
+                    if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1)) ||
+                        !Store.flushPersistence()
+                    ) return false
                 }
             }
-            if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, next))) return false
+            if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, next)) || !Store.flushPersistence()) return false
             if (added > 0) {
                 Store.updateTelegramStatus("Новых сообщений с ДЗ: $added", notify = false)
                 refresh(ctx)
