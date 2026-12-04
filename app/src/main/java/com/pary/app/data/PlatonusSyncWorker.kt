@@ -32,9 +32,14 @@ class PlatonusSyncWorker(context: Context, params: WorkerParameters) : Worker(co
         Store.updatePlatonusProfile(out.gpa, out.name, out.group)
         Store.updatePlatonusStatus(out.message)
         Store.updatePlatonusLastSync(System.currentTimeMillis())
-        Store.flushPersistence()
-        Sync.refresh(applicationContext)
-        return Result.success()
+        return completeAfterPersistenceFlush(
+            flush = { Store.flushPersistence() },
+            onSuccess = {
+                Sync.refresh(applicationContext)
+                Result.success()
+            },
+            onFailure = { Result.retry() },
+        )
     }
 }
 
