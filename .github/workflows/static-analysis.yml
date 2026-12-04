@@ -1,0 +1,41 @@
+name: Kotlin static analysis
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pary-static-analysis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kotlin-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+      - name: Run ktlint and detekt
+        run: gradle :app:ktlintCheck :app:detekt --no-daemon --console=plain
+      - name: Upload analysis reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pary-static-analysis-reports
+          path: |
+            app/build/reports/ktlint/
+            app/build/reports/detekt/
+          if-no-files-found: ignore
+          retention-days: 14

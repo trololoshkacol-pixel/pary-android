@@ -1,6 +1,8 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jlleitschuh.gradle.ktlint")
+    id("io.gitlab.arturbosch.detekt")
 }
 
 val signingStoreFile = providers.gradleProperty("PARY_STORE_FILE").orNull
@@ -90,4 +92,23 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+}
+
+
+// Static analysis is introduced in report-only mode first. Existing legacy findings
+// are collected without blocking feature work; the baseline will be reduced in audit batches.
+ktlint {
+    version.set("1.3.1")
+    android.set(true)
+    ignoreFailures.set(true)
+    filter {
+        exclude("**/build/**")
+    }
+}
+
+detekt {
+    toolVersion = "1.23.7"
+    config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
+    buildUponDefaultConfig = true
+    ignoreFailures = true
 }
