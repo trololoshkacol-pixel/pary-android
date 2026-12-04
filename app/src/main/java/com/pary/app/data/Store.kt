@@ -347,6 +347,25 @@ object Store {
         persist()
     }
 
+    /** Replaces only calendar-imported lessons and keeps manual/other-provider entries intact. */
+    fun replaceCalendarImported(list: List<Lesson>) {
+        val existingKeys = lessons.filterNot { it.source == "calendar" }
+            .map(::calendarLessonKey).toSet()
+        val imported = list.distinctBy(::calendarLessonKey)
+            .filterNot { calendarLessonKey(it) in existingKeys }
+        lessons = lessons.filterNot { it.source == "calendar" } + imported
+        persist()
+    }
+
+    private fun calendarLessonKey(lesson: Lesson): String = listOf(
+        lesson.day,
+        lesson.parity.key,
+        lesson.start,
+        lesson.end,
+        lesson.name.trim().lowercase(),
+        lesson.room.trim().lowercase(),
+    ).joinToString("|")
+
     fun importedCount(): Int = lessons.count { it.source == "platonus" }
 
     fun parityToday(): Parity = Logic.parityOn(anchor, anchorParity, LocalDate.now())
