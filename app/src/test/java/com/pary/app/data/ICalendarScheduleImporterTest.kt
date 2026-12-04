@@ -87,6 +87,46 @@ class ICalendarScheduleImporterTest {
     }
 
     @Test
+    fun skipsFiniteWeeklyRecurrencesInsteadOfCreatingEndlessLessons() {
+        val ics = """
+            BEGIN:VEVENT
+            DTSTART;TZID=Asia/Almaty:20260907T090000
+            DTEND;TZID=Asia/Almaty:20260907T100000
+            RRULE:FREQ=WEEKLY;COUNT=5;BYDAY=MO
+            SUMMARY:Limited semester course
+            END:VEVENT
+            BEGIN:VEVENT
+            DTSTART;TZID=Asia/Almaty:20260908T090000
+            DTEND;TZID=Asia/Almaty:20260908T100000
+            RRULE:FREQ=WEEKLY;UNTIL=20261001T000000Z;BYDAY=TU
+            SUMMARY:Course with end date
+            END:VEVENT
+        """.trimIndent()
+
+        val result = ICalendarScheduleImporter.parse(ics, monday, Parity.NUM, ZoneId.of("Asia/Almaty"))
+        assertTrue(result.lessons.isEmpty())
+        assertEquals(2, result.skippedEvents)
+        assertTrue(result.warnings.any { it.contains("не поддерживается") })
+    }
+
+    @Test
+    fun skipsInvalidByDayInsteadOfSilentlyUsingStartDate() {
+        val ics = """
+            BEGIN:VEVENT
+            DTSTART;TZID=Asia/Almaty:20260907T090000
+            DTEND;TZID=Asia/Almaty:20260907T100000
+            RRULE:FREQ=WEEKLY;BYDAY=XX
+            SUMMARY:Invalid weekday
+            END:VEVENT
+        """.trimIndent()
+
+        val result = ICalendarScheduleImporter.parse(ics, monday, Parity.NUM, ZoneId.of("Asia/Almaty"))
+        assertTrue(result.lessons.isEmpty())
+        assertEquals(1, result.skippedEvents)
+        assertTrue(result.warnings.any { it.contains("не поддерживается") })
+    }
+
+    @Test
     fun malformedEventsAreSkippedWithoutFailingTheWholeImport() {
         val ics = """
             BEGIN:VEVENT
