@@ -23,7 +23,11 @@ class PlatonusSyncWorker(context: Context, params: WorkerParameters) : Worker(co
         if (out.lessons == null && out.subjects == null && out.tasks == null && out.attendance == null && out.gpa.isBlank()) {
             Store.updatePlatonusStatus(out.message)
             Store.flushPersistence()
-            return Result.retry()
+            return if (ConnectionFailureClassifier.shouldRetryPlatonusSync(out.message)) {
+                Result.retry()
+            } else {
+                Result.success()
+            }
         }
         out.lessons?.let { Store.replaceImported(it) }
         out.subjects?.let { Store.updateJournal(it) }
