@@ -2,6 +2,7 @@
 """Lightweight structural checks for the static Pary landing page."""
 from html.parser import HTMLParser
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -69,6 +70,73 @@ class SiteParser(HTMLParser):
         if self.in_title:
             self.title_text += data
 
+def css_variables(source, selector):
+    match = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", source)
+    if not match:
+        return {}
+    return dict(re.findall(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?)", match.group(1)))
+
+
+def relative_luminance(color):
+    if len(color) == 4:
+        color = "#" + "".join(channel * 2 for channel in color[1:])
+    channels = [int(color[index:index + 2], 16) / 255 for index in (1, 3, 5)]
+
+    def linear(channel):
+        return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+    red, green, blue = (linear(channel) for channel in channels)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast_ratio(first, second):
+    first_luminance = relative_luminance(first)
+    second_luminance = relative_luminance(second)
+    lighter = max(first_luminance, second_luminance)
+    darker = min(first_luminance, second_luminance)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def check_theme_contrast(source, errors):
+    light = css_variables(source, ":root")
+    dark = {**light, **css_variables(source, '[data-theme="dark"]')}
+
+    for theme, variables in (("light", light), ("dark", dark)):
+        for token in ("--green", "--accent-text"):
+            foreground = variables.get(token)
+            if foreground is None:
+                errors.append(f"{theme} theme is missing {token}")
+                continue
+            for surface_name in ("--paper", "--surface"):
+                background = variables.get(surface_name)
+                if background is None:
+                    errors.append(f"{theme} theme is missing {surface_name}")
+                elif contrast_ratio(foreground, background) < 4.5:
+                    errors.append(f"{theme} {token} contrast on {surface_name} is below WCAG AA")
+
+    button_color = light.get("--accent-dark")
+    if button_color is None:
+        errors.append("light theme is missing --accent-dark")
+    elif contrast_ratio("#FFFFFF", button_color) < 4.5:
+        errors.append("white button text contrast on --accent-dark is below WCAG AA")
+
+    preview_muted = light.get("--preview-muted")
+    if preview_muted is None:
+        errors.append("site preview is missing --preview-muted")
+    else:
+        for background in ("#F5F4F0", "#F9F8F4", "#FFFFFF"):
+            if contrast_ratio(preview_muted, background) < 4.5:
+                errors.append(f"site preview muted text contrast on {background} is below WCAG AA")
+
+    preview_success = light.get("--preview-success")
+    if preview_success is None:
+        errors.append("site preview is missing --preview-success")
+    else:
+        for background in ("#EEF4EF", "#FFFFFF"):
+            if contrast_ratio(preview_success, background) < 4.5:
+                errors.append(f"site preview success text contrast on {background} is below WCAG AA")
+
+
 def main():
     if not PAGE.exists():
         print("index.html is missing", file=sys.stderr)
@@ -96,6 +164,7 @@ def main():
         parser.errors.append("document appears truncated")
     if "prefers-reduced-motion" not in source:
         parser.errors.append("reduced-motion support is missing")
+    check_theme_contrast(source, parser.errors)
     if parser.errors:
         print("\n".join("ERROR: " + error for error in parser.errors), file=sys.stderr)
         return 1
