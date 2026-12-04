@@ -1,5 +1,10 @@
 package com.pary.app.data
 
+import java.time.Duration
+import java.time.Instant
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+
 enum class ConnectionFailureKind {
     INVALID_REQUEST, AUTHENTICATION_REQUIRED, ACCESS_FORBIDDEN, ROUTE_UNAVAILABLE,
     METHOD_UNSUPPORTED, NETWORK_TIMEOUT, RATE_LIMITED, SERVER_UNAVAILABLE, UNKNOWN,
@@ -41,6 +46,21 @@ object ConnectionFailureClassifier {
             else -> ConnectionIssue(ConnectionFailureKind.UNKNOWN,
                 "Не удалось определить причину ответа учебной системы.", false)
         }
+
+    /** Parses both legal Retry-After forms: delta-seconds and an HTTP date. */
+    fun parseRetryAfterMillis(headerValue: String?, now: Instant = Instant.now()): Long? {
+        val value = headerValue?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val seconds = value.toLongOrNull()
+        val millis = if (seconds != null) {
+            seconds.coerceAtLeast(0L).coerceAtMost(MAX_SERVER_RETRY_AFTER_SECONDS) * 1_000L
+        } else {
+            runCatching {
+                val target = ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant()
+                Duration.between(now, target).toMillis().coerceAtLeast(0L)
+            }.getOrNull() ?: return null
+        }
+        return millis.coerceAtMost(MAX_SERVER_RETRY_AFTER_SECONDS * 1_000L)
+    }
 
     /** 403 is an access decision, not permission to probe alternate endpoints. */
     fun mayTryAnotherRoute(statusCode: Int): Boolean = statusCode == 404 || statusCode == 405 || statusCode == 501
