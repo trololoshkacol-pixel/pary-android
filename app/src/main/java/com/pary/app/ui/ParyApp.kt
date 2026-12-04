@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pary.app.data.Store
 import com.pary.app.ui.screens.FocusScreen
+import com.pary.app.ui.screens.IntelligenceScreen
 import com.pary.app.ui.screens.OnboardingScreen
 import com.pary.app.ui.screens.ScheduleScreen
 import com.pary.app.ui.screens.SettingsScreen
@@ -99,15 +101,18 @@ private fun ParyDock(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             tabs.forEachIndexed { index, item ->
                 val active = selected == index
+                val animationsEnabled = LocalExtra.current.animationsEnabled
+                val targetScale = if (active) 1f else 0.97f
                 val scale by animateFloatAsState(
-                    targetValue = if (active) 1f else 0.97f,
-                    animationSpec = tween(160),
+                    targetValue = targetScale,
+                    animationSpec = if (animationsEnabled) tween(160) else snap(),
                     label = "swiss_dock_scale",
                 )
+                val displayedScale = if (animationsEnabled) scale else targetScale
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .scale(scale)
+                        .scale(displayedScale)
                         .clip(RoundedCornerShape(14.dp))
                         .clickable(
                             role = androidx.compose.ui.semantics.Role.Button,
@@ -159,13 +164,14 @@ private fun MoreWorkspace(
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
                 color = MaterialTheme.colorScheme.primary,
             )
-            ChoiceRow(listOf("Профиль", "Задачи", "Фокус"), section, onSelect = onSectionChange)
+            ChoiceRow(listOf("Профиль", "Задачи", "Фокус", "Интеллект"), section, onSelect = onSectionChange)
         }
         Box(Modifier.weight(1f)) {
             when (section) {
                 0 -> SettingsScreen(Modifier.fillMaxSize())
                 1 -> TasksScreen(Modifier.fillMaxSize())
-                else -> FocusScreen(Modifier.fillMaxSize())
+                2 -> FocusScreen(Modifier.fillMaxSize())
+                else -> IntelligenceScreen(Modifier.fillMaxSize())
             }
         }
     }
@@ -174,7 +180,7 @@ private fun MoreWorkspace(
 @Composable
 private fun MainShell(initialTab: Int, initialMoreSection: Int = 0) {
     var tab by rememberSaveable { mutableStateOf(initialTab.coerceIn(0, 4)) }
-    var moreSection by rememberSaveable { mutableStateOf(initialMoreSection.coerceIn(0, 2)) }
+    var moreSection by rememberSaveable { mutableStateOf(initialMoreSection.coerceIn(0, 3)) }
     val tabStateHolder = rememberSaveableStateHolder()
     val tabs = listOf(
         TabItem("Главная", Icons.Filled.Home),

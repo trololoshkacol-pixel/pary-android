@@ -19,12 +19,16 @@ import com.pary.app.R
 import com.pary.app.data.Lesson
 import com.pary.app.data.Logic
 import com.pary.app.data.Store
+import com.pary.app.data.taskAlarmRequestCode
 import com.pary.app.data.TelegramApi
+import com.pary.app.data.taskNotificationId
 import org.json.JSONArray
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Уведомление-статус, виджет, будильник, напоминания о задачах и тихий режим. */
 object Sync {
@@ -34,11 +38,33 @@ object Sync {
 
     private const val ID_STATUS = 1
     private const val ID_ALARM = 2
-    private const val ID_TASK_BASE = 1000
     private const val ID_DRAFT_BASE = 20000
     private const val PREFS = "pary"
 
     private val PI_FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    private val refreshExecutor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "pary-notification-refresh").apply { isDaemon = true }
+    }
+    private val refreshRequested = AtomicBoolean(false)
+    private val refreshRunning = AtomicBoolean(false)
+
+    /** Coalesces rapid changes and performs notification/widget/alarm work off the UI thread. */
+    fun refreshAsync(ctx: Context) {
+        val app = ctx.applicationContext
+        refreshRequested.set(true)
+        if (!refreshRunning.compareAndSet(false, true)) return
+        refreshExecutor.execute {
+            try {
+                do {
+                    refreshRequested.set(false)
+                    refresh(app)
+                } while (refreshRequested.get())
+            } finally {
+                refreshRunning.set(false)
+                if (refreshRequested.get()) refreshAsync(app)
+            }
+        }
+    }
 
     fun refresh(ctx: Context) {
         runCatching {
@@ -374,8 +400,10 @@ object Sync {
         runCatching {
             when {
                 want && !on -> {
-                    sp.edit().putInt("prevF", nm.currentInterruptionFilter).putBoolean("silenced", true).apply()
+                    val previousFilter = nm.currentInterruptionFilter
                     nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS)
+                    // Persist the active flag only after Android accepted the filter change.
+                    sp.edit().putInt("prevF", previousFilter).putBoolean("silenced", true).apply()
                 }
                 !want && on -> {
                     val prev = sp.getInt("prevF", NotificationManager.INTERRUPTION_FILTER_ALL)
@@ -485,7 +513,7 @@ object Sync {
         for (t in Store.tasks.filterNot { it.done }) {
             val at = t.remindAt() ?: continue
             if (!at.isAfter(now)) continue
-            val code = (t.id % 1_000_000).toInt()
+            val code = taskAlarmRequestCode(t.id)
             val pi = taskPi(ctx, code, t.id)
             val ms = at.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
             runCatching {
@@ -546,12 +574,12 @@ object Sync {
                     PendingIntent.getBroadcast(ctx, 32, snoozeI, PI_FLAGS),
                 ).build(),
             )
-        runCatching { nm.notify(ID_TASK_BASE + taskId.toInt(), b.build()) }
+        runCatching { nm.notify(taskNotificationId(taskId), b.build()) }
     }
 
     fun snoozeTask(ctx: Context, taskId: Long) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
-        val pi = taskPi(ctx, (taskId % 1_000_000).toInt(), taskId)
+        val pi = taskPi(ctx, taskAlarmRequestCode(taskId), taskId)
         val ms = System.currentTimeMillis() + 15 * 60_000
         runCatching {
             if (canExact(am)) am?.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
@@ -618,7 +646,7 @@ object Sync {
 
     fun cancelTaskNotification(ctx: Context, taskId: Long) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        runCatching { nm.cancel(ID_TASK_BASE + taskId.toInt()) }
+        runCatching { nm.cancel(taskNotificationId(taskId)) }
     }
 
     private fun taskPi(ctx: Context, code: Int, taskId: Long): PendingIntent {
@@ -689,40 +717,49 @@ object Sync {
         }
     }
 
-    /** Забирает сообщения бота и превращает их в черновики задач. */
-    fun pollTelegram(ctx: Context) {
-        runCatching {
+    /** Забирает сообщения бота и сообщает Worker, нужно ли повторить сетевой запрос. */
+    fun pollTelegram(ctx: Context): Boolean {
+        return try {
             Store.init(ctx)
-            if (!Store.telegramAuto) return
+            if (!Store.telegramAuto) return true
             val token = Store.telegramToken
-            if (token.isBlank()) return
-            val r = TelegramApi.getUpdates(token, Store.telegramOffset)
-            val pair = r.value
+            if (token.isBlank()) return true
+
+            val response = TelegramApi.getUpdates(token, Store.telegramOffset)
+            val pair = response.value
             if (pair == null) {
-                Store.updateTelegramStatus(r.error)
-                return
+                Store.updateTelegramStatus(response.error)
+                return false
             }
+
             val (updates, next) = pair
-            Store.updateTelegramOffset(next)
             var added = 0
             for (u in updates) {
-                if (u.text.length < 4) continue
-                if (!Store.isChatHomework(u.text)) continue
-                val draft = com.pary.app.data.ChatDraft(
-                    text = u.text.take(200),
-                    chat = u.chatTitle,
-                    pkg = "telegram_bot",
-                    due = com.pary.app.data.ChatParser.dueFrom(u.text),
-                )
-                if (Store.addChatDraft(draft)) {
-                    added++
-                    notifyDraft(ctx, draft)
+                if (u.text.length >= 4 && Store.isChatHomework(u.text)) {
+                    val draft = com.pary.app.data.ChatDraft(
+                        text = u.text.take(200),
+                        chat = u.chatTitle,
+                        pkg = "telegram_bot",
+                        due = com.pary.app.data.ChatParser.dueFrom(u.text),
+                    )
+                    if (Store.addChatDraft(draft, notify = false)) {
+                        added++
+                        // Notification delivery must not roll back a successfully persisted draft.
+                        runCatching { notifyDraft(ctx, draft) }
+                    }
                 }
+                // Checkpoint each update so a later failure cannot replay the whole batch.
+                if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1))) return false
             }
+            if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, next))) return false
             if (added > 0) {
-                Store.updateTelegramStatus("Новых сообщений с ДЗ: $added")
+                Store.updateTelegramStatus("Новых сообщений с ДЗ: $added", notify = false)
                 refresh(ctx)
             }
+            true
+        } catch (error: Exception) {
+            runCatching { Store.updateTelegramStatus("Ошибка синхронизации Telegram") }
+            false
         }
     }
 

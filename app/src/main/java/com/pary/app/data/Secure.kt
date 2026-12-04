@@ -38,6 +38,9 @@ object Secure {
         return gen.generateKey()
     }
 
+    /** Plaintext values from older releases are migrated on the next successful Keystore access. */
+    fun needsMigration(stored: String): Boolean = stored.isNotEmpty() && !stored.startsWith("enc:")
+
     fun encrypt(text: String): String {
         if (text.isEmpty()) return ""
         val cipher = Cipher.getInstance(TRANSFORM)

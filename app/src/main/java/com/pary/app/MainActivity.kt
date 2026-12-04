@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Store.init(this)
         PlatonusSyncScheduler.schedule(this)
-        Store.onChanged = { Sync.refresh(this) }
+        Store.onChanged = { Sync.refreshAsync(applicationContext) }
         val importedSharedText = importSharedText(intent)
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 33) {
@@ -60,6 +60,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        Sync.refresh(this)
+        Sync.refreshAsync(applicationContext)
     }
 }

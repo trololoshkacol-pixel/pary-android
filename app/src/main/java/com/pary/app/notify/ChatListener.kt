@@ -41,7 +41,7 @@ class ChatListener : NotificationListenerService() {
             due = ChatParser.dueFrom(body),
         )
         if (Store.addChatDraft(draft)) {
-            Sync.refresh(applicationContext)
+            Sync.refreshAsync(applicationContext)
             Sync.notifyDraft(applicationContext, draft)
         }
     }

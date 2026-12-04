@@ -26,6 +26,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,9 +41,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pary.app.data.FocusLogic
 import com.pary.app.data.Lesson
 import com.pary.app.data.Store
 import com.pary.app.data.Task
+import com.pary.app.ui.LocalExtra
 import com.pary.app.ui.ParyCard
 import com.pary.app.ui.ParyBarChart
 import com.pary.app.ui.ParyBarEntry
@@ -83,10 +86,53 @@ fun FocusScreen(modifier: Modifier = Modifier) {
         }
         FocusTimerCard()
         DailyFocusGoalCard()
+        FocusHistoryCard()
         FreeWindowsCard()
         AttendanceRiskCard()
         WeekLoadCard()
         GradeGoalCard()
+    }
+}
+
+@Composable
+private fun FocusHistoryCard() {
+    val today = LocalDate.now()
+    val days = FocusLogic.weeklyTrend(Store.focusSessions, today.minusDays(6), 7)
+    val totalMinutes = days.sumOf { it.minutes }
+    val totalSessions = days.sumOf { it.sessions }
+    val entries = days.map { day ->
+        val hours = day.minutes / 60
+        val minutes = day.minutes % 60
+        val label = when {
+            day.minutes == 0 -> "—"
+            hours > 0 && minutes > 0 -> "${hours}ч${minutes}м"
+            hours > 0 -> "${hours}ч"
+            else -> "${minutes}м"
+        }
+        ParyBarEntry(
+            label = day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("ru")),
+            value = day.minutes.toFloat(),
+            valueLabel = label,
+            detail = if (day.sessions == 0) "" else "${day.sessions} сесс.",
+        )
+    }
+
+    FocusCard("Фокус за 7 дней") {
+        Text(
+            "${totalMinutes / 60} ч ${totalMinutes % 60} мин · ${totalSessions} сессий",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(8.dp))
+        if (totalSessions == 0) {
+            Text(
+                "Завершённые фокус-сессии появятся здесь. История сохраняется между днями и входит в резервную копию.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            ParyBarChart(entries, modifier = Modifier.fillMaxWidth(), chartHeight = 120.dp)
+        }
     }
 }
 
@@ -129,7 +175,13 @@ private fun FocusTimerCard() {
     val shown = left.coerceAtLeast(0)
     val clock = String.format(Locale.US, "%02d:%02d", shown / 60, shown % 60)
     val progress = (1f - shown / total.toFloat()).coerceIn(0f, 1f)
-    val animatedProgress by animateFloatAsState(progress, animationSpec = tween(450), label = "focus-progress")
+    val animationsEnabled = LocalExtra.current.animationsEnabled
+    val animatedProgress by animateFloatAsState(
+        progress,
+        animationSpec = if (animationsEnabled) tween(450) else snap(),
+        label = "focus-progress",
+    )
+    val displayedProgress = if (animationsEnabled) animatedProgress else progress
     val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val progressColor = MaterialTheme.colorScheme.primary
 
@@ -163,7 +215,7 @@ private fun FocusTimerCard() {
                     drawArc(
                         color = progressColor,
                         startAngle = -90f,
-                        sweepAngle = 360f * animatedProgress,
+                        sweepAngle = 360f * displayedProgress,
                         useCenter = false,
                         style = stroke,
                     )
@@ -283,17 +335,23 @@ private fun DailyFocusGoalCard() {
 
 // ---------- окна между парами ----------
 
-private data class FreeWindow(val from: LocalTime, val to: LocalTime, val minutes: Int)
+internal data class FreeWindow(val from: LocalTime, val to: LocalTime, val minutes: Int)
 
-/** Промежутки между парами длиной от 30 минут. */
-private fun freeWindows(lessons: List<Lesson>): List<FreeWindow> {
+/** Промежутки между парами длиной от 30 минут.
+ * Сначала объединяем пересекающиеся занятия, иначе вложенные пары могут
+ * создать несуществующее «свободное окно» внутри более длинной пары.
+ */
+internal fun freeWindows(lessons: List<Lesson>): List<FreeWindow> {
     val sorted = lessons.sortedBy { it.start }
+    if (sorted.size < 2) return emptyList()
+
     val out = mutableListOf<FreeWindow>()
-    for (i in 0 until sorted.size - 1) {
-        val a = sorted[i].end
-        val b = sorted[i + 1].start
-        val mins = (b.toSecondOfDay() - a.toSecondOfDay()) / 60
-        if (mins >= 30) out.add(FreeWindow(a, b, mins))
+    var occupiedUntil = sorted.first().end
+    for (lesson in sorted.drop(1)) {
+        val nextStart = lesson.start
+        val gapMinutes = (nextStart.toSecondOfDay() - occupiedUntil.toSecondOfDay()) / 60
+        if (gapMinutes >= 30) out.add(FreeWindow(occupiedUntil, nextStart, gapMinutes))
+        if (lesson.end.isAfter(occupiedUntil)) occupiedUntil = lesson.end
     }
     return out
 }

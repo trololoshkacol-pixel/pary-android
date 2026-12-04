@@ -28,6 +28,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -62,6 +65,7 @@ import com.pary.app.ui.AccentHex
 import com.pary.app.ui.AccentNames
 import com.pary.app.ui.Chip
 import com.pary.app.ui.ChoiceRow
+import com.pary.app.ui.LocalExtra
 import com.pary.app.ui.ParyCard
 import com.pary.app.ui.ParyTextField
 import com.pary.app.ui.SectionHeader
@@ -112,7 +116,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 if (ok) "Данные загружены" else "Не получилось прочитать файл",
                 Toast.LENGTH_LONG,
             ).show()
-            if (ok) Sync.refresh(ctx)
+            if (ok) Sync.refreshAsync(ctx)
         }
     }
     val calendarImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -195,7 +199,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Column {
-                            Text(if (Store.platonusLogin.isNotBlank()) "Настроен" else "Не настроен", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            Text(when { Store.platonusLastSync > 0 -> "Синхронизирован"; Store.platonusLogin.isNotBlank() -> "Данные сохранены"; else -> "Не настроен" }, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                             Text("Platonus", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Column {
@@ -302,7 +306,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                     )
                                     .clickable {
                                         Store.updateTheme(key)
-                                        Sync.refresh(ctx)
+                                        Sync.refreshAsync(ctx)
                                     }
                                     .padding(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -363,7 +367,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                             Modifier
                                         },
                                     )
-                                    .clickable { Store.updateAccent(i); Sync.refresh(ctx) },
+                                    .clickable { Store.updateAccent(i); Sync.refreshAsync(ctx) },
                             )
                         }
                     }
@@ -396,7 +400,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         modes.indexOf(Store.widgetMode).coerceAtLeast(0),
                         onSelect = {
                             Store.updateWidgetMode(modes[it])
-                            Sync.refresh(ctx)
+                            Sync.refreshAsync(ctx)
                         },
                     )
                     Spacer(Modifier.height(6.dp))
@@ -468,7 +472,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 )
                             }
                         }
-                        Sync.refresh(ctx)
+                        Sync.refreshAsync(ctx)
                     }
                     if (!dndGranted) {
                         Spacer(Modifier.height(8.dp))
@@ -492,15 +496,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         Store.smartAlarm,
                     ) {
                         Store.updateSmartAlarm(it)
-                        Sync.refresh(ctx)
+                        Sync.refreshAsync(ctx)
                     }
                     if (Store.smartAlarm) {
                         Spacer(Modifier.height(10.dp))
                         Stepper(
                             "На сборы и дорогу",
                             Logic.dur(Store.prepMin),
-                            minus = { Store.updatePrep(Store.prepMin - 15); Sync.refresh(ctx) },
-                            plus = { Store.updatePrep(Store.prepMin + 15); Sync.refresh(ctx) },
+                            minus = { Store.updatePrep(Store.prepMin - 15); Sync.refreshAsync(ctx) },
+                            plus = { Store.updatePrep(Store.prepMin + 15); Sync.refreshAsync(ctx) },
                         )
                         Spacer(Modifier.height(8.dp))
                         val learned = Store.learnedPrep()
@@ -512,7 +516,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.clickable {
                                     Store.updatePrep(learned)
-                                    Sync.refresh(ctx)
+                                    Sync.refreshAsync(ctx)
                                 },
                             )
                         }
@@ -524,8 +528,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             } else {
                                 "раньше ${"%02d:00".format(Store.alarmBefore / 60)}"
                             },
-                            minus = { Store.updateAlarmBefore(Store.alarmBefore - 60); Sync.refresh(ctx) },
-                            plus = { Store.updateAlarmBefore(Store.alarmBefore + 60); Sync.refresh(ctx) },
+                            minus = { Store.updateAlarmBefore(Store.alarmBefore - 60); Sync.refreshAsync(ctx) },
+                            plus = { Store.updateAlarmBefore(Store.alarmBefore + 60); Sync.refreshAsync(ctx) },
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
@@ -812,7 +816,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         Store.telegramAuto,
                     ) {
                         Store.updateTelegram(token.ifBlank { Store.telegramToken }, it)
-                        Sync.refresh(ctx)
+                        Sync.refreshAsync(ctx)
                         if (it) {
                             scope.launch {
                                 withContext(Dispatchers.IO) { Sync.pollTelegram(ctx) }
@@ -1055,163 +1059,227 @@ private fun PlatonusCard() {
     var pass by remember { mutableStateOf(Store.platonusPassword) }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf(Store.platonusStatus) }
+    var connectionOk by remember { mutableStateOf<Boolean?>(null) }
     var diag by remember { mutableStateOf("") }
     var showDiag by remember { mutableStateOf(false) }
     val last = Store.platonusLastSync
     val imported = Store.importedCount()
+    val extra = LocalExtra.current
 
     ParyCard {
-        Text("Вход в журнал", style = MaterialTheme.typography.titleSmall)
-        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("PLATONUS / 01", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text("Подключение к вузу", style = MaterialTheme.typography.titleLarge)
+            }
+            Box(
+                Modifier.clip(CircleShape).background(
+                    when (connectionOk) {
+                        true -> extra.success.copy(alpha = 0.14f)
+                        false -> extra.danger.copy(alpha = 0.13f)
+                        null -> MaterialTheme.colorScheme.surfaceVariant
+                    },
+                ).padding(horizontal = 10.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    when (connectionOk) {
+                        true -> "ПОДКЛЮЧЕНО"
+                        false -> "НЕТ СВЯЗИ"
+                        null -> if (last > 0) "ЕСТЬ ДАННЫЕ" else "НЕ НАСТРОЕНО"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when (connectionOk) {
+                        true -> extra.success
+                        false -> extra.danger
+                        null -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
         Text(
-            "Вход в вузовский Платонус, чтобы подтянуть расписание. Логин и пароль хранятся только на телефоне; API неофициальный, поэтому формат может отличаться.",
+            "Укажи адрес личного кабинета и данные для входа. Pary проверит авторизацию, затем загрузит расписание, журнал, задания и посещаемость.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(10.dp))
-        ParyTextField(url, { url = it }, "Адрес Платонуса")
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(12.dp))
+        ParyTextField(url, { url = it }, "Адрес Platonus · например platonus.university.kz")
+        Spacer(Modifier.height(7.dp))
         ParyTextField(login, { login = it }, "Логин")
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(7.dp))
         ParyTextField(pass, { pass = it }, "Пароль", password = true)
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (busy) "Синхронизирую…" else "Синхронизировать всё",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier
-                    .clip(MaterialTheme.shapes.small)
-                    .background(
-                        if (busy) MaterialTheme.colorScheme.onSurfaceVariant
-                        else MaterialTheme.colorScheme.primary,
-                    )
-                    .clickable(enabled = !busy) {
-                        Store.updatePlatonus(url, login, pass)
-                        busy = true
-                        result = "Синхронизирую профиль, журнал, задания и расписание…"
-                        scope.launch {
-                            val out = withContext(Dispatchers.IO) { PlatonusFullSync.fetch(url, login, pass) }
-                            result = out.message
-                            Store.updatePlatonusStatus(out.message)
-                            out.lessons?.let { Store.replaceImported(it) }
-                            out.subjects?.let { Store.updateJournal(it) }
-                            out.tasks?.let { Store.replacePlatonusTasks(it) }
-                            out.attendance?.let { Store.replacePlatonusAttendance(it) }
-                            if (out.lessons != null || out.subjects != null || out.tasks != null || out.attendance != null || out.gpa.isNotBlank()) {
+        Spacer(Modifier.height(12.dp))
+        Button(
+            enabled = !busy && url.isNotBlank() && login.isNotBlank() && pass.isNotBlank(),
+            onClick = {
+                Store.updatePlatonus(url, login, pass)
+                busy = true
+                result = "Подключаюсь и загружаю учебные данные…"
+                connectionOk = null
+                scope.launch {
+                    try {
+                        val out = withContext(Dispatchers.IO) { PlatonusFullSync.fetch(url, login, pass) }
+                        val hasData = out.lessons != null || out.subjects != null ||
+                            out.tasks != null || out.attendance != null || out.gpa.isNotBlank()
+                        val authenticated = out.message.startsWith("Авторизация успешна")
+                        result = out.message
+                        connectionOk = authenticated || hasData
+                        Store.updatePlatonusStatus(out.message)
+                        out.lessons?.let { Store.replaceImported(it) }
+                        out.subjects?.let { Store.updateJournal(it) }
+                        out.tasks?.let { Store.replacePlatonusTasks(it) }
+                        out.attendance?.let { Store.replacePlatonusAttendance(it) }
+                        if (authenticated || hasData) {
+                            if (hasData) {
                                 Store.updatePlatonusProfile(out.gpa, out.name, out.group)
                                 Store.updatePlatonusLastSync(System.currentTimeMillis())
-                                PlatonusSyncScheduler.schedule(ctx)
-                                Sync.refresh(ctx)
                             }
-                            busy = false
+                            PlatonusSyncScheduler.schedule(ctx)
+                            Sync.refreshAsync(ctx)
                         }
+                    } catch (e: Exception) {
+                        result = "Не удалось завершить синхронизацию: ${e.message ?: "неизвестная ошибка"}"
+                        connectionOk = false
+                        Store.updatePlatonusStatus(result)
+                    } finally {
+                        busy = false
                     }
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
-            )
-            Spacer(Modifier.width(10.dp))
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (busy) {
+                CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                Spacer(Modifier.width(9.dp))
+            }
+            Text(if (busy) "СИНХРОНИЗАЦИЯ…" else "СИНХРОНИЗИРОВАТЬ ВСЁ")
+        }
+        OutlinedButton(
+            enabled = !busy && url.isNotBlank() && login.isNotBlank() && pass.isNotBlank(),
+            onClick = {
+                Store.updatePlatonus(url, login, pass)
+                busy = true
+                result = "Проверяю адрес и авторизацию…"
+                connectionOk = null
+                scope.launch {
+                    try {
+                        val message = withContext(Dispatchers.IO) { Platonus(url, login, pass).checkConnection() }
+                        result = message
+                        connectionOk = message.startsWith("Подключение подтверждено") ||
+                            message.startsWith("Авторизация подтверждена")
+                        Store.updatePlatonusStatus(message)
+                    } catch (e: Exception) {
+                        result = "Проверка не удалась: ${e.message ?: "ошибка сети"}"
+                        connectionOk = false
+                        Store.updatePlatonusStatus(result)
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("ПРОВЕРИТЬ ПОДКЛЮЧЕНИЕ")
+        }
+        if (result.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
             Text(
-                "Диагностика",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .clickable(enabled = !busy) {
-                        Store.updatePlatonus(url, login, pass)
-                        busy = true
-                        result = "Собираю диагностику…"
-                        scope.launch {
-                            diag = withContext(Dispatchers.IO) {
-                                runCatching { Platonus(url, login, pass).diagnose() }
-                                    .getOrElse { "Ошибка: ${it.message}" }
-                            }
-                            result = "Диагностика готова — можно показать мне"
-                            busy = false
-                        }
-                    }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                result,
+                style = MaterialTheme.typography.bodySmall,
+                color = when (connectionOk) {
+                    true -> extra.success
+                    false -> extra.danger
+                    null -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
         }
-        Spacer(Modifier.height(8.dp))
+        if (last > 0 || imported > 0 || Store.journal.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(imported.toString(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                    Text("пар из Platonus", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(Store.journal.size.toString(), style = MaterialTheme.typography.headlineSmall, color = extra.success)
+                    Text("предметов в журнале", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(Store.tasks.count { it.source == "platonus" }.toString(), style = MaterialTheme.typography.headlineSmall, color = extra.warning)
+                    Text("заданий", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (last > 0) {
+                Text(
+                    "Последнее обновление: " + runCatching {
+                        java.time.Instant.ofEpochMilli(last).atZone(java.time.ZoneId.systemDefault())
+                            .format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy · HH:mm"))
+                    }.getOrDefault("—"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
         Text(
-            "Оценки из журнала",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.small)
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .clickable(enabled = !busy) {
-                    Store.updatePlatonus(url, login, pass)
-                    busy = true
-                    result = "Загружаю журнал…"
-                    scope.launch {
+            "После первого успешного импорта Pary будет обновлять данные в фоне примерно каждые 6 часов. Пароль хранится на устройстве в зашифрованном виде.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(
+            enabled = !busy,
+            onClick = {
+                Store.updatePlatonus(url, login, pass)
+                busy = true
+                result = "Проверяю доступные API-маршруты…"
+                scope.launch {
+                    try {
+                        diag = withContext(Dispatchers.IO) { Platonus(url, login, pass).diagnose() }
+                        result = "Диагностика готова. Её можно скопировать и отправить для разбора."
+                        connectionOk = null
+                    } catch (e: Exception) {
+                        result = "Диагностика не удалась: ${e.message ?: "ошибка"}"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+        ) { Text("Диагностика подключения") }
+        if (diag.isNotEmpty()) {
+            TextButton(onClick = { showDiag = !showDiag }) {
+                Text(if (showDiag) "Скрыть подробности" else "Показать подробности")
+            }
+            if (showDiag) {
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(diag, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        TextButton(
+            enabled = !busy,
+            onClick = {
+                Store.updatePlatonus(url, login, pass)
+                busy = true
+                result = "Загружаю оценки…"
+                scope.launch {
+                    try {
                         val out = withContext(Dispatchers.IO) { PlatonusGrades.fetch(url, login, pass) }
                         result = out.message
+                        connectionOk = out.subjects != null
                         Store.updatePlatonusStatus(out.message)
                         if (out.subjects != null) {
                             Store.updateJournal(out.subjects)
                             Store.updatePlatonusLastSync(System.currentTimeMillis())
                         }
+                    } catch (e: Exception) {
+                        result = "Не удалось загрузить оценки: ${e.message ?: "ошибка"}"
+                        connectionOk = false
+                    } finally {
                         busy = false
                     }
                 }
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-        )
-        if (result.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            Text(result, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-        }
-        if (imported > 0) {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Из Платонуса загружено пар: $imported" +
-                    if (last > 0) {
-                        " · обновлено " + runCatching {
-                            java.time.Instant.ofEpochMilli(last)
-                                .atZone(java.time.ZoneId.systemDefault())
-                                .format(java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm"))
-                        }.getOrDefault("")
-                    } else {
-                        ""
-                    },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        // Длинный текст диагностики свёрнут: по умолчанию его не видно.
-        if (diag.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable { showDiag = !showDiag }
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-            ) {
-                Text(
-                    if (showDiag) "Скрыть диагностику" else "Показать диагностику",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    if (showDiag) "▴" else "▾",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            if (showDiag) {
-                Spacer(Modifier.height(8.dp))
-                androidx.compose.foundation.text.selection.SelectionContainer {
-                    Text(
-                        diag,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+            },
+        ) { Text("ЗАГРУЗИТЬ ОЦЕНКИ ОТДЕЛЬНО") }
     }
 }

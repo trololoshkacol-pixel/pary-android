@@ -286,9 +286,9 @@
             <div><div class="eyebrow">ИНТЕРАКТИВНЫЙ ОБЗОР</div><h3 id="preview-title">Начни день с ясности.</h3><p id="preview-description">Главный экран помогает быстро понять, что сегодня по расписанию, какие дела ждут и на чём стоит сосредоточиться.</p></div>
             <div>
               <div class="preview-tabs" role="tablist" aria-label="Примеры экранов Pary">
-                <button class="preview-tab" type="button" role="tab" aria-selected="true" aria-controls="view-today" data-view="today"><span>⌂</span>Сегодня</button>
-                <button class="preview-tab" type="button" role="tab" aria-selected="false" aria-controls="view-schedule" data-view="schedule"><span>▦</span>Расписание</button>
-                <button class="preview-tab" type="button" role="tab" aria-selected="false" aria-controls="view-grades" data-view="grades"><span>↗</span>Оценки</button>
+                <button id="tab-today" class="preview-tab" type="button" role="tab" aria-selected="true" aria-controls="view-today" tabindex="0" data-view="today"><span>⌂</span>Сегодня</button>
+                <button id="tab-schedule" class="preview-tab" type="button" role="tab" aria-selected="false" aria-controls="view-schedule" tabindex="-1" data-view="schedule"><span>▦</span>Расписание</button>
+                <button id="tab-grades" class="preview-tab" type="button" role="tab" aria-selected="false" aria-controls="view-grades" tabindex="-1" data-view="grades"><span>↗</span>Оценки</button>
               </div>
               <div class="preview-foot">Макет интерфейса · данные для примера</div>
             </div>
@@ -296,20 +296,20 @@
           <div class="preview-stage">
             <div class="demo-window">
               <div class="demo-top"><div class="demo-brand">Pary<span style="color:#e5484d">.</span></div><span class="demo-pill">ПРЕДПРОСМОТР</span></div>
-              <div class="demo-view" id="view-today" role="tabpanel">
+              <div class="demo-view" id="view-today" role="tabpanel" aria-labelledby="tab-today" tabindex="0">
                 <div class="demo-title">Хорошего дня.</div><div class="demo-sub">ТВОЙ ПЛАН НА СЕГОДНЯ</div>
                 <div class="demo-grid"><div class="demo-card"><small>Занятия</small><strong>04</strong><em>по расписанию</em></div><div class="demo-card"><small>Задачи</small><strong>03</strong><em>в работе</em></div></div>
                 <div class="demo-row"><time>09:00</time><span><strong>Математический анализ</strong><small>Лекция · Аудитория 301</small></span><span class="demo-tag">ПАРА</span></div>
                 <div class="demo-row"><time>10:40</time><span><strong>Программирование</strong><small>Практика · Аудитория 204</small></span><span class="demo-tag">ДАЛЕЕ</span></div>
               </div>
-              <div class="demo-view" id="view-schedule" role="tabpanel" hidden>
+              <div class="demo-view" id="view-schedule" role="tabpanel" aria-labelledby="tab-schedule" tabindex="0" hidden>
                 <div class="demo-title">Неделя в порядке.</div><div class="demo-sub">РАСПИСАНИЕ ЗАНЯТИЙ</div>
                 <div class="demo-row"><time>ПН · 09</time><span><strong>Математика</strong><small>Лекция · 301</small></span><span class="demo-tag">08:50</span></div>
                 <div class="demo-row"><time>ВТ · 11</time><span><strong>История Казахстана</strong><small>Семинар · 215</small></span><span class="demo-tag">10:30</span></div>
                 <div class="demo-row"><time>СР · 13</time><span><strong>Программирование</strong><small>Практика · 204</small></span><span class="demo-tag">12:10</span></div>
                 <div class="demo-row"><time>ЧТ · 14</time><span><strong>Английский язык</strong><small>Практика · 118</small></span><span class="demo-tag">09:00</span></div>
               </div>
-              <div class="demo-view" id="view-grades" role="tabpanel" hidden>
+              <div class="demo-view" id="view-grades" role="tabpanel" aria-labelledby="tab-grades" tabindex="0" hidden>
                 <div class="demo-title">Прогресс виден.</div><div class="demo-sub">ОЦЕНКИ И УЧЕБНАЯ АНАЛИТИКА</div>
                 <div class="demo-grid"><div class="demo-card"><small>Текущий GPA</small><strong>3.42</strong><em>пример расчёта</em></div><div class="demo-card"><small>Предметы</small><strong>06</strong><em>в зачётной книжке</em></div></div>
                 <div class="demo-bars"><div class="demo-bar" data-day="ПН" style="height:42%"></div><div class="demo-bar" data-day="ВТ" style="height:65%"></div><div class="demo-bar active" data-day="СР" style="height:82%"></div><div class="demo-bar" data-day="ЧТ" style="height:56%"></div><div class="demo-bar" data-day="ПТ" style="height:73%"></div><div class="demo-bar" data-day="СБ" style="height:34%"></div></div>
@@ -444,7 +444,7 @@
         menuButton.setAttribute('aria-label',open?'Закрыть меню':'Открыть меню');
       });
       menu.querySelectorAll('a').forEach(function(link){link.addEventListener('click',function(){menu.classList.remove('open');menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-label','Открыть меню');});});
-      document.addEventListener('keydown',function(event){if(event.key==='Escape'){menu.classList.remove('open');menuButton.setAttribute('aria-expanded','false');}});
+      document.addEventListener('keydown',function(event){if(event.key==='Escape'&&menu.classList.contains('open')){menu.classList.remove('open');menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-label','Открыть меню');menuButton.focus();}});
       const copy={
         today:['Начни день с ясности.','Главный экран помогает быстро понять, что сегодня по расписанию, какие дела ждут и на чём стоит сосредоточиться.'],
         schedule:['Неделя без неожиданностей.','Смотри учебные дни, время занятий и аудитории. Расписание можно вести самостоятельно или синхронизировать с Platonus.'],
@@ -453,16 +453,16 @@
       const tabs=Array.from(document.querySelectorAll('.preview-tab'));
       tabs.forEach(function(tab,index){
         tab.addEventListener('keydown',function(event){
-          if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
+          if(event.key==='ArrowRight'||event.key==='ArrowLeft'||event.key==='Home'||event.key==='End'){
             event.preventDefault();
-            const direction=event.key==='ArrowRight'?1:-1;
-            const next=tabs[(index+direction+tabs.length)%tabs.length];
-            next.focus();next.click();
+            const nextIndex=event.key==='Home'?0:event.key==='End'?tabs.length-1:
+              (index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+            tabs[nextIndex].focus();tabs[nextIndex].click();
           }
         });
         tab.addEventListener('click',function(){
           const name=tab.dataset.view;
-          tabs.forEach(function(item){item.setAttribute('aria-selected',String(item===tab));});
+          tabs.forEach(function(item){const active=item===tab;item.setAttribute('aria-selected',String(active));item.tabIndex=active?0:-1;});
           document.querySelectorAll('.demo-view').forEach(function(panel){panel.hidden=panel.id!=='view-'+name;});
           document.getElementById('preview-title').textContent=copy[name][0];
           document.getElementById('preview-description').textContent=copy[name][1];
