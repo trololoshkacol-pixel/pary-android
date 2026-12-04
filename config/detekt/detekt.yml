@@ -23,9 +23,6 @@ complexity:
 coroutines:
   active: true
 
-formatting:
-  active: false
-
 style:
   active: true
   MagicNumber:
