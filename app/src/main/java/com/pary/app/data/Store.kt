@@ -341,23 +341,27 @@ object Store {
         persist()
     }
 
-    /** Заменяет только пары, пришедшие из Платонуса; добавленные руками остаются. */
+    /** Replaces one imported source without deleting manual or other-provider lessons. */
     fun replaceImported(list: List<Lesson>) {
-        lessons = lessons.filterNot { it.source == "platonus" } + list
-        persist()
+        replaceImportedSource("platonus", list)
     }
 
-    /** Replaces only calendar-imported lessons and keeps manual/other-provider entries intact. */
+    /** Imports recurring calendar lessons while preserving manual and Platonus entries. */
     fun replaceCalendarImported(list: List<Lesson>) {
-        val existingKeys = lessons.filterNot { it.source == "calendar" }
-            .map(::calendarLessonKey).toSet()
-        val imported = list.distinctBy(::calendarLessonKey)
-            .filterNot { calendarLessonKey(it) in existingKeys }
-        lessons = lessons.filterNot { it.source == "calendar" } + imported
+        replaceImportedSource("calendar", list)
+    }
+
+    private fun replaceImportedSource(source: String, list: List<Lesson>) {
+        val preserved = lessons.filterNot { it.source == source }
+        val existingKeys = preserved.map(::lessonIdentityKey).toSet()
+        val imported = list.distinctBy(::lessonIdentityKey)
+            .filterNot { lessonIdentityKey(it) in existingKeys }
+            .map { it.copy(source = source) }
+        lessons = preserved + imported
         persist()
     }
 
-    private fun calendarLessonKey(lesson: Lesson): String = listOf(
+    private fun lessonIdentityKey(lesson: Lesson): String = listOf(
         lesson.day,
         lesson.parity.key,
         lesson.start,
