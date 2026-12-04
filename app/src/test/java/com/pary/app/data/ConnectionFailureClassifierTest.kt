@@ -56,6 +56,17 @@ class ConnectionFailureClassifierTest {
     }
 
     @Test
+    fun retryAfterParsesSecondsAndHttpDates() {
+        assertEquals(90_000L, ConnectionFailureClassifier.parseRetryAfterMillis("90", Instant.EPOCH))
+        assertEquals(
+            120_000L,
+            ConnectionFailureClassifier.parseRetryAfterMillis("Thu, 1 Jan 1970 00:02:00 GMT", Instant.EPOCH),
+        )
+        assertEquals(0L, ConnectionFailureClassifier.parseRetryAfterMillis("Wed, 31 Dec 1969 23:59:00 GMT", Instant.EPOCH))
+        assertNull(ConnectionFailureClassifier.parseRetryAfterMillis("not-a-date", Instant.EPOCH))
+    }
+
+    @Test
     fun credentialsAndSessionsNeverRevealSecretsInToString() {
         val credentials = ProviderCredentials(URI("https://university.example"), "student", "secret".toCharArray())
         val session = ProviderSession("platonus", "private-token", Instant.EPOCH)
