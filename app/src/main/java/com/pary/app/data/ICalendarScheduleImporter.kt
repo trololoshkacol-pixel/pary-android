@@ -25,10 +25,10 @@ data class ICalendarImportResult(
  */
 object ICalendarScheduleImporter {
     private const val MAX_INPUT_CHARS = 2_000_000
-    private val localSeconds = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss")
+    private val localSeconds = DateTimeFormatter.ofPattern("uuuuMMdd'T'HHmmss")
     private val localMinutes = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmm")
-    private val utcSeconds = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmssX")
-    private val utcMinutes = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmX")
+    private val utcSeconds = DateTimeFormatter.ofPattern("uuuuMMdd'T'HHmmssX")
+    private val utcMinutes = DateTimeFormatter.ofPattern("uuuuMMdd'T'HHmmX")
 
     private data class Property(
         val name: String,
