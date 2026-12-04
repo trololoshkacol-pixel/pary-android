@@ -249,16 +249,14 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
         )
         var lastError = "Сервер не вернул расписание"
         var gotScheduleResponse = false
-        val deniedPaths = mutableListOf<String>()
         val unavailablePaths = mutableListOf<String>()
 
         for (path in paths) {
             val (code, body) = getAuthed(path)
             if (code == 401) return Result(error = "Сессия истекла, войди ещё раз")
             if (shouldTryNextScheduleEndpoint(code)) {
-                if (code == 403) deniedPaths += path else unavailablePaths += path
+                unavailablePaths += path
                 lastError = when (code) {
-                    403 -> "Доступ к маршруту расписания запрещён: $path"
                     404 -> "Маршрут расписания не найден: $path"
                     else -> "Маршрут расписания не поддерживает GET: $path"
                 }
@@ -285,7 +283,6 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
 
         val finalError = when {
             gotScheduleResponse -> lastError
-            deniedPaths.isNotEmpty() -> "Доступ запрещён для ${deniedPaths.size} маршрутов расписания; остальные не найдены или не поддерживают GET"
             unavailablePaths.isNotEmpty() -> "Проверено ${unavailablePaths.size} альтернативных маршрутов, ни один не подошёл. Последний ответ: $lastError"
             else -> "Не найден доступный маршрут расписания. Последняя ошибка: $lastError"
         }
