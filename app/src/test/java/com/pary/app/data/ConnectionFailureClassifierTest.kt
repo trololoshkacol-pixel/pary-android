@@ -115,6 +115,9 @@ class ConnectionFailureClassifierTest {
             "Не удалось связаться с сервером: timeout",
         ))
         assertTrue(ConnectionFailureClassifier.shouldRetryPlatonusSync(
+            "Не удалось связаться с сервером 192.168.1.5: timeout",
+        ))
+        assertTrue(ConnectionFailureClassifier.shouldRetryPlatonusSync(
             "Сервер учебной системы временно недоступен (503)",
         ))
         assertTrue(ConnectionFailureClassifier.shouldRetryPlatonusSync(
