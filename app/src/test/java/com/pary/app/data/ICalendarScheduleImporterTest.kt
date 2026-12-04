@@ -17,7 +17,7 @@ class ICalendarScheduleImporterTest {
             DTSTART;TZID=Asia/Almaty:20260907T090000
             DTEND;TZID=Asia/Almaty:20260907T103000
             RRULE:FREQ=WEEKLY;BYDAY=MO,WE
-            SUMMARY:Высшая математика с дополнительным
+            SUMMARY:Высшая математика с дополнительным 
              продолжением названия
             LOCATION:Аудитория 204
             END:VEVENT
@@ -74,8 +74,8 @@ class ICalendarScheduleImporterTest {
     fun importsUtcTimesIntoDeviceZone() {
         val ics = """
             BEGIN:VEVENT
-            DTSTART:20260907T030000Z
-            DTEND:20260907T043000Z
+            DTSTART:20260907T040000Z
+            DTEND:20260907T053000Z
             RRULE:FREQ=WEEKLY;BYDAY=MO
             SUMMARY:UTC class
             END:VEVENT
