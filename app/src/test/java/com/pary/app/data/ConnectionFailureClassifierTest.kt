@@ -92,4 +92,33 @@ class ConnectionFailureClassifierTest {
         assertTrue(result.hasSuccessfulData)
         assertTrue(result.hasPartialFailure)
     }
+
+    @Test
+    fun platonusSyncDoesNotRetryPermanentAuthenticationOrAccessFailures() {
+        assertFalse(ConnectionFailureClassifier.shouldRetryPlatonusSync(
+            "Сервер запретил запрос авторизации (403).",
+        ))
+        assertFalse(ConnectionFailureClassifier.shouldRetryPlatonusSync(
+            "Вход не удался: сессия истекла или неверный логин/пароль (401).",
+        ))
+        assertFalse(ConnectionFailureClassifier.shouldRetryPlatonusSync(
+            "Неверный адрес Platonus",
+        ))
+        assertFalse(ConnectionFailureClassifier.shouldRetryPlatonusSync(
+            "Нужны логин и пароль",
+        ))
+    }
+
+    @Test
+    fun platonusSyncRetriesTransientNetworkAndServerFailures() {
+        assertTrue(ConnectionFailureClassifier.shouldRetryPlatonusSync(
+            "Не удалось связаться с сервером: timeout",
+        ))
+        assertTrue(ConnectionFailureClassifier.shouldRetryPlatonusSync(
+            "Сервер учебной системы временно недоступен (503)",
+        ))
+        assertTrue(ConnectionFailureClassifier.shouldRetryPlatonusSync(
+            "Слишком много запросов (429)",
+        ))
+    }
 }
