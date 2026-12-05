@@ -5,6 +5,25 @@ internal data class EncryptedSecrets(
     val platonusPassword: String?,
 )
 
+internal data class CredentialUpdate(
+    val plaintext: String,
+    val fallbackCiphertext: String?,
+)
+
+/** A blank form field means "leave unchanged", not "erase a possibly unreadable secret". */
+internal fun updateCredential(
+    currentPlaintext: String,
+    fallbackCiphertext: String?,
+    proposedValue: String,
+): CredentialUpdate {
+    val normalized = proposedValue.trim()
+    return if (normalized.isEmpty()) {
+        CredentialUpdate(currentPlaintext, fallbackCiphertext)
+    } else {
+        CredentialUpdate(normalized, null)
+    }
+}
+
 /** Encrypt both credentials before the preference snapshot is committed. */
 internal fun encryptSecrets(
     telegramToken: String,
