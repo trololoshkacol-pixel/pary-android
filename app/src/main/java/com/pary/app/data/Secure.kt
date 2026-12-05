@@ -52,11 +52,18 @@ object Secure {
         return "enc:" + Base64.encodeToString(packed, Base64.NO_WRAP)
     }
 
-    fun decrypt(stored: String): String {
-        if (stored.isEmpty()) return ""
+    fun decrypt(stored: String): String = decryptResult(stored).getOrDefault("")
+
+    /**
+     * Distinguishes an empty credential from an encrypted value that could not be
+     * decrypted (for example, after Keystore invalidation). Callers can preserve
+     * the original ciphertext instead of accidentally replacing it with an empty value.
+     */
+    fun decryptResult(stored: String): Result<String> {
+        if (stored.isEmpty()) return Result.success("")
         // Legacy plaintext values are read for migration, but are never written.
-        if (stored.startsWith("plain:")) return stored.removePrefix("plain:")
-        if (!stored.startsWith("enc:")) return stored
+        if (stored.startsWith("plain:")) return Result.success(stored.removePrefix("plain:"))
+        if (!stored.startsWith("enc:")) return Result.success(stored)
 
         return runCatching {
             val packed = Base64.decode(stored.removePrefix("enc:"), Base64.NO_WRAP)
@@ -66,6 +73,6 @@ object Secure {
             val cipher = Cipher.getInstance(TRANSFORM)
             cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
             String(cipher.doFinal(body), Charsets.UTF_8)
-        }.getOrDefault("")
+        }
     }
 }
