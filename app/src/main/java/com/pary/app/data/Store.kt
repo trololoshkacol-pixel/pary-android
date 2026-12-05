@@ -298,8 +298,11 @@ object Store {
     }
 
     fun updateTelegram(token: String, auto: Boolean) {
-        telegramToken = token.trim()
-        unreadableTelegramTokenCiphertext = null
+        val updatedToken = token.trim()
+        if (updatedToken.isNotEmpty()) {
+            telegramToken = updatedToken
+            unreadableTelegramTokenCiphertext = null
+        }
         telegramAuto = auto
         persist()
     }
