@@ -45,6 +45,8 @@ object Store {
         val afterNote: String, val anchor: LocalDate, val anchorParity: Parity,
         val platonusUrl: String, val platonusLogin: String, val platonusPassword: String,
         val platonusLastSync: Long,
+        val telegramTokenFallbackCiphertext: String?,
+        val platonusPasswordFallbackCiphertext: String?,
     )
 
     // JSON encoding and SharedPreferences writes are kept off the UI thread.
@@ -101,6 +103,8 @@ object Store {
     var platonusUrl by mutableStateOf(""); private set
     var platonusLogin by mutableStateOf(""); private set
     var platonusPassword by mutableStateOf(""); private set
+    private var unreadablePlatonusPasswordCiphertext: String? = null
+    private var unreadableTelegramTokenCiphertext: String? = null
     var platonusLastSync by mutableStateOf(0L); private set
     var platonusGpa by mutableStateOf(""); private set
     var platonusName by mutableStateOf(""); private set
@@ -149,7 +153,10 @@ object Store {
         }
         platonusUrl = s.getString("plat_url", AppDefaults.platonusUrl) ?: AppDefaults.platonusUrl
         platonusLogin = s.getString("plat_login", "") ?: ""
-        platonusPassword = readSecret(s, "plat_pass")
+        readSecret(s, "plat_pass").also {
+            platonusPassword = it.value
+            unreadablePlatonusPasswordCiphertext = it.unreadableCiphertext
+        }
         platonusStatus = s.getString("plat_status", "") ?: ""
         platonusLastSync = s.getLong("plat_last", 0L)
         platonusGpa = s.getString("plat_gpa", "") ?: ""
@@ -159,7 +166,10 @@ object Store {
         widgetMode = s.getString("widget_mode", "next") ?: "next"
         chatDrafts = readArray(s.getString("chat_drafts", null), ::chatDraftFrom)
         watchChats = s.getBoolean("watch_chats", AppDefaults.watchChatsEnabled)
-        telegramToken = readSecret(s, "tg_token")
+        readSecret(s, "tg_token").also {
+            telegramToken = it.value
+            unreadableTelegramTokenCiphertext = it.unreadableCiphertext
+        }
         telegramAuto = s.getBoolean("tg_auto", false)
         telegramOffset = s.getLong("tg_offset", 0L)
         telegramStatus = s.getString("tg_status", "") ?: ""
@@ -177,17 +187,28 @@ object Store {
         if (!s.contains("att")) attachFromLegacy(s)
     }
 
-    /** Reads legacy plaintext credentials and replaces them with Keystore ciphertext when possible. */
-    private fun readSecret(s: SharedPreferences, key: String): String {
+    private data class SecretReadResult(
+        val value: String,
+        val unreadableCiphertext: String?,
+    )
+
+    /** Reads legacy plaintext credentials and preserves ciphertext if Keystore cannot decrypt it. */
+    private fun readSecret(s: SharedPreferences, key: String): SecretReadResult {
         val stored = s.getString(key, "") ?: ""
-        val value = Secure.decrypt(stored)
+        val result = Secure.decryptResult(stored)
+        val value = result.getOrElse {
+            return SecretReadResult(
+                value = "",
+                unreadableCiphertext = stored.takeIf { it.startsWith("enc:") },
+            )
+        }
         if (Secure.needsMigration(stored) && value.isNotEmpty()) {
             runCatching { Secure.encrypt(value) }.onSuccess { encrypted ->
                 // Keep the original value if Keystore is temporarily unavailable.
                 s.edit().putString(key, encrypted).commit()
             }
         }
-        return value
+        return SecretReadResult(value = value, unreadableCiphertext = null)
     }
 
     private fun loadAttendance(s: SharedPreferences): Map<String, Att> {
@@ -272,11 +293,16 @@ object Store {
         platonusUrl = url.trim()
         platonusLogin = login.trim()
         platonusPassword = password
+        unreadablePlatonusPasswordCiphertext = null
         persist()
     }
 
     fun updateTelegram(token: String, auto: Boolean) {
-        telegramToken = token.trim()
+        val updatedToken = token.trim()
+        if (updatedToken.isNotEmpty()) {
+            telegramToken = updatedToken
+            unreadableTelegramTokenCiphertext = null
+        }
         telegramAuto = auto
         persist()
     }
@@ -574,6 +600,7 @@ object Store {
             silentMode, smartAlarm, prepMin, alarmBefore, missLimit, widgetMode,
             profileName, profileGroup, afterNote, anchor, anchorParity,
             platonusUrl, platonusLogin, platonusPassword, platonusLastSync,
+            unreadableTelegramTokenCiphertext, unreadablePlatonusPasswordCiphertext,
         )
         synchronized(persistenceLock) {
             pendingSnapshot = snapshot
@@ -599,7 +626,9 @@ object Store {
         val encryptedSecrets = encryptSecrets(
             snapshot.telegramToken,
             snapshot.platonusPassword,
-            Secure::encrypt,
+            telegramFallbackCiphertext = snapshot.telegramTokenFallbackCiphertext,
+            platonusFallbackCiphertext = snapshot.platonusPasswordFallbackCiphertext,
+            encrypt = Secure::encrypt,
         ).getOrElse { return false }
         val e = prefs.edit()
         e.putString("lessons", JSONArray().also { a -> snapshot.lessons.forEach { a.put(it.toJson()) } }.toString())
