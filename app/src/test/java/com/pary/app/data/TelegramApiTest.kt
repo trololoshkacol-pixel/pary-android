@@ -35,14 +35,36 @@ class TelegramApiTest {
     }
 
     @Test
-    fun alreadyCheckpointedUpdatesAreIgnored() {
+    fun updatesBelowStoredOffsetAreAlreadyCheckpointedAndIgnored() {
+        // The stored offset is the next expected id, so id 19 was handled before offset 20 was saved.
         val response = """{"ok":true,"result":[
-            {"update_id":20,"message":{"text":"Сдать работу","chat":{"id":-1001,"title":"Учёба"}}}
+            {"update_id":19,"message":{"text":"Сдать работу","chat":{"id":-1001,"title":"Учёба"}}}
         ]}"""
 
         val result = TelegramApi.parseUpdatesResponse(response, 20)
 
         assertEquals(emptyList<TelegramApi.Update>(), result.value?.first)
         assertEquals(20L, result.value?.second)
+    }
+
+    @Test
+    fun updateWithIdEqualToStoredOffsetIsNewAndKept() {
+        // Regression: the first message after a checkpoint has id == offset and used to be dropped.
+        val response = """{"ok":true,"result":[
+            {"update_id":20,"message":{"text":"Сдать отчёт","chat":{"id":-1001,"title":"Учёба"}}},
+            {"update_id":21,"message":{"text":"Принести тетрадь","chat":{"id":-1001,"title":"Учёба"}}}
+        ]}"""
+
+        val result = TelegramApi.parseUpdatesResponse(response, 20)
+
+        assertTrue(result.error.isEmpty())
+        assertEquals(
+            listOf(
+                TelegramApi.Update(20, -1001, "Учёба", "Сдать отчёт"),
+                TelegramApi.Update(21, -1001, "Учёба", "Принести тетрадь"),
+            ),
+            result.value?.first,
+        )
+        assertEquals(22L, result.value?.second)
     }
 }
