@@ -9,9 +9,9 @@ internal data class EncryptedSecrets(
 internal fun encryptSecrets(
     telegramToken: String,
     platonusPassword: String,
-    encrypt: (String) -> String,
     telegramFallbackCiphertext: String? = null,
     platonusFallbackCiphertext: String? = null,
+    encrypt: (String) -> String,
 ): Result<EncryptedSecrets> = runCatching {
     fun encode(value: String, fallbackCiphertext: String?): String? {
         if (value.isBlank()) return fallbackCiphertext?.takeIf { it.isNotBlank() }
