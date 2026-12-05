@@ -22,7 +22,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Store.init(this)
-        PlatonusSyncScheduler.schedule(this)
+        if (Store.platonusLogin.isNotBlank() && Store.platonusPassword.isNotBlank()) {
+            PlatonusSyncScheduler.schedule(this)
+        }
         Store.onChanged = { Sync.refreshAsync(applicationContext) }
         val importedSharedText = importSharedText(intent)
         enableEdgeToEdge()
