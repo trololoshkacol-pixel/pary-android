@@ -12,7 +12,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.pary.app.data.ChatImport
 import com.pary.app.data.Store
-import com.pary.app.data.PlatonusSyncScheduler
 import com.pary.app.ui.ParyTheme
 import com.pary.app.notify.Sync
 import com.pary.app.ui.ParyApp
@@ -22,7 +21,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Store.init(this)
-        PlatonusSyncScheduler.schedule(this)
         Store.onChanged = { Sync.refreshAsync(applicationContext) }
         val importedSharedText = importSharedText(intent)
         enableEdgeToEdge()
