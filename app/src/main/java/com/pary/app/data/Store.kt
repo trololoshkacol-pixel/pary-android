@@ -623,9 +623,9 @@ object Store {
         val encryptedSecrets = encryptSecrets(
             snapshot.telegramToken,
             snapshot.platonusPassword,
-            Secure::encrypt,
-            snapshot.telegramTokenFallbackCiphertext,
-            snapshot.platonusPasswordFallbackCiphertext,
+            telegramFallbackCiphertext = snapshot.telegramTokenFallbackCiphertext,
+            platonusFallbackCiphertext = snapshot.platonusPasswordFallbackCiphertext,
+            encrypt = Secure::encrypt,
         ).getOrElse { return false }
         val e = prefs.edit()
         e.putString("lessons", JSONArray().also { a -> snapshot.lessons.forEach { a.put(it.toJson()) } }.toString())
