@@ -16,7 +16,7 @@ internal fun updateCredential(
     fallbackCiphertext: String?,
     proposedValue: String,
 ): CredentialUpdate {
-    return if (proposedValue.isBlank()) {
+    return if (proposedValue.isEmpty()) {
         CredentialUpdate(currentPlaintext, fallbackCiphertext)
     } else {
         CredentialUpdate(proposedValue, null)
