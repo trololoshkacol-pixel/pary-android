@@ -39,6 +39,9 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: gradle :app:connectedDebugAndroidTest --no-daemon --console=plain
+      - name: Capture emulator logcat
+        if: always()
+        run: adb logcat -d -v threadtime > app/build/emulator-logcat.txt || true
       - name: Upload instrumentation test results
         if: always()
         uses: actions/upload-artifact@v7
@@ -47,5 +50,6 @@ jobs:
           path: |
             app/build/outputs/androidTest-results/
             app/build/reports/androidTests/
+            app/build/emulator-logcat.txt
           if-no-files-found: ignore
           retention-days: 14
