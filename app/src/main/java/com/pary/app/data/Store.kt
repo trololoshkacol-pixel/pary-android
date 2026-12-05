@@ -292,16 +292,17 @@ object Store {
     fun updatePlatonus(url: String, login: String, password: String) {
         platonusUrl = url.trim()
         platonusLogin = login.trim()
-        platonusPassword = password
-        unreadablePlatonusPasswordCiphertext = null
+        updateCredential(platonusPassword, unreadablePlatonusPasswordCiphertext, password).also {
+            platonusPassword = it.plaintext
+            unreadablePlatonusPasswordCiphertext = it.fallbackCiphertext
+        }
         persist()
     }
 
     fun updateTelegram(token: String, auto: Boolean) {
-        val updatedToken = token.trim()
-        if (updatedToken.isNotEmpty()) {
-            telegramToken = updatedToken
-            unreadableTelegramTokenCiphertext = null
+        updateCredential(telegramToken, unreadableTelegramTokenCiphertext, token).also {
+            telegramToken = it.plaintext
+            unreadableTelegramTokenCiphertext = it.fallbackCiphertext
         }
         telegramAuto = auto
         persist()
