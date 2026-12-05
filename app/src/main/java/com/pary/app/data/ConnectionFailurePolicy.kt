@@ -47,6 +47,29 @@ object ConnectionFailureClassifier {
                 "Не удалось определить причину ответа учебной системы.", false)
         }
 
+    /**
+     * Platonus currently exposes its failure as a localized message rather than a typed HTTP result.
+     * Keep permanent configuration/auth/access failures terminal while retrying transient failures.
+     */
+    fun shouldRetryPlatonusSync(message: String): Boolean {
+        val statusCode = Regex("""(?:\(|код\s*)([1-5]\d{2})(?:\)|\b)""", RegexOption.IGNORE_CASE)
+            .findAll(message)
+            .lastOrNull()
+            ?.groupValues
+            ?.get(1)
+            ?.toIntOrNull()
+        if (statusCode != null) return fromHttpStatus(statusCode).retryable
+
+        val normalized = message.lowercase()
+        return listOf(
+            "не указан адрес",
+            "неверный адрес",
+            "нужны логин и пароль",
+            "вход не удался",
+            "сервер не выдал токен",
+        ).none(normalized::contains)
+    }
+
     /** Parses both legal Retry-After forms: delta-seconds and an HTTP date. */
     fun parseRetryAfterMillis(headerValue: String?, now: Instant = Instant.now()): Long? {
         val value = headerValue?.trim()?.takeIf { it.isNotEmpty() } ?: return null
