@@ -34,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,10 +42,8 @@ import com.pary.app.data.AssessmentKind
 import com.pary.app.data.AssessmentRecord
 import com.pary.app.data.GradebookSubject
 import com.pary.app.data.Exam
-import com.pary.app.data.Grade
 import com.pary.app.data.JournalSubject
 import com.pary.app.data.Logic
-import com.pary.app.data.Note
 import com.pary.app.data.Store
 import com.pary.app.ui.ChoiceRow
 import com.pary.app.ui.EmptyState
