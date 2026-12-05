@@ -74,6 +74,17 @@ class EncryptedSecretsTest {
     }
 
     @Test
+    fun nonBlankCredentialUpdatePreservesPasswordWhitespace() {
+        val result = updateCredential(
+            currentPlaintext = "",
+            fallbackCiphertext = "enc:unreadable-platonus",
+            proposedValue = "  new-password  ",
+        )
+        assertEquals("  new-password  ", result.plaintext)
+        assertNull(result.fallbackCiphertext)
+    }
+
+    @Test
     fun nonBlankCredentialUpdateReplacesUnreadableCiphertext() {
         val result = updateCredential(
             currentPlaintext = "",
