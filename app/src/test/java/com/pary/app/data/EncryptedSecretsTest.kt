@@ -24,6 +24,32 @@ class EncryptedSecretsTest {
     }
 
     @Test
+    fun unreadableCiphertextIsPreservedWhenPlaintextIsUnavailable() {
+        val result = encryptSecrets(
+            telegramToken = "",
+            platonusPassword = "new-password",
+            encrypt = { "enc:$it" },
+            telegramFallbackCiphertext = "enc:unreadable-telegram",
+            platonusFallbackCiphertext = "enc:old-platonus",
+        )
+        assertTrue(result.isSuccess)
+        assertEquals("enc:unreadable-telegram", result.getOrThrow().telegramToken)
+        assertEquals("enc:new-password", result.getOrThrow().platonusPassword)
+    }
+
+    @Test
+    fun explicitlyClearedCredentialDoesNotReuseFallbackCiphertext() {
+        val result = encryptSecrets(
+            telegramToken = "",
+            platonusPassword = "",
+            encrypt = { error("Blank credentials must not be encrypted") },
+        )
+        assertTrue(result.isSuccess)
+        assertNull(result.getOrThrow().telegramToken)
+        assertNull(result.getOrThrow().platonusPassword)
+    }
+
+    @Test
     fun failureForEitherCredentialFailsTheWholeSnapshot() {
         val result = encryptSecrets("telegram-token", "platonus-password") { value ->
             if (value == "platonus-password") error("Keystore unavailable")
