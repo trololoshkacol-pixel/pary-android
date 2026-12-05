@@ -17,8 +17,6 @@ jobs:
   android-smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,6 +30,8 @@ jobs:
           gradle-version: '8.7'
       - name: Run app startup test on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
