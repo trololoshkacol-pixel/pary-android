@@ -133,7 +133,7 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                 Spacer(Modifier.height(8.dp))
                 val cur = Store.parityToday()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((i, p) in listOf(Parity.NUM, Parity.DEN).withIndex()) {
+                    for (p in listOf(Parity.NUM, Parity.DEN)) {
                         val on = cur == p
                         Text(
                             if (p == Parity.NUM) "Числитель" else "Знаменатель",

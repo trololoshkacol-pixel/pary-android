@@ -222,10 +222,6 @@ object Sync {
 
     // ---------- виджет ----------
 
-    /** Маленькая шапка виджета: «Пары · пн 23 ноя». */
-    private fun widgetHead(today: LocalDate): String =
-        "Пары · " + ruDow(today) + " " + ruDate(today)
-
     /** Склонение: 1 пара, 2 пары, 5 пар. */
     private fun parasText(n: Int): String {
         val tail = if (n % 10 == 1 && n % 100 != 11) "пара"
