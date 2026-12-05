@@ -1,6 +1,5 @@
 package com.pary.app.intelligence
 
-import java.time.Duration
 import java.time.LocalDateTime
 
 /** Explicit allow-list of fields available to intelligence providers. */
