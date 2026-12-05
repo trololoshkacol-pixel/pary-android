@@ -67,10 +67,21 @@ class EncryptedSecretsTest {
         val result = updateCredential(
             currentPlaintext = "",
             fallbackCiphertext = "enc:unreadable-platonus",
-            proposedValue = "   ",
+            proposedValue = "",
         )
         assertEquals("", result.plaintext)
         assertEquals("enc:unreadable-platonus", result.fallbackCiphertext)
+    }
+
+    @Test
+    fun allWhitespacePasswordCanBeStoredAsARealCredential() {
+        val result = updateCredential(
+            currentPlaintext = "",
+            fallbackCiphertext = "enc:unreadable-platonus",
+            proposedValue = "   ",
+        )
+        assertEquals("   ", result.plaintext)
+        assertNull(result.fallbackCiphertext)
     }
 
     @Test
