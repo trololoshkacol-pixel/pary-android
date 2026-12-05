@@ -27,6 +27,9 @@ object Store {
     var onChanged: (() -> Unit)? = null
 
     private var ready = false
+    // Keep ciphertext intact when Keystore decryption fails; a later unrelated save must not erase it.
+    private var unreadableTelegramToken: String? = null
+    private var unreadablePlatonusPassword: String? = null
 
     private data class PersistSnapshot(
         val lessons: List<Lesson>, val tasks: List<Task>, val grades: List<Grade>,
@@ -35,6 +38,7 @@ object Store {
         val platonusAttendance: List<PlatonusAttendance>, val journalAt: Long,
         val chatDrafts: List<ChatDraft>, val watchChats: Boolean, val watchedPkgs: Set<String>,
         val wakeLog: List<Int>, val brain: Map<String, Double>, val telegramToken: String,
+        val preservedTelegramToken: String?,
         val telegramAuto: Boolean, val telegramOffset: Long, val telegramStatus: String,
         val platonusStatus: String, val platonusGpa: String, val platonusName: String,
         val platonusGroup: String, val focusSessions: List<FocusSession>, val theme: String,
@@ -44,6 +48,7 @@ object Store {
         val widgetMode: String, val profileName: String, val profileGroup: String,
         val afterNote: String, val anchor: LocalDate, val anchorParity: Parity,
         val platonusUrl: String, val platonusLogin: String, val platonusPassword: String,
+        val preservedPlatonusPassword: String?,
         val platonusLastSync: Long,
     )
 
@@ -181,6 +186,12 @@ object Store {
     private fun readSecret(s: SharedPreferences, key: String): String {
         val stored = s.getString(key, "") ?: ""
         val value = Secure.decrypt(stored)
+        if (stored.startsWith("enc:") && value.isEmpty()) {
+            when (key) {
+                "tg_token" -> unreadableTelegramToken = stored
+                "plat_pass" -> unreadablePlatonusPassword = stored
+            }
+        }
         if (Secure.needsMigration(stored) && value.isNotEmpty()) {
             runCatching { Secure.encrypt(value) }.onSuccess { encrypted ->
                 // Keep the original value if Keystore is temporarily unavailable.
@@ -272,12 +283,14 @@ object Store {
         platonusUrl = url.trim()
         platonusLogin = login.trim()
         platonusPassword = password
+        if (password.isNotBlank()) unreadablePlatonusPassword = null
         persist()
     }
 
     fun updateTelegram(token: String, auto: Boolean) {
         telegramToken = token.trim()
         telegramAuto = auto
+        if (token.isNotBlank()) unreadableTelegramToken = null
         persist()
     }
 
@@ -568,12 +581,13 @@ object Store {
         val snapshot = PersistSnapshot(
             lessons, tasks, grades, gradebook, exams, notes, attendance.toMap(), journal,
             platonusAttendance, journalAt, chatDrafts, watchChats, watchedPkgs.toSet(),
-            wakeLog, brain.toMap(), telegramToken, telegramAuto, telegramOffset, telegramStatus,
+            wakeLog, brain.toMap(), telegramToken, unreadableTelegramToken,
+            telegramAuto, telegramOffset, telegramStatus,
             platonusStatus, platonusGpa, platonusName, platonusGroup, focusSessions,
             theme, accent, animations, focusDate, focusTodayMin, focusTodaySessions, focusGoalMin,
             silentMode, smartAlarm, prepMin, alarmBefore, missLimit, widgetMode,
             profileName, profileGroup, afterNote, anchor, anchorParity,
-            platonusUrl, platonusLogin, platonusPassword, platonusLastSync,
+            platonusUrl, platonusLogin, platonusPassword, unreadablePlatonusPassword, platonusLastSync,
         )
         synchronized(persistenceLock) {
             pendingSnapshot = snapshot
@@ -600,6 +614,8 @@ object Store {
             snapshot.telegramToken,
             snapshot.platonusPassword,
             Secure::encrypt,
+            snapshot.preservedTelegramToken,
+            snapshot.preservedPlatonusPassword,
         ).getOrElse { return false }
         val e = prefs.edit()
         e.putString("lessons", JSONArray().also { a -> snapshot.lessons.forEach { a.put(it.toJson()) } }.toString())
