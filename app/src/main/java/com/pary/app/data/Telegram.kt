@@ -45,6 +45,10 @@ object TelegramApi {
         return Res(value = name)
     }
 
+    /**
+     * [offset] — это id следующего ожидаемого обновления (последний обработанный id + 1),
+     * ровно в том виде, как его понимает Telegram и как он хранится в настройках.
+     */
     fun getUpdates(token: String, offset: Long): Res<Pair<List<Update>, Long>> {
         val q = "timeout=0&allowed_updates=%5B%22message%22%5D" + if (offset > 0) "&offset=$offset" else ""
         val t = call(token, "getUpdates", q)
@@ -65,8 +69,10 @@ object TelegramApi {
         for (i in 0 until arr.length()) {
             val u = arr.optJSONObject(i) ?: continue
             // Telegram update_id is mandatory. Never process or checkpoint malformed updates.
+            // offset is the NEXT expected id, so an update with id == offset is new and must be kept;
+            // only ids strictly below it were already checkpointed.
             val uid = u.optLong("update_id", 0)
-            if (uid <= 0 || uid <= offset) continue
+            if (uid <= 0 || uid < offset) continue
             if (uid >= nextOffset) nextOffset = uid + 1
             val msg = u.optJSONObject("message") ?: continue
             val text = msg.optString("text").ifBlank { msg.optString("caption") }
