@@ -16,11 +16,39 @@ class EncryptedSecretsTest {
     }
 
     @Test
-    fun blankCredentialsAreRepresentedAsClearedValues() {
+    fun blankCredentialsAreRepresentedAsClearedValuesWhenNoCiphertextMustBePreserved() {
         val result = encryptSecrets("", "  ") { error("Blank credentials must not be encrypted") }
         assertTrue(result.isSuccess)
         assertNull(result.getOrThrow().telegramToken)
         assertNull(result.getOrThrow().platonusPassword)
+    }
+
+    @Test
+    fun unreadableCiphertextIsPreservedWhenCredentialCannotBeRecovered() {
+        val result = encryptSecrets(
+            telegramToken = "",
+            platonusPassword = "",
+            encrypt = { error("Blank credentials must not be encrypted") },
+            preservedTelegramToken = "enc:unreadable-telegram",
+            preservedPlatonusPassword = "enc:unreadable-platonus",
+        )
+        assertTrue(result.isSuccess)
+        assertEquals("enc:unreadable-telegram", result.getOrThrow().telegramToken)
+        assertEquals("enc:unreadable-platonus", result.getOrThrow().platonusPassword)
+    }
+
+    @Test
+    fun newlyEnteredCredentialsReplacePreservedCiphertext() {
+        val result = encryptSecrets(
+            telegramToken = "new-token",
+            platonusPassword = "new-password",
+            encrypt = { "enc:$it" },
+            preservedTelegramToken = "enc:old-token",
+            preservedPlatonusPassword = "enc:old-password",
+        )
+        assertTrue(result.isSuccess)
+        assertEquals("enc:new-token", result.getOrThrow().telegramToken)
+        assertEquals("enc:new-password", result.getOrThrow().platonusPassword)
     }
 
     @Test
