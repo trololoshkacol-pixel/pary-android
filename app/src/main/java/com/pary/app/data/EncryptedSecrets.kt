@@ -5,18 +5,20 @@ internal data class EncryptedSecrets(
     val platonusPassword: String?,
 )
 
-/** Encrypt both credentials before the preference snapshot is committed. */
+/** Encrypt credentials before the preference snapshot is committed. */
 internal fun encryptSecrets(
     telegramToken: String,
     platonusPassword: String,
     encrypt: (String) -> String,
+    preservedTelegramToken: String? = null,
+    preservedPlatonusPassword: String? = null,
 ): Result<EncryptedSecrets> = runCatching {
-    fun encode(value: String): String? {
-        if (value.isBlank()) return null
+    fun encode(value: String, preservedCiphertext: String?): String? {
+        if (value.isBlank()) return preservedCiphertext?.takeIf { it.startsWith("enc:") }
         return encrypt(value).also { require(it.isNotBlank()) { "Encryption returned an empty value" } }
     }
     EncryptedSecrets(
-        telegramToken = encode(telegramToken),
-        platonusPassword = encode(platonusPassword),
+        telegramToken = encode(telegramToken, preservedTelegramToken),
+        platonusPassword = encode(platonusPassword, preservedPlatonusPassword),
     )
 }
