@@ -62,4 +62,26 @@ class EncryptedSecretsTest {
     fun emptyCiphertextIsRejected() {
         assertFalse(encryptSecrets("telegram-token", "") { "" }.isSuccess)
     }
+    @Test
+    fun blankCredentialUpdatePreservesUnreadableCiphertext() {
+        val result = updateCredential(
+            currentPlaintext = "",
+            fallbackCiphertext = "enc:unreadable-platonus",
+            proposedValue = "   ",
+        )
+        assertEquals("", result.plaintext)
+        assertEquals("enc:unreadable-platonus", result.fallbackCiphertext)
+    }
+
+    @Test
+    fun nonBlankCredentialUpdateReplacesUnreadableCiphertext() {
+        val result = updateCredential(
+            currentPlaintext = "",
+            fallbackCiphertext = "enc:unreadable-platonus",
+            proposedValue = "  new-password  ",
+        )
+        assertEquals("new-password", result.plaintext)
+        assertNull(result.fallbackCiphertext)
+    }
+
 }
