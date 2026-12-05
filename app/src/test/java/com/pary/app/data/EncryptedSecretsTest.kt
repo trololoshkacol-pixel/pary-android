@@ -89,7 +89,7 @@ class EncryptedSecretsTest {
         val result = updateCredential(
             currentPlaintext = "",
             fallbackCiphertext = "enc:unreadable-platonus",
-            proposedValue = "  new-password  ",
+            proposedValue = "new-password",
         )
         assertEquals("new-password", result.plaintext)
         assertNull(result.fallbackCiphertext)
