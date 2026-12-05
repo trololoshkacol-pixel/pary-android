@@ -16,11 +16,10 @@ internal fun updateCredential(
     fallbackCiphertext: String?,
     proposedValue: String,
 ): CredentialUpdate {
-    val normalized = proposedValue.trim()
-    return if (normalized.isEmpty()) {
+    return if (proposedValue.isEmpty()) {
         CredentialUpdate(currentPlaintext, fallbackCiphertext)
     } else {
-        CredentialUpdate(normalized, null)
+        CredentialUpdate(proposedValue, null)
     }
 }
 

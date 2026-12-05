@@ -300,7 +300,7 @@ object Store {
     }
 
     fun updateTelegram(token: String, auto: Boolean) {
-        updateCredential(telegramToken, unreadableTelegramTokenCiphertext, token).also {
+        updateCredential(telegramToken, unreadableTelegramTokenCiphertext, token.trim()).also {
             telegramToken = it.plaintext
             unreadableTelegramTokenCiphertext = it.fallbackCiphertext
         }
