@@ -30,13 +30,15 @@ jobs:
           gradle-version: '8.7'
       - name: Run app startup test on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 33
           target: default
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics
-          emulator-boot-timeout: 600
+          emulator-boot-timeout: 1200
           disable-animations: true
           script: timeout 8m gradle :app:connectedDebugAndroidTest --no-daemon --console=plain --stacktrace
       - name: Upload instrumentation test results
