@@ -27,4 +27,38 @@ class PlatonusConnectionTest {
         assertEquals("", normalizePlatonusBaseUrl("https:///login"))
         assertEquals("", normalizePlatonusBaseUrl("https://user:pass@platonus.example.edu"))
     }
+
+    @Test
+    fun fullSyncKeepsProfileOnlyResultsAsUsableData() {
+        val profileOnly = PlatonusFullSync.Out(
+            message = "Авторизация успешна · Профиль загружен",
+            version = "",
+            lessons = null,
+            subjects = null,
+            tasks = null,
+            attendance = null,
+            gpa = "",
+            name = "Студент",
+            group = "ИС-24",
+        )
+
+        assertEquals(true, profileOnly.hasUsableData)
+    }
+
+    @Test
+    fun fullSyncRecognizesCompleteFailureAsNoUsableData() {
+        val failed = PlatonusFullSync.Out(
+            message = "Доступ запрещён (403)",
+            version = "",
+            lessons = null,
+            subjects = null,
+            tasks = null,
+            attendance = null,
+            gpa = "",
+            name = "",
+            group = "",
+        )
+
+        assertEquals(false, failed.hasUsableData)
+    }
 }
