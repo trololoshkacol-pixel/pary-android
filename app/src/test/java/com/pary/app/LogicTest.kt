@@ -360,6 +360,37 @@ class LogicTest {
     }
 
     @Test
+    fun importedAssessmentScoresAreClampedToTheirMaximum() {
+        val aboveMaximum = com.pary.app.data.AssessmentRecord.from(
+            org.json.JSONObject().put("kind", "r1").put("score", 50.0).put("max", 20.0),
+        )
+        val negative = com.pary.app.data.AssessmentRecord.from(
+            org.json.JSONObject().put("kind", "r1").put("score", -5.0).put("max", 20.0),
+        )
+        val invalidMaximum = com.pary.app.data.AssessmentRecord.from(
+            org.json.JSONObject().put("kind", "r1").put("score", 50.0).put("max", 0.0),
+        )
+
+        assertEquals(20.0, aboveMaximum.score, 0.001)
+        assertEquals(100.0, aboveMaximum.percent, 0.001)
+        assertEquals(0.0, negative.score, 0.001)
+        assertEquals(100.0, invalidMaximum.maxScore, 0.001)
+        assertEquals(50.0, invalidMaximum.score, 0.001)
+    }
+
+    @Test
+    fun importedOutOfRangeRecordCannotInflateAssessmentAverage() {
+        val records = listOf(
+            com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING1, score = 18.0, maxScore = 20.0),
+            com.pary.app.data.AssessmentRecord.from(
+                org.json.JSONObject().put("kind", "r1").put("score", 50.0).put("max", 20.0),
+            ),
+        )
+
+        assertEquals(95.0, Logic.assessmentAverage(records, com.pary.app.data.AssessmentKind.RATING1) ?: 0.0, 0.001)
+    }
+
+    @Test
     fun assessmentPercentNormalizesDifferentMaximumScores() {
         val record = com.pary.app.data.AssessmentRecord(score = 18.0, maxScore = 20.0)
         assertEquals(90.0, record.percent, 0.001)
