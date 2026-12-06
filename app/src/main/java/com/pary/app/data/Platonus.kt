@@ -481,14 +481,22 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
         val array = runCatching { JSONArray(body) }.getOrNull()
             ?: root?.let { findTaskArray(it) }
             ?: return Result(error = "Platonus вернул задания в неизвестном формате")
-        val parsed = (0 until array.length()).mapNotNull { i ->
-            val item = array.optJSONObject(i) ?: return@mapNotNull null
+        return parseTaskArray(array)
+    }
+
+
+    /** Reject partial task arrays instead of replacing the saved snapshot with parsed fragments. */
+    internal fun parseTaskArray(array: JSONArray): Result<List<Task>> {
+        val parsed = mutableListOf<Task>()
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i)
+                ?: return Result(error = "Platonus вернул неполный список заданий")
             val title = pickFrag(item, "taskName", "assignmentName", "topicName", "title", "name", "topic", "description")
-            if (title.isBlank()) return@mapNotNull null
+            if (title.isBlank()) return Result(error = "Не удалось распознать все задания Platonus")
             val subject = pickFrag(item, "subjectName", "disciplineName", "courseName", "subject")
             val rawDue = pickFrag(item, "endDate", "deadline", "dueDate", "dateTo", "finishDate", "dateEnd")
             val due = parseTaskDate(rawDue)
-            Task(
+            parsed += Task(
                 title = title.take(180),
                 subject = subject.take(100),
                 due = due,
@@ -496,8 +504,8 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                 note = pickFrag(item, "description", "comment").take(500),
                 source = "platonus",
             )
-        }.distinctBy { "${it.title.lowercase()}|${it.subject.lowercase()}|${it.due}" }
-        return Result(value = parsed)
+        }
+        return Result(value = parsed.distinctBy { "${it.title.lowercase()}|${it.subject.lowercase()}|${it.due}" })
     }
 
     /** Подробные записи журнала по предмету; могут содержать ежедневные отметки и пропуски. */
@@ -615,22 +623,30 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
         val arr = runCatching { JSONArray(text) }.getOrNull()
             ?: runCatching { JSONObject(text).optJSONArray("journal") }.getOrNull()
             ?: return Result(error = "Неожиданный формат журнала")
-        val list = (0 until arr.length()).mapNotNull { i ->
-            val o = arr.optJSONObject(i) ?: return@mapNotNull null
-            val name = o.optString("subjectName").trim()
-            if (name.isEmpty()) return@mapNotNull null
-            JournalSubject(
+        return parseJournalArray(arr)
+    }
+
+
+    /** Reject partially decoded journal arrays so the last-known-good journal is retained. */
+    internal fun parseJournalArray(array: JSONArray): Result<List<JournalSubject>> {
+        val parsed = mutableListOf<JournalSubject>()
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i)
+                ?: return Result(error = "Platonus вернул неполный журнал")
+            val name = item.optString("subjectName").trim()
+            if (name.isEmpty()) return Result(error = "Не удалось распознать все предметы Platonus")
+            parsed += JournalSubject(
                 name = name,
-                total = normalizeNum(o.optString("totalMark")),
-                center = normalizeNum(o.optString("centerMark")),
-                tutors = tutorsOf(o),
-                exams = examsOf(o),
-                color = normalizeColor(o.optString("color")),
+                total = normalizeNum(item.optString("totalMark")),
+                center = normalizeNum(item.optString("centerMark")),
+                tutors = tutorsOf(item),
+                exams = examsOf(item),
+                color = normalizeColor(item.optString("color")),
                 remoteId = listOf("subjectID", "subjectId", "disciplineID", "ID", "id")
-                    .firstNotNullOfOrNull { key -> o.opt(key)?.toString()?.takeIf { it.isNotBlank() && it != "0" && it != "null" } }.orEmpty(),
+                    .firstNotNullOfOrNull { key -> item.opt(key)?.toString()?.takeIf { it.isNotBlank() && it != "0" && it != "null" } }.orEmpty(),
             )
         }
-        return Result(value = list)
+        return Result(value = parsed)
     }
 
     /** Преподаватели предмета: tutorList[].fio / name / tutorName. */
