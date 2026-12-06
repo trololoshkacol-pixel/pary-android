@@ -396,4 +396,73 @@ class LogicTest {
         assertEquals(90.0, record.percent, 0.001)
         assertEquals("A-", Logic.letterGrade(92.0).first)
     }
+    @Test
+    fun backupCodecRoundTripsAllAcademicSectionsIncludingPlatonusData() {
+        val backup = com.pary.app.data.StoreBackup(
+            lessons = listOf(Lesson(day = 2, name = "Математика", room = "302")),
+            tasks = listOf(Task(title = "Домашняя работа", subject = "Математика")),
+            grades = listOf(com.pary.app.data.Grade(subject = "Физика", value = 4)),
+            gradebook = listOf(
+                com.pary.app.data.GradebookSubject(
+                    subject = "Алгебра",
+                    credits = 5,
+                    records = listOf(
+                        com.pary.app.data.AssessmentRecord(
+                            kind = com.pary.app.data.AssessmentKind.RATING1,
+                            score = 18.0,
+                            maxScore = 20.0,
+                        ),
+                    ),
+                ),
+            ),
+            exams = listOf(com.pary.app.data.Exam(subject = "История")),
+            notes = listOf(com.pary.app.data.Note(subject = "Физика", text = "Формулы")),
+            attendance = listOf(com.pary.app.data.Att("2026-12-01@09:00", true, "Математика")),
+            focusSessions = listOf(
+                com.pary.app.data.FocusSession(
+                    id = 123L,
+                    completedAt = LocalDateTime.of(2026, 12, 1, 12, 0),
+                    minutes = 25,
+                ),
+            ),
+            journal = listOf(
+                com.pary.app.data.JournalSubject(
+                    name = "Математика",
+                    total = "87",
+                    exams = listOf(com.pary.app.data.JournalExam("Экзамен", "20.12.2026", "90")),
+                    remoteId = "subject-42",
+                ),
+            ),
+            platonusAttendance = listOf(
+                com.pary.app.data.PlatonusAttendance(
+                    key = "2026-12-01@09:00",
+                    subject = "Математика",
+                    present = false,
+                    status = "Н",
+                ),
+            ),
+            journalAt = 1_796_123_456_000L,
+        )
+
+        val restored = com.pary.app.data.StoreBackupCodec.decode(
+            com.pary.app.data.StoreBackupCodec.encode(backup),
+        )
+
+        assertEquals(backup, restored)
+    }
+
+    @Test
+    fun backupCodecPreservesPartialAndIntentionallyEmptySections() {
+        val restored = com.pary.app.data.StoreBackupCodec.decode("""{"gradebook":[]}""")
+
+        assertEquals(emptyList<com.pary.app.data.GradebookSubject>(), restored?.gradebook)
+        org.junit.Assert.assertNull(restored?.lessons)
+        org.junit.Assert.assertNull(restored?.journal)
+    }
+
+    @Test
+    fun backupCodecRejectsMalformedPresentSectionsInsteadOfClearingData() {
+        assertEquals(null, com.pary.app.data.StoreBackupCodec.decode("""{"journal":"not-an-array"}"""))
+    }
+
 }

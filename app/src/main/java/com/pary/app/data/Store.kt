@@ -674,67 +674,40 @@ object Store {
 
     // ---------- резервная копия ----------
 
-    private fun <T> readBackupArray(
-        root: JSONObject,
-        key: String,
-        parse: (JSONObject) -> T,
-    ): List<T>? {
-        val array = root.optJSONArray(key) ?: return null
-        val result = ArrayList<T>(array.length())
-        for (index in 0 until array.length()) {
-            val item = array.optJSONObject(index) ?: return null
-            val parsed = runCatching { parse(item) }.getOrNull() ?: return null
-            result += parsed
-        }
-        return result
-    }
-
-    fun exportJson(): String = JSONObject()
-        .put("version", 6)
-        .put("focusSessions", JSONArray().also { a -> focusSessions.forEach { a.put(it.toJson()) } })
-        .put("lessons", JSONArray().also { a -> lessons.forEach { a.put(it.toJson()) } })
-        .put("tasks", JSONArray().also { a -> tasks.forEach { a.put(it.toJson()) } })
-        .put("grades", JSONArray().also { a -> grades.forEach { a.put(it.toJson()) } })
-        .put("gradebook", JSONArray().also { a -> gradebook.forEach { a.put(it.toJson()) } })
-        .put("exams", JSONArray().also { a -> exams.forEach { a.put(it.toJson()) } })
-        .put("notes", JSONArray().also { a -> notes.forEach { a.put(it.toJson()) } })
-        .put("att", JSONArray().also { a -> attendance.values.forEach { a.put(JSONObject().put("k", it.key).put("p", it.present).put("s", it.subject)) } })
-        .toString(2)
+    fun exportJson(): String = StoreBackupCodec.encode(
+        StoreBackup(
+            lessons = lessons,
+            tasks = tasks,
+            grades = grades,
+            gradebook = gradebook,
+            exams = exams,
+            notes = notes,
+            attendance = attendance.values.toList(),
+            focusSessions = focusSessions,
+            journal = journal,
+            platonusAttendance = platonusAttendance,
+            journalAt = journalAt,
+        ),
+    )
 
     fun importJson(text: String): Boolean {
-        return try {
-            val o = JSONObject(text)
-            val hasAnySection = listOf("lessons", "tasks", "grades", "gradebook", "exams", "notes", "att", "focusSessions").any(o::has)
-            if (!hasAnySection) return false
+        return runCatching {
+            val backup = StoreBackupCodec.decode(text) ?: return false
 
-            // Present sections must be valid arrays. A malformed value must never be
-            // interpreted as an empty list, because that could erase existing data.
-            val l = if (o.has("lessons")) readBackupArray(o, "lessons", ::lessonFrom) ?: return false else emptyList()
-            val t = if (o.has("tasks")) readBackupArray(o, "tasks", ::taskFrom) ?: return false else emptyList()
-            val g = if (o.has("grades")) readBackupArray(o, "grades", ::gradeFrom) ?: return false else emptyList()
-            val ex = if (o.has("exams")) readBackupArray(o, "exams", ::examFrom) ?: return false else emptyList()
-            val gb = if (o.has("gradebook")) readBackupArray(o, "gradebook", GradebookSubject::from) ?: return false else emptyList()
-            val n = if (o.has("notes")) readBackupArray(o, "notes", ::noteFrom) ?: return false else emptyList()
-            val at = if (o.has("att")) readBackupArray(o, "att") { x ->
-                Att(x.optString("k"), x.optBoolean("p", true), x.optString("s"))
-            } ?: return false else emptyList()
-            val fs = if (o.has("focusSessions")) readBackupArray(o, "focusSessions") { FocusSession.from(it) ?: throw IllegalArgumentException("Invalid focus session") } ?: return false else emptyList()
-
-            // Empty but valid exports are intentional and must be restorable.
-            // Partial backups update only the sections they actually contain.
-            // This prevents a gradebook-only backup from erasing tasks, grades or attendance.
-            if (o.has("lessons")) lessons = l
-            if (o.has("tasks")) tasks = t
-            if (o.has("grades")) grades = g
-            if (o.has("gradebook")) gradebook = gb
-            if (o.has("exams")) exams = ex
-            if (o.has("notes")) notes = n
-            if (o.has("att")) attendance = at.associateBy { it.key }
-            if (o.has("focusSessions")) focusSessions = fs.sortedBy { it.completedAt }.takeLast(500)
+            // Missing sections stay untouched; present empty arrays intentionally clear that section.
+            backup.lessons?.let { lessons = it }
+            backup.tasks?.let { tasks = it }
+            backup.grades?.let { grades = it }
+            backup.gradebook?.let { gradebook = it }
+            backup.exams?.let { exams = it }
+            backup.notes?.let { notes = it }
+            backup.attendance?.let { attendance = it.associateBy { record -> record.key } }
+            backup.focusSessions?.let { focusSessions = it.sortedBy { session -> session.completedAt }.takeLast(500) }
+            backup.journal?.let { journal = it }
+            backup.platonusAttendance?.let { platonusAttendance = it.distinctBy { record -> record.key + record.subject } }
+            backup.journalAt?.let { journalAt = it }
             persist()
             true
-        } catch (e: Exception) {
-            false
-        }
+        }.getOrDefault(false)
     }
 }
