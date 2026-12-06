@@ -452,6 +452,40 @@ class LogicTest {
     }
 
     @Test
+    fun backupCodecSupportsVersionSixBackupsAndLegacyPayloadsWithoutVersion() {
+        val versionSix = com.pary.app.data.StoreBackupCodec.decode(
+            """{"version":6,"grades":[]}""",
+        )
+        val legacy = com.pary.app.data.StoreBackupCodec.decode(
+            """{"grades":[]}""",
+        )
+
+        assertEquals(emptyList<com.pary.app.data.Grade>(), versionSix?.grades)
+        assertEquals(emptyList<com.pary.app.data.Grade>(), legacy?.grades)
+        org.junit.Assert.assertNull(versionSix?.journal)
+    }
+
+    @Test
+    fun backupCodecRejectsFutureAndMalformedVersions() {
+        assertEquals(
+            null,
+            com.pary.app.data.StoreBackupCodec.decode("""{"version":8,"grades":[]}"""),
+        )
+        assertEquals(
+            null,
+            com.pary.app.data.StoreBackupCodec.decode("""{"version":"7","grades":[]}"""),
+        )
+        assertEquals(
+            null,
+            com.pary.app.data.StoreBackupCodec.decode("""{"version":7.5,"grades":[]}"""),
+        )
+        assertEquals(
+            null,
+            com.pary.app.data.StoreBackupCodec.decode("""{"version":0,"grades":[]}"""),
+        )
+    }
+
+    @Test
     fun backupCodecPreservesPartialAndIntentionallyEmptySections() {
         val restored = com.pary.app.data.StoreBackupCodec.decode("""{"gradebook":[]}""")
 
