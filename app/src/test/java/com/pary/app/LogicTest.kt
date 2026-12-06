@@ -176,6 +176,26 @@ class LogicTest {
     }
 
     @Test
+    fun importedLessonRefreshRetainsExistingDuplicateRulesForManualLessons() {
+        val manual = Lesson(
+            id = 5L,
+            day = 1,
+            start = LocalTime.of(9, 0),
+            end = LocalTime.of(10, 0),
+            name = "Математика",
+            room = "101",
+            source = "manual",
+        )
+        val imported = manual.copy(id = 6L, room = "204", source = "platonus")
+
+        val result = Logic.mergeImportedLessons(listOf(manual), listOf(imported), "platonus")
+
+        assertEquals(2, result.size)
+        assertTrue(result.any { it.id == 5L && it.source == "manual" })
+        assertTrue(result.any { it.id == 6L && it.source == "platonus" })
+    }
+
+    @Test
     fun importedLessonCanMatchUniqueClassAfterTimeChange() {
         val previous = Lesson(
             id = 11L,
