@@ -16,7 +16,7 @@ concurrency:
 jobs:
   android-smoke:
     runs-on: ubuntu-22.04
-    timeout-minutes: 35
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,14 +31,14 @@ jobs:
       - name: Run app startup test on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          api-level: 33
+          target: default
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 600
           disable-animations: true
-          script: gradle :app:connectedDebugAndroidTest --no-daemon --console=plain --stacktrace
+          script: timeout 8m gradle :app:connectedDebugAndroidTest --no-daemon --console=plain --stacktrace
       - name: Upload instrumentation test results
         if: always()
         uses: actions/upload-artifact@v7
