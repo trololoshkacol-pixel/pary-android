@@ -422,17 +422,24 @@ private fun Header(today: LocalDate, day: List<Lesson>) {
 @Composable
 private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTime) {
     val accent = MaterialTheme.colorScheme.primary
-    val heroText = MaterialTheme.colorScheme.onSurface
-    val heroMuted = MaterialTheme.colorScheme.onSurfaceVariant
+    val heroText = MaterialTheme.colorScheme.onPrimaryContainer
+    val heroMuted = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
     val shape = MaterialTheme.shapes.large
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .padding(18.dp),
+            .background(MaterialTheme.colorScheme.primaryContainer, shape)
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), shape)
+            .padding(20.dp),
     ) {
+        Text(
+            "АКАДЕМИЧЕСКИЙ ДЕНЬ",
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
+            color = accent,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(Modifier.height(8.dp))
         when {
             cur != null -> {
                 val total = Duration.between(cur.start, cur.end).toSeconds().coerceAtLeast(1)
