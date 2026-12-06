@@ -17,6 +17,9 @@ jobs:
   android-smoke:
     runs-on: ubuntu-22.04
     timeout-minutes: 35
+    env:
+      # GitHub-hosted Linux runners may not expose KVM; explicitly permit QEMU TCG.
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - uses: actions/checkout@v7
         with:
