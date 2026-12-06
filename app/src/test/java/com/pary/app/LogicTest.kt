@@ -119,6 +119,33 @@ class LogicTest {
     }
 
     @Test
+    fun attendanceSummaryCombinesSourcesAndManualMarksTakePrecedence() {
+        val imported = listOf(
+            com.pary.app.data.PlatonusAttendance("2026-12-06@09:00", "Математика", true, "present"),
+            com.pary.app.data.PlatonusAttendance("2026-12-06@11:00", "Математика", false, "absent"),
+        )
+        val manual = listOf(
+            com.pary.app.data.Att("2026-12-06@09:00", false, "Математика"),
+            com.pary.app.data.Att("2026-12-06@13:00", true, "Физика"),
+        )
+
+        val summary = Logic.attendanceSummary(manual, imported)
+
+        assertEquals(3, summary.total)
+        assertEquals(1, summary.present)
+        assertEquals(2, summary.missed)
+        assertEquals(33, summary.percent)
+    }
+
+    @Test
+    fun attendanceSummaryHasNoPercentageWhenThereAreNoRecords() {
+        val summary = Logic.attendanceSummary(emptyList(), emptyList())
+
+        assertEquals(0, summary.total)
+        assertEquals(null, summary.percent)
+    }
+
+    @Test
     fun attendanceTrendGroupsByDateAndKeepsEmptyDays() {
         val start = LocalDate.of(2026, 11, 20)
         val records = listOf(

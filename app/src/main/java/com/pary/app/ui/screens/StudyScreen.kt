@@ -73,6 +73,7 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
     var editingGradebookSubject by remember { mutableStateOf<GradebookSubject?>(null) }
     var assessmentFor by remember { mutableStateOf<GradebookSubject?>(null) }
     var editingAssessment by remember { mutableStateOf<Pair<GradebookSubject, AssessmentRecord>?>(null) }
+    val attendanceSummary = Logic.attendanceSummary(Store.attendance.values, Store.platonusAttendance)
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -82,10 +83,16 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
         item {
             val accent = MaterialTheme.colorScheme.primary
             val cardShape = RoundedCornerShape(12.dp)
+            val summaryMetric = when (section) {
+                0 -> Store.avgAll()?.let { String.format("%.2f", it) } to "средний балл"
+                2 -> attendanceSummary.percent?.let { "$it%" } to "посещаемость"
+                5 -> Logic.weightedGpa(Store.gradebook)?.let { String.format("%.2f", it) } to "GPA"
+                else -> null to "сводка"
+            }
             val sectionCount = when (section) {
                 0 -> Store.grades.size
                 1 -> Store.exams.size
-                2 -> Store.attendance.size
+                2 -> attendanceSummary.total
                 3 -> Store.notes.size
                 4 -> Store.journal.size
                 else -> Store.gradebook.size
@@ -132,12 +139,12 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            Store.avgAll()?.let { String.format("%.2f", it) } ?: "—",
+                            summaryMetric.first ?: "—",
                             style = MaterialTheme.typography.headlineSmall,
                             color = accent,
                             fontWeight = FontWeight.Bold,
                         )
-                        Text("средний балл", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(summaryMetric.second, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text("$sectionCount", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)

@@ -21,6 +21,11 @@ data class AttendanceDayStats(val date: LocalDate, val present: Int, val missed:
     val attendancePercent: Double? get() = if (total == 0) null else present * 100.0 / total
 }
 
+data class AttendanceSummaryStats(val present: Int, val missed: Int) {
+    val total: Int get() = present + missed
+    val percent: Int? get() = if (total == 0) null else present * 100 / total
+}
+
 /** GPA snapshots reconstructed from assessment dates, not historical app-state captures. */
 data class GpaTrendPoint(
     val date: LocalDate,
@@ -111,6 +116,23 @@ object Logic {
             out[s] = if (a.present) cur.first + 1 to cur.second else cur.first to cur.second + 1
         }
         return out
+    }
+
+    /**
+     * Combines manual and Platonus attendance. If the same lesson exists in both sources,
+     * the user's manual mark takes precedence.
+     */
+    fun attendanceSummary(
+        manual: Collection<Att>,
+        imported: Collection<PlatonusAttendance>,
+    ): AttendanceSummaryStats {
+        val byLesson = linkedMapOf<Pair<String, String>, Boolean>()
+        imported.forEach { byLesson[it.key to it.subject] = it.present }
+        manual.forEach { byLesson[it.key to it.subject] = it.present }
+        return AttendanceSummaryStats(
+            present = byLesson.values.count { it },
+            missed = byLesson.values.count { !it },
+        )
     }
 
     /** Статистика по календарным дням; пустые дни сохраняются, некорректные ключи игнорируются. */
