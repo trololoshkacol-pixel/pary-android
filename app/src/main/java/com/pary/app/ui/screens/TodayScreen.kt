@@ -364,80 +364,88 @@ private fun Header(today: LocalDate, day: List<Lesson>) {
         Parity.DEN -> "ЗНАМЕНАТЕЛЬ"
         Parity.BOTH -> ""
     }
+    val dateLabel = today.format(
+        java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", java.util.Locale("ru")),
+    )
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 5.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "PARY",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 2.1.sp,
-                ),
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Text("PARY", style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 2.4.sp,
+            ), color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.weight(1f))
-            Text(
-                today.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", java.util.Locale("ru"))).uppercase(),
+            Text(Store.profileGroup.ifBlank { "УЧЕБНЫЙ ПЛАН" }.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
-        Text(
-            if (name.isBlank()) greeting else "$greeting, $name",
-            style = MaterialTheme.typography.headlineLarge,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                listOf(Ru.date(today), Store.profileGroup.trim()).filter { it.isNotBlank() }.joinToString("  /  "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (parity.isNotBlank()) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
-                        .padding(horizontal = 7.dp, vertical = 4.dp),
-                ) {
-                    Text(parity, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(today.dayOfMonth.toString().padStart(2, '0'),
+                style = MaterialTheme.typography.displayMedium.copy(
+                    fontWeight = FontWeight.Black, letterSpacing = (-2).sp),
+                color = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f).padding(bottom = 5.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(dateLabel.uppercase(),
+                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (name.isBlank()) greeting else "$greeting, $name",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outline))
-            Text(
-                if (day.isEmpty()) "СВОБОДНЫЙ ДЕНЬ" else "${day.size} ЗАНЯТИЙ  ·  ПЕРВОЕ В ${Ru.time(day.first().start)}",
-                modifier = Modifier.padding(start = 10.dp),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(
+                if (day.isEmpty()) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary))
+            Text(if (day.isEmpty()) "СЕГОДНЯ БЕЗ ЗАНЯТИЙ"
+                else "${day.size} ${Ru.plural(day.size, "пара", "пары", "пар")} · ПЕРВАЯ В ${Ru.time(day.first().start)}",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.45.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (parity.isNotBlank()) {
+                Spacer(Modifier.weight(1f))
+                Text(parity, modifier = Modifier.clip(RoundedCornerShape(4.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary)
+            }
         }
+        Box(Modifier.fillMaxWidth().height(1.dp)
+            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)))
     }
 }
 
 @Composable
 private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTime) {
+    val nextDay = remember(today, Store.lessons, Store.anchor, Store.anchorParity) {
+        (1..7).firstNotNullOfOrNull { offset ->
+            val date = today.plusDays(offset.toLong())
+            Store.dayLessons(date).firstOrNull()?.let { date to it }
+        }
+    }
     val accent = MaterialTheme.colorScheme.primary
-    val heroText = MaterialTheme.colorScheme.onSurface
-    val heroMuted = MaterialTheme.colorScheme.onSurfaceVariant
+    val heroText = MaterialTheme.colorScheme.onPrimaryContainer
+    val heroMuted = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
     val shape = MaterialTheme.shapes.large
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .padding(18.dp),
+            .background(MaterialTheme.colorScheme.primaryContainer, shape)
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), shape)
+            .padding(20.dp),
     ) {
+        Text(
+            "АКАДЕМИЧЕСКИЙ ДЕНЬ",
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
+            color = accent,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(Modifier.height(8.dp))
         when {
             cur != null -> {
                 val total = Duration.between(cur.start, cur.end).toSeconds().coerceAtLeast(1)
@@ -499,14 +507,10 @@ private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTi
                 )
                 Spacer(Modifier.height(6.dp))
                 Text("Свободный день", style = MaterialTheme.typography.headlineSmall, color = heroText)
-                val nx = (1..7).firstNotNullOfOrNull { i ->
-                    val d = today.plusDays(i.toLong())
-                    Store.dayLessons(d).firstOrNull()?.let { d to it }
-                }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    if (nx != null)
-                        "Ближайшая пара: ${Ru.dow(nx.first)} в ${Ru.time(nx.second.start)} · ${nx.second.name}"
+                    if (nextDay != null)
+                        "Ближайшая пара: ${Ru.dow(nextDay.first)} в ${Ru.time(nextDay.second.start)} · ${nextDay.second.name}"
                     else "В ближайшую неделю пар нет",
                     style = MaterialTheme.typography.bodyMedium,
                     color = heroMuted,
