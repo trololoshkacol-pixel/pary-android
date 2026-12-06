@@ -1,0 +1,58 @@
+name: Android emulator smoke tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pary-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    env:
+      # GitHub-hosted Linux runners may not expose KVM; explicitly permit QEMU TCG.
+      ANDROID_I_WANT_MY_TCG: "yes"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+      - name: Run app startup test on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics
+          emulator-boot-timeout: 600
+          disable-animations: true
+          script: |
+            echo "EMULATOR_BOOT_COMPLETED"
+            adb devices -l
+            adb shell getprop sys.boot_completed
+            timeout 8m gradle :app:connectedDebugAndroidTest --no-daemon --console=plain --stacktrace
+      - name: Upload instrumentation test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pary-android-emulator-results
+          path: |
+            app/build/outputs/androidTest-results/
+            app/build/reports/androidTests/
+          if-no-files-found: ignore
+          retention-days: 14
