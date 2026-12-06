@@ -29,12 +29,18 @@ class PlatonusConnectionTest {
     }
 
     @Test
-    fun attendancePayloadValidationRejectsHtmlAndMalformedJson() {
-        assertEquals(true, isValidJsonPayload("""{"records":[]}"""))
-        assertEquals(true, isValidJsonPayload("""[]"""))
-        assertEquals(false, isValidJsonPayload(""))
-        assertEquals(false, isValidJsonPayload("<html>login expired</html>"))
-        assertEquals(false, isValidJsonPayload("""{"records":"""))
+    fun attendancePayloadValidationRequiresAttendanceSchemaNotJustValidJson() {
+        assertEquals(true, isValidAttendancePayload("""{"records":[]}"""))
+        assertEquals(true, isValidAttendancePayload("""{"data":{"records":[]}}"""))
+        assertEquals(true, isValidAttendancePayload("""[]"""))
+        assertEquals(true, isValidAttendancePayload("""[{"status":"present","date":"2026-12-06"}]"""))
+        assertEquals(false, isValidAttendancePayload(""))
+        assertEquals(false, isValidAttendancePayload("<html>login expired</html>"))
+        assertEquals(false, isValidAttendancePayload("""{"records":"""))
+        assertEquals(false, isValidAttendancePayload("""{"error":"access denied"}"""))
+        assertEquals(false, isValidAttendancePayload("""{"message":"session expired"}"""))
+        assertEquals(false, isValidAttendancePayload("""{"data":{"error":"403"}}"""))
+        assertEquals(false, isValidAttendancePayload("""[{"title":"not an attendance record"}]"""))
     }
 
     @Test
