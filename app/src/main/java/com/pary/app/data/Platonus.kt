@@ -568,7 +568,7 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                 continue
             }
             val response = journalRecords(year, term, id).value
-            if (response == null) {
+            if (response == null || !isValidJsonPayload(response)) {
                 complete = false
                 continue
             }
@@ -586,7 +586,11 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                 if (!absent && !present) continue
                 val rawDate = pickFrag(entry, "lessonDate", "visitDate", "date", "day")
                 val dateText = formatJournalDate(rawDate)
-                val date = runCatching { java.time.LocalDate.parse(dateText, java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) }.getOrNull() ?: continue
+                val date = runCatching { java.time.LocalDate.parse(dateText, java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) }.getOrNull()
+                if (date == null) {
+                    complete = false
+                    continue
+                }
                 val timeText = pickFrag(entry, "lessonTime", "startTime", "time")
                 val time = timeOf(timeText) ?: LocalTime.NOON
                 output += PlatonusAttendance("${date}@${time}", subject.name, present, rawStatus)
@@ -869,6 +873,14 @@ object PlatonusGrades {
     }
 }
 
+
+/** True only for a complete JSON object/array response, not an HTML error page. */
+internal fun isValidJsonPayload(raw: String): Boolean {
+    val value = raw.trim()
+    if (value.isEmpty()) return false
+    return runCatching { JSONObject(value) }.isSuccess ||
+        runCatching { JSONArray(value) }.isSuccess
+}
 
 /** Combine provider snapshots only when every requested partition succeeded. */
 internal fun <T> combineCompleteSnapshots(vararg snapshots: Platonus.Result<List<T>>): List<T>? {
