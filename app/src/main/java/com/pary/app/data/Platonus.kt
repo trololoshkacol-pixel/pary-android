@@ -568,7 +568,7 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                 continue
             }
             val response = journalRecords(year, term, id).value
-            if (response == null || !isValidJsonPayload(response)) {
+            if (response == null || !isValidAttendancePayload(response)) {
                 complete = false
                 continue
             }
@@ -580,11 +580,13 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                 } ?: keys.firstOrNull { it.equals("status", true) }
                 val rawStatus = statusKey?.let { textValue(entry.opt(it)) }.orEmpty().trim()
                 if (rawStatus.isBlank()) continue
-                val normalized = rawStatus.lowercase()
-                val absent = normalized in setOf("н", "нб", "n", "absent", "absence", "missed", "пропуск", "неявка", "false", "0")
-                val present = normalized in setOf("п", "б", "y", "yes", "present", "visited", "посетил", "явка", "true", "1")
-                if (!absent && !present) continue
                 val rawDate = pickFrag(entry, "lessonDate", "visitDate", "date", "day")
+                if (rawDate.isBlank()) continue
+                val present = parseAttendancePresence(rawStatus)
+                if (present == null) {
+                    complete = false
+                    continue
+                }
                 val dateText = formatJournalDate(rawDate)
                 val date = runCatching { java.time.LocalDate.parse(dateText, java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) }.getOrNull()
                 if (date == null) {
@@ -874,12 +876,65 @@ object PlatonusGrades {
 }
 
 
-/** True only for a complete JSON object/array response, not an HTML error page. */
-internal fun isValidJsonPayload(raw: String): Boolean {
+/** Unknown non-empty statuses make a snapshot incomplete rather than silently dropping rows. */
+internal fun parseAttendancePresence(rawStatus: String): Boolean? {
+    val normalized = rawStatus.trim().lowercase()
+    if (normalized.isEmpty()) return null
+    return when (normalized) {
+        "н", "нб", "n", "absent", "absence", "missed", "пропуск", "неявка", "false", "0" -> false
+        "п", "б", "y", "yes", "present", "visited", "посетил", "явка", "true", "1" -> true
+        else -> null
+    }
+}
+
+/**
+ * Accept only attendance-shaped JSON. A syntactically valid error object such as
+ * {"error":"access denied"} must not be mistaken for an empty attendance snapshot.
+ */
+internal fun isValidAttendancePayload(raw: String): Boolean {
     val value = raw.trim()
     if (value.isEmpty()) return false
-    return runCatching { JSONObject(value) }.isSuccess ||
-        runCatching { JSONArray(value) }.isSuccess
+    val rootArray = runCatching { JSONArray(value) }.getOrNull()
+    if (rootArray != null) return attendanceArrayIsValid(rootArray)
+    val rootObject = runCatching { JSONObject(value) }.getOrNull() ?: return false
+    return attendanceObjectIsValid(rootObject)
+}
+
+private val attendanceContainerKeys = setOf(
+    "data", "result", "records", "record", "attendance", "visits", "visit",
+    "journal", "items", "list",
+)
+
+private fun attendanceArrayIsValid(array: JSONArray): Boolean {
+    for (index in 0 until array.length()) {
+        val item = array.optJSONObject(index) ?: return false
+        if (!attendanceObjectIsValid(item)) return false
+    }
+    return true
+}
+
+private fun attendanceObjectIsValid(item: JSONObject): Boolean {
+    val keys = item.keys().asSequence().toList()
+    val hasStatus = keys.any { key ->
+        key.equals("status", true) ||
+            listOf("attendance", "presence", "visit", "absence").any { key.contains(it, true) }
+    }
+    val hasDate = keys.any { key ->
+        listOf("lessonDate", "visitDate", "date", "day").any { key.contains(it, true) }
+    }
+    if (hasStatus && hasDate) return true
+
+    for (key in keys) {
+        val normalizedKey = key.lowercase()
+        val isContainer = normalizedKey in attendanceContainerKeys ||
+            listOf("record", "attendance", "visit", "journal").any(normalizedKey::contains)
+        if (!isContainer) continue
+        when (val nested = item.opt(key)) {
+            is JSONObject -> if (attendanceObjectIsValid(nested)) return true
+            is JSONArray -> if (attendanceArrayIsValid(nested)) return true
+        }
+    }
+    return false
 }
 
 /** Combine provider snapshots only when every requested partition succeeded. */
