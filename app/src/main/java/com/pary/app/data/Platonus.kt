@@ -858,7 +858,12 @@ object PlatonusFullSync {
         val name: String,
         val group: String,
         val scheduleError: String = "",
-    )
+    ) {
+        /** Profile-only success is still useful and must not be discarded as a total sync failure. */
+        val hasUsableData: Boolean
+            get() = lessons != null || subjects != null || tasks != null || attendance != null ||
+                gpa.isNotBlank() || name.isNotBlank() || group.isNotBlank()
+    }
 
     fun fetch(url: String, login: String, password: String): Out {
         val client = Platonus(url, login, password)
