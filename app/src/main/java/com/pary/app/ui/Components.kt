@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
@@ -55,12 +54,12 @@ fun ParyCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(13.dp)
+    val shape = MaterialTheme.shapes.medium
     val base = modifier
         .fillMaxWidth()
         .clip(shape)
         .background(color, shape)
-        .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.72f), shape)
+        .border(1.dp, MaterialTheme.colorScheme.outline, shape)
     val animated = if (LocalExtra.current.animationsEnabled) {
         base.animateContentSize(animationSpec = tween(180))
     } else base
@@ -68,7 +67,7 @@ fun ParyCard(
         animated.clickable(role = Role.Button, onClick = onClick)
     } else animated
     Column(
-        modifier = interactive.padding(horizontal = 17.dp, vertical = 16.dp),
+        modifier = interactive.padding(horizontal = 16.dp, vertical = 15.dp),
         content = content,
     )
 }
@@ -101,14 +100,13 @@ fun SectionHeader(title: String, trailing: String? = null, modifier: Modifier = 
 fun StatTile(value: String, label: String, tone: Color, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(13.dp))
-            .background(tone.copy(alpha = if (LocalExtra.current.isLight) 0.075f else 0.12f))
-            .border(0.8.dp, tone.copy(alpha = 0.24f), RoundedCornerShape(13.dp))
-            .padding(horizontal = 11.dp, vertical = 13.dp),
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
+            .padding(horizontal = 12.dp, vertical = 13.dp),
         horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(tone))
         Text(value, style = MaterialTheme.typography.headlineSmall, color = tone, maxLines = 1)
         Text(
             label,
@@ -128,12 +126,14 @@ fun Chip(
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val bg = if (selected) MaterialTheme.colorScheme.primary else scheme.surfaceVariant
+    val bg = if (selected) MaterialTheme.colorScheme.primary else scheme.surface
     val fg = if (selected) MaterialTheme.colorScheme.onPrimary else scheme.onSurfaceVariant
+    val shape = MaterialTheme.shapes.small
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(shape)
             .background(bg)
+            .border(1.dp, if (selected) MaterialTheme.colorScheme.primary else scheme.outline, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = if (small) 12.dp else 16.dp, vertical = if (small) 6.dp else 9.dp),
@@ -157,7 +157,10 @@ fun IconBadge(
     size: Int = 34,
 ) {
     Box(
-        modifier = Modifier.size(size.dp).clip(CircleShape).background(background),
+        modifier = Modifier
+            .size(size.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(background),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size((size * 0.55f).dp))
@@ -247,8 +250,9 @@ fun NoticeCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(extra.warning.copy(alpha = 0.14f))
+            .clip(MaterialTheme.shapes.small)
+            .background(extra.warning.copy(alpha = 0.10f))
+            .border(1.dp, extra.warning.copy(alpha = 0.28f), MaterialTheme.shapes.small)
             .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

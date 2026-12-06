@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -428,28 +427,23 @@ private fun Header(today: LocalDate, day: List<Lesson>) {
 @Composable
 private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTime) {
     val accent = MaterialTheme.colorScheme.primary
-    val heroEnd = accent.copy(
-        red = (accent.red * 0.82f).coerceIn(0f, 1f),
-        green = (accent.green * 0.82f).coerceIn(0f, 1f),
-        blue = (accent.blue * 0.82f).coerceIn(0f, 1f),
-    )
-    val heroText = Color.White
-    val heroMuted = Color.White.copy(alpha = 0.82f)
-    val shape = RoundedCornerShape(14.dp)
+    val heroText = MaterialTheme.colorScheme.onSurface
+    val heroMuted = MaterialTheme.colorScheme.onSurfaceVariant
+    val shape = MaterialTheme.shapes.large
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Brush.linearGradient(listOf(accent, heroEnd)), shape)
-            .border(1.dp, Color.White.copy(alpha = 0.22f), shape)
-            .padding(20.dp),
+            .background(MaterialTheme.colorScheme.surface, shape)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .padding(18.dp),
     ) {
         when {
             cur != null -> {
                 val total = Duration.between(cur.start, cur.end).toSeconds().coerceAtLeast(1)
                 val done = Duration.between(cur.start, now).toSeconds().coerceAtLeast(0).toFloat()
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("СЕЙЧАС ИДЁТ", style = MaterialTheme.typography.labelSmall, color = heroText, fontWeight = FontWeight.Bold)
+                    Text("СЕЙЧАС ИДЁТ", style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
                     Text("до ${Ru.time(cur.end)}", style = MaterialTheme.typography.labelMedium, color = heroMuted)
                 }
@@ -462,7 +456,7 @@ private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTi
                     color = heroMuted,
                 )
                 Spacer(Modifier.height(12.dp))
-                ThinProgress(done / total, color = Color.White, trackColor = Color.White.copy(alpha = 0.26f))
+                ThinProgress(done / total, color = accent, trackColor = MaterialTheme.colorScheme.outline)
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("осталось", style = MaterialTheme.typography.labelMedium, color = heroMuted)
@@ -485,7 +479,7 @@ private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTi
                 }
             }
             next != null -> {
-                Text("ДАЛЬШЕ", style = MaterialTheme.typography.labelSmall, color = heroText, fontWeight = FontWeight.Bold)
+                Text("ДАЛЬШЕ", style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Text(next.name, style = MaterialTheme.typography.headlineSmall, color = heroText, maxLines = 2)
                 Spacer(Modifier.height(4.dp))
@@ -500,7 +494,7 @@ private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTi
                 Text(
                     if (LocalTime.now().isBefore(LocalTime.of(12, 0))) "ПАР ЕЩЁ НЕТ" else "НА СЕГОДНЯ ВСЁ",
                     style = MaterialTheme.typography.labelSmall,
-                    color = heroText,
+                    color = accent,
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(6.dp))
