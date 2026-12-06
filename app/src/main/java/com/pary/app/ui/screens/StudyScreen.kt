@@ -83,6 +83,30 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
         item {
             val accent = MaterialTheme.colorScheme.primary
             val cardShape = RoundedCornerShape(12.dp)
+            val sectionHeading = when (section) {
+                0 -> "Оценки"
+                1 -> "Экзамены"
+                2 -> "Посещаемость"
+                3 -> "Заметки"
+                4 -> "Журнал Platonus"
+                else -> "Мои баллы"
+            }
+            val sectionEyebrow = when (section) {
+                0 -> "УСПЕВАЕМОСТЬ"
+                1 -> "КАЛЕНДАРЬ ЭКЗАМЕНОВ"
+                2 -> "УЧЁТ ПОСЕЩЕНИЙ"
+                3 -> "ЛИЧНЫЕ ЗАМЕТКИ"
+                4 -> "ИМПОРТ ИЗ PLATONUS"
+                else -> "РУЧНОЙ КРЕДИТНЫЙ ЖУРНАЛ"
+            }
+            val sectionDescription = when (section) {
+                0 -> "Средний балл и динамика по дисциплинам"
+                1 -> "Ближайшие даты и подготовка"
+                2 -> "Присутствие и пропуски"
+                3 -> "Материалы по дисциплинам"
+                4 -> "Оценки, преподаватели и данные портала"
+                else -> "Рубежки, экзамены, кредиты и прогноз итогового балла"
+            }
             val summaryMetric = when (section) {
                 0 -> Store.avgAll()?.let { String.format("%.2f", it) } to "средний балл"
                 2 -> attendanceSummary.percent?.let { "$it%" } to "посещаемость"
@@ -101,19 +125,19 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(cardShape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, cardShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f), cardShape)
                     .padding(17.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("ТВОЙ ПРОГРЕСС", style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold)
-                        Text("Учёба", style = MaterialTheme.typography.headlineMedium)
+                        Text(sectionEyebrow, style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold)
+                        Text(sectionHeading, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Text(
-                            "Успеваемость, экзамены и личная статистика",
+                            sectionDescription,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
                         )
                     }
                     if (section == 0 || section == 1 || section == 3 || section == 5) {
@@ -144,10 +168,10 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
                             color = accent,
                             fontWeight = FontWeight.Bold,
                         )
-                        Text(summaryMetric.second, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(summaryMetric.second, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f))
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("$sectionCount", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                        Text("$sectionCount", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
                         Text(
                             when (section) {
                                 0 -> "оценок"
@@ -157,7 +181,7 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
                                 else -> "предметов"
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
                         )
                     }
                 }
