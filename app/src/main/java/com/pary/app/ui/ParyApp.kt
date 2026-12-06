@@ -87,13 +87,13 @@ fun ParyApp(initialTab: Int = 0) {
 /** Compact Swiss navigation: five academic destinations, with secondary tools grouped under More. */
 @Composable
 private fun ParyDock(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = MaterialTheme.shapes.large
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 12.dp, vertical = 8.dp)
-            .shadow(12.dp, shape, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.16f))
+            .shadow(6.dp, shape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.10f))
             .background(MaterialTheme.colorScheme.surface, shape)
             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.8f), shape)
             .clip(shape)
@@ -114,7 +114,7 @@ private fun ParyDock(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit
                     modifier = Modifier
                         .weight(1f)
                         .scale(displayedScale)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(MaterialTheme.shapes.small)
                         .selectable(
                             selected = active,
                             role = androidx.compose.ui.semantics.Role.Tab,
@@ -126,7 +126,7 @@ private fun ParyDock(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit
                     Box(
                         modifier = Modifier
                             .size(width = 42.dp, height = 29.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(MaterialTheme.shapes.extraSmall)
                             .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.11f) else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     ) {
