@@ -910,12 +910,12 @@ object PlatonusFullSync {
         val currentAttendanceResult = if (currentJournalResult.value != null) {
             client.attendanceRecords(year, term, currentJournal)
         } else {
-            Platonus.Result(error = currentJournalResult.error)
+            Platonus.Result<List<PlatonusAttendance>>(error = currentJournalResult.error)
         }
         val otherAttendanceResult = if (otherJournalResult.value != null) {
             client.attendanceRecords(year, otherTerm, otherJournal)
         } else {
-            Platonus.Result(error = otherJournalResult.error)
+            Platonus.Result<List<PlatonusAttendance>>(error = otherJournalResult.error)
         }
         val attendanceSnapshot = combineCompleteSnapshots(currentAttendanceResult, otherAttendanceResult)
         val attendance = attendanceSnapshot.orEmpty().distinctBy { it.key + it.subject }
