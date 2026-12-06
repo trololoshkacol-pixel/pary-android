@@ -1,17 +1,23 @@
 package com.pary.app
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.rule.GrantPermissionRule
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Verifies that MainActivity launches and attaches its first-frame content on a clean install. */
 @RunWith(AndroidJUnit4::class)
 class MainActivitySmokeTest {
+    @get:Rule
+    val notificationPermission = GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+
     @Test
     fun mainActivityLaunchesAndAttachesContent() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
