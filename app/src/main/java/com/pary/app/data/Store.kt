@@ -436,15 +436,6 @@ object Store {
         persist()
     }
 
-    private fun lessonIdentityKey(lesson: Lesson): String = listOf(
-        lesson.day,
-        lesson.parity.key,
-        lesson.start,
-        lesson.end,
-        lesson.name.trim().lowercase(),
-        lesson.room.trim().lowercase(),
-    ).joinToString("|")
-
     fun importedCount(): Int = lessons.count { it.source == "platonus" }
 
     fun parityToday(): Parity = Logic.parityOn(anchor, anchorParity, LocalDate.now())
