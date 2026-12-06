@@ -191,8 +191,8 @@ class LogicTest {
         val result = Logic.mergeImportedLessons(listOf(manual), listOf(imported), "platonus")
 
         assertEquals(2, result.size)
-        assertTrue(result.any { it.id == 5L && it.source == "manual" })
-        assertTrue(result.any { it.id == 6L && it.source == "platonus" })
+        assertEquals(true, result.any { it.id == 5L && it.source == "manual" })
+        assertEquals(true, result.any { it.id == 6L && it.source == "platonus" })
     }
 
     @Test
