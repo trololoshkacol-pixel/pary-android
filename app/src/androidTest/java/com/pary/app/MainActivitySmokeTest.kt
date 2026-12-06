@@ -3,6 +3,7 @@ package com.pary.app
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.view.ViewGroup
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -32,7 +33,8 @@ class MainActivitySmokeTest {
         assertFalse("MainActivity finished during startup", activity.isFinishing)
         instrumentation.runOnMainSync {
             assertTrue("Activity content was not attached", activity.window.decorView.isAttachedToWindow)
-            assertTrue("Activity content view is empty", activity.window.decorView.childCount > 0)
+            val content = activity.findViewById<ViewGroup>(android.R.id.content)
+            assertTrue("Activity content container is empty", content.childCount > 0)
             activity.finish()
         }
     }
