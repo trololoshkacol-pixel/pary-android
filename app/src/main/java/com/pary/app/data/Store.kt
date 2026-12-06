@@ -690,22 +690,24 @@ object Store {
         ),
     )
 
-    fun importJson(text: String): Boolean = runCatching {
-        val backup = StoreBackupCodec.decode(text) ?: return false
+    fun importJson(text: String): Boolean {
+        return runCatching {
+            val backup = StoreBackupCodec.decode(text) ?: return false
 
-        // Missing sections stay untouched; present empty arrays intentionally clear that section.
-        backup.lessons?.let { lessons = it }
-        backup.tasks?.let { tasks = it }
-        backup.grades?.let { grades = it }
-        backup.gradebook?.let { gradebook = it }
-        backup.exams?.let { exams = it }
-        backup.notes?.let { notes = it }
-        backup.attendance?.let { attendance = it.associateBy { record -> record.key } }
-        backup.focusSessions?.let { focusSessions = it.sortedBy { session -> session.completedAt }.takeLast(500) }
-        backup.journal?.let { journal = it }
-        backup.platonusAttendance?.let { platonusAttendance = it.distinctBy { record -> record.key + record.subject } }
-        backup.journalAt?.let { journalAt = it }
-        persist()
-        true
-    }.getOrDefault(false)
+            // Missing sections stay untouched; present empty arrays intentionally clear that section.
+            backup.lessons?.let { lessons = it }
+            backup.tasks?.let { tasks = it }
+            backup.grades?.let { grades = it }
+            backup.gradebook?.let { gradebook = it }
+            backup.exams?.let { exams = it }
+            backup.notes?.let { notes = it }
+            backup.attendance?.let { attendance = it.associateBy { record -> record.key } }
+            backup.focusSessions?.let { focusSessions = it.sortedBy { session -> session.completedAt }.takeLast(500) }
+            backup.journal?.let { journal = it }
+            backup.platonusAttendance?.let { platonusAttendance = it.distinctBy { record -> record.key + record.subject } }
+            backup.journalAt?.let { journalAt = it }
+            persist()
+            true
+        }.getOrDefault(false)
+    }
 }
