@@ -199,10 +199,10 @@ object Logic {
     /** Refreshes provider schedule fields without resetting a user's per-lesson quiet setting. */
     fun mergeImportedLessons(existing: List<Lesson>, incoming: List<Lesson>, source: String): List<Lesson> {
         val otherLessons = existing.filterNot { it.source == source }
-        val existingKeys = otherLessons.map(::lessonIdentityKey).toSet()
+        val existingKeys = otherLessons.map(::lessonDuplicateKey).toSet()
         val previous = existing.filter { it.source == source }
-        val refreshedInput = incoming.distinctBy(::lessonIdentityKey)
-            .filterNot { lessonIdentityKey(it) in existingKeys }
+        val refreshedInput = incoming.distinctBy(::lessonDuplicateKey)
+            .filterNot { lessonDuplicateKey(it) in existingKeys }
         val previousByFallback = previous.groupBy(::lessonFallbackKey)
         val incomingByFallback = refreshedInput.groupBy(::lessonFallbackKey)
         val previousByIdentity = previous.groupBy(::lessonIdentityKey)
@@ -237,6 +237,15 @@ object Logic {
         lesson.parity.key,
         lesson.start.toString(),
         lesson.name.trim().lowercase(),
+    ).joinToString("|")
+
+    private fun lessonDuplicateKey(lesson: Lesson): String = listOf(
+        lesson.day.toString(),
+        lesson.parity.key,
+        lesson.start.toString(),
+        lesson.end.toString(),
+        lesson.name.trim().lowercase(),
+        lesson.room.trim().lowercase(),
     ).joinToString("|")
 
     private fun lessonFallbackKey(lesson: Lesson): String = listOf(
