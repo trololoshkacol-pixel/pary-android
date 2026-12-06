@@ -31,14 +31,18 @@ jobs:
       - name: Run app startup test on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          api-level: 33
+          target: default
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics
-          emulator-boot-timeout: 1200
+          emulator-boot-timeout: 600
           disable-animations: true
-          script: timeout 8m ./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain --stacktrace
+          script: |
+            echo "EMULATOR_BOOT_COMPLETED"
+            adb devices -l
+            adb shell getprop sys.boot_completed
+            timeout 8m ./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain --stacktrace
       - name: Upload instrumentation test results
         if: always()
         uses: actions/upload-artifact@v7
