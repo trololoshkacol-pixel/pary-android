@@ -211,13 +211,25 @@ object Logic {
         return parts.sum() / 100.0
     }
 
+    /**
+     * Какой процент нужно набрать на экзамене, чтобы итог был не ниже [targetPercent].
+     *
+     * Значение округляется ВВЕРХ до 0,1: если пользователь наберёт ровно показанное число,
+     * цель будет достигнута (обычное округление могло занизить результат, например 81,04 → 81,0).
+     * 0 означает «цель уже обеспечена», значение больше 100 — «цель недостижима».
+     * Возвращает null, если расчёт невозможен: веса не дают 100, вес экзамена равен нулю,
+     * нет баллов за компонент с ненулевым весом или цель не является числом.
+     */
     fun requiredExamPercent(subject: GradebookSubject, targetPercent: Double): Double? {
+        if (!targetPercent.isFinite()) return null
         if (subject.examWeight <= 0 || subject.rating1Weight + subject.rating2Weight + subject.examWeight != 100) return null
         val r1 = assessmentAverage(subject.records, AssessmentKind.RATING1)
         val r2 = assessmentAverage(subject.records, AssessmentKind.RATING2)
         if ((subject.rating1Weight > 0 && r1 == null) || (subject.rating2Weight > 0 && r2 == null)) return null
         val earned = (r1 ?: 0.0) * subject.rating1Weight + (r2 ?: 0.0) * subject.rating2Weight
-        return ((targetPercent.coerceIn(0.0, 100.0) * 100.0 - earned) / subject.examWeight).coerceAtLeast(0.0)
+        val exact = (targetPercent.coerceIn(0.0, 100.0) * 100.0 - earned) / subject.examWeight
+        // Small epsilon: binary noise such as 75.00000000000001 must not push an exact 75.0 to 75.1.
+        return maxOf(0.0, Math.ceil(exact * 10.0 - 1e-9) / 10.0)
     }
 
     /** Типовая буквенная шкала 4.0; пороги подлежат настройке под регламент вуза. */
