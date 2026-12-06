@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -323,22 +322,15 @@ fun TasksScreen(modifier: Modifier = Modifier) {
         }
 
         item(key = "title") {
-            val shape = RoundedCornerShape(24.dp)
+            val shape = MaterialTheme.shapes.large
             val completed = Store.tasks.count { it.done }
             val progress = if (Store.tasks.isEmpty()) 0f else completed / Store.tasks.size.toFloat()
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(shape)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.surfaceVariant,
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                            ),
-                        ),
-                    )
-                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.20f), shape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, shape)
                     .padding(17.dp),
                 verticalArrangement = Arrangement.spacedBy(11.dp),
             ) {
