@@ -549,13 +549,21 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
     }
 
 
-    /** Записи посещаемости берём только из явных полей статуса, не принимая обычные оценки за пропуски. */
-    fun attendanceRecords(year: Int, term: Int, subjects: List<JournalSubject>): List<PlatonusAttendance> {
+    /** Attendance is usable only when every subject query completed successfully. */
+    fun attendanceRecords(year: Int, term: Int, subjects: List<JournalSubject>): Result<List<PlatonusAttendance>> {
         val output = mutableListOf<PlatonusAttendance>()
+        var complete = true
         for (subject in subjects) {
             val id = subject.remoteId
-            if (id.isBlank() || id == "0") continue
-            val response = journalRecords(year, term, id).value ?: continue
+            if (id.isBlank() || id == "0") {
+                complete = false
+                continue
+            }
+            val response = journalRecords(year, term, id).value
+            if (response == null) {
+                complete = false
+                continue
+            }
             val objects = collectObjects(response)
             for (entry in objects) {
                 val keys = entry.keys().asSequence().toList()
@@ -576,7 +584,8 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                 output += PlatonusAttendance("${date}@${time}", subject.name, present, rawStatus)
             }
         }
-        return output.distinctBy { it.key + it.subject }
+        return if (complete) Result(value = output.distinctBy { it.key + it.subject })
+        else Result(error = "Не удалось получить посещаемость по всем предметам")
     }
 
     private fun collectObjects(raw: String): List<JSONObject> {
@@ -846,6 +855,16 @@ object PlatonusGrades {
 
 
 /** Полная синхронизация только по реально существующим и проверяемым API-методам. */
+/** Combine provider snapshots only when every requested partition succeeded. */
+internal fun <T> combineCompleteSnapshots(vararg snapshots: Platonus.Result<List<T>>): List<T>? {
+    if (snapshots.isEmpty()) return null
+    val combined = mutableListOf<T>()
+    for (snapshot in snapshots) {
+        combined += snapshot.value ?: return null
+    }
+    return combined
+}
+
 object PlatonusFullSync {
     data class Out(
         val message: String,
@@ -882,28 +901,47 @@ object PlatonusFullSync {
         val group = profile?.let { client.readProfileValue(it, "groupName", "studyGroupName", "group") }.orEmpty()
         val (year, term) = runCatching { client.years() }.getOrNull() ?: Platonus.guessYear()
         val otherTerm = if (term == 1) 2 else 1
-        val currentJournal = client.journal(year, term).value.orEmpty()
-        val otherJournal = client.journal(year, otherTerm).value.orEmpty()
-        val journal = (currentJournal + otherJournal).distinctBy { it.name.lowercase() }
-        val attendance = client.attendanceRecords(year, term, currentJournal) +
+        val currentJournalResult = client.journal(year, term)
+        val otherJournalResult = client.journal(year, otherTerm)
+        val journalSnapshot = combineCompleteSnapshots(currentJournalResult, otherJournalResult)
+        val currentJournal = currentJournalResult.value.orEmpty()
+        val otherJournal = otherJournalResult.value.orEmpty()
+        val journal = journalSnapshot.orEmpty().distinctBy { it.name.lowercase() }
+        val currentAttendanceResult = if (currentJournalResult.value != null) {
+            client.attendanceRecords(year, term, currentJournal)
+        } else {
+            Platonus.Result(error = currentJournalResult.error)
+        }
+        val otherAttendanceResult = if (otherJournalResult.value != null) {
             client.attendanceRecords(year, otherTerm, otherJournal)
+        } else {
+            Platonus.Result(error = otherJournalResult.error)
+        }
+        val attendanceSnapshot = combineCompleteSnapshots(currentAttendanceResult, otherAttendanceResult)
+        val attendance = attendanceSnapshot.orEmpty().distinctBy { it.key + it.subject }
         val tasksResult = client.studentTasks()
         val scheduleResult = client.schedule()
         val lessons = scheduleResult.value?.lessons?.takeIf { it.isNotEmpty() }
+        val journalForStore = journal.takeIf { journalSnapshot != null && it.isNotEmpty() }
+        val attendanceForStore = attendance.takeIf { attendanceSnapshot != null && it.isNotEmpty() }
         val status = buildList {
             add("Авторизация успешна")
             if (version.isNotBlank()) add("Platonus $version")
             if (profile != null) add("Профиль загружен")
             if (gpa.isNotBlank()) add("GPA: $gpa")
-            if (journal.isNotEmpty()) add("Предметов в журнале: ${journal.size}")
+            if (journalSnapshot == null) add("Журнал: неполный ответ, прежние данные сохранены")
+            else if (journal.isNotEmpty()) add("Предметов в журнале: ${journal.size}")
+            else add("Журнал пуст, прежние данные сохранены")
             if (tasksResult.value != null) add("Заданий: ${tasksResult.value.size}")
-            if (attendance.isNotEmpty()) add("Отметок посещаемости: ${attendance.size}")
+            if (attendanceSnapshot == null) add("Посещаемость: неполный ответ, прежние данные сохранены")
+            else if (attendance.isNotEmpty()) add("Отметок посещаемости: ${attendance.size}")
+            else add("Посещаемость пуста, прежние данные сохранены")
             if (lessons != null) add("Пар в расписании: ${lessons.size}")
             else add("Расписание: ${scheduleResult.error.ifBlank { "пока не получено" }}")
         }.joinToString(" · ")
         return Out(
-            status, version, lessons, journal.takeIf { it.isNotEmpty() },
-            tasksResult.value, attendance.distinctBy { it.key + it.subject }.takeIf { it.isNotEmpty() }, gpa, name, group, scheduleResult.error,
+            status, version, lessons, journalForStore,
+            tasksResult.value, attendanceForStore, gpa, name, group, scheduleResult.error,
         )
     }
 
