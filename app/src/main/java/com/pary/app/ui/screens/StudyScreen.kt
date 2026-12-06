@@ -543,59 +543,27 @@ private fun androidx.compose.foundation.lazy.LazyListScope.examsSection(
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.attendanceSection() {
-    val stats = Store.stats()
-    val imported = Store.platonusAttendance
+    val combined = Logic.combinedAttendance(Store.attendance.values, Store.platonusAttendance)
+    val stats = Logic.subjectStats(combined)
     item {
-        val present = imported.count { it.present }
-        val missed = imported.size - present
+        val present = combined.count { it.present }
+        val missed = combined.size - present
+        val total = combined.size
         ParyCard {
-            Text("Посещаемость из Platonus", style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.height(6.dp))
+            Text("Общая посещаемость", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column {
                     Text("$present", style = MaterialTheme.typography.headlineSmall, color = LocalExtra.current.success)
-                    Text("присутствовал", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("был", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column {
                     Text("$missed", style = MaterialTheme.typography.headlineSmall, color = if (missed > 0) LocalExtra.current.danger else MaterialTheme.colorScheme.primary)
                     Text("пропусков", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column {
-                    Text(if (imported.isEmpty()) "—" else "${present * 100 / imported.size}%", style = MaterialTheme.typography.headlineSmall)
+                    Text(if (total == 0) "—" else "${present * 100 / total}%", style = MaterialTheme.typography.headlineSmall)
                     Text("посещаемость", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            if (imported.isEmpty()) {
-                Text("Platonus пока не отдал записи посещаемости для доступных предметов.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                imported.sortedByDescending { it.key }.take(8).forEach { record ->
-                    Text(
-                        "${record.key.replace("@", " · ")}  ${if (record.present) "Был" else "Пропуск"} · ${record.subject}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (record.present) LocalExtra.current.success else LocalExtra.current.danger,
-                    )
-                }
-            }
-        }
-    }
-    item {
-        val present = Store.totalPresent()
-        val missed = Store.totalMissed()
-        val total = present + missed
-        ParyCard {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "${total}",
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Column(Modifier.padding(top = 6.dp)) {
-                    Text("отметок всего", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        "был: $present · пропусков: $missed",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
             if (total > 0) {
@@ -603,8 +571,27 @@ private fun androidx.compose.foundation.lazy.LazyListScope.attendanceSection() {
                 ThinProgress(present.toFloat() / total)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Посещаемость ${present * 100 / total}%",
+                    "$total уникальных отметок · вручную: ${Store.attendance.size} · Platonus: ${Store.platonusAttendance.size}",
                     style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "Совпадающие записи не дублируются: ручная отметка имеет приоритет.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                combined.sortedByDescending { it.key }.take(8).forEach { record ->
+                    Text(
+                        "${record.key.replace("@", " · ")}  ${if (record.present) "Был" else "Пропуск"} · ${record.subject.ifBlank { "Без предмета" }}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (record.present) LocalExtra.current.success else LocalExtra.current.danger,
+                    )
+                }
+            } else {
+                Text(
+                    "Отметки появятся после ручного учёта или синхронизации с Platonus.",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -612,7 +599,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.attendanceSection() {
     }
     item {
         val today = java.time.LocalDate.now()
-        val trend = Logic.attendanceTrend(Store.attendance.values, today.minusDays(6), 7)
+        val trend = Logic.attendanceTrend(combined, today.minusDays(6), 7)
         val chartEntries = trend.filter { it.total > 0 }.map { day ->
             ParyBarEntry(
                 label = day.date.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM")),
