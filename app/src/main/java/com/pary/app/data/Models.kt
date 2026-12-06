@@ -54,68 +54,6 @@ data class Lesson(
     fun keyOn(date: LocalDate): String = "${date}@${start}"
 }
 
-data class Task(
-    val id: Long = newId(),
-    val title: String = "",
-    val subject: String = "",
-    val due: LocalDateTime? = null,
-    /** 0 — низкий, 1 — обычный, 2 — важное. */
-    val priority: Int = 1,
-    val done: Boolean = false,
-    val remindMin: Int = 60,
-    val note: String = "",
-    val source: String = "manual",
-) {
-    fun remindAt(): LocalDateTime? = due?.minusMinutes(remindMin.toLong())
-}
-
-data class Grade(
-    val id: Long = newId(),
-    val subject: String = "",
-    val value: Int = 5,
-    val date: LocalDate = LocalDate.now(),
-    val note: String = "",
-)
-
-data class Exam(
-    val id: Long = newId(),
-    val subject: String = "",
-    val at: LocalDateTime = LocalDateTime.now(),
-    val room: String = "",
-    val note: String = "",
-    val passed: Boolean = false,
-)
-
-data class Note(
-    val id: Long = newId(),
-    val subject: String = "",
-    val text: String = "",
-    val at: LocalDateTime = LocalDateTime.now(),
-)
-
-/** A completed focus interval, retained for weekly productivity history. */
-data class FocusSession(
-    val id: Long = newId(),
-    val completedAt: LocalDateTime = LocalDateTime.now(),
-    val minutes: Int = 25,
-) {
-    fun toJson(): JSONObject = JSONObject()
-        .put("id", id).put("at", completedAt.toString()).put("minutes", minutes)
-
-    companion object {
-        fun from(o: JSONObject): FocusSession? {
-            val completedAt = runCatching { LocalDateTime.parse(o.optString("at")) }.getOrNull() ?: return null
-            val minutes = o.optInt("minutes", 0)
-            if (minutes !in 1..240) return null
-            return FocusSession(
-                id = o.optLong("id", newId()),
-                completedAt = completedAt,
-                minutes = minutes,
-            )
-        }
-    }
-}
-
 // ---------- JSON ----------
 
 fun Lesson.toJson(): JSONObject = JSONObject()
@@ -236,6 +174,7 @@ data class JournalSubject(
     }
 }
 
+
 // ---------- черновики задач из чатов ----------
 
 data class ChatDraft(
@@ -301,15 +240,26 @@ data class AssessmentRecord(
         .put("score", score).put("max", maxScore).put("date", date.toString()).put("note", note)
 
     companion object {
-        fun from(o: JSONObject): AssessmentRecord = AssessmentRecord(
-            id = o.optLong("id", newId()),
-            kind = AssessmentKind.entries.firstOrNull { it.key == o.optString("kind") } ?: AssessmentKind.RATING1,
-            title = o.optString("title", ""),
-            score = o.optDouble("score", 0.0).coerceAtLeast(0.0),
-            maxScore = o.optDouble("max", 100.0).coerceAtLeast(0.01),
-            date = runCatching { LocalDate.parse(o.optString("date")) }.getOrDefault(LocalDate.now()),
-            note = o.optString("note", ""),
-        )
+        fun from(o: JSONObject): AssessmentRecord {
+            // Backups are user-editable JSON. Normalize malformed point ranges so
+            // imported records cannot inflate a component beyond 100 percent.
+            val maxScore = o.optDouble("max", 100.0)
+                .takeIf { it.isFinite() && it > 0.0 }
+                ?: 100.0
+            val score = o.optDouble("score", 0.0)
+                .takeIf { it.isFinite() }
+                ?.coerceIn(0.0, maxScore)
+                ?: 0.0
+            return AssessmentRecord(
+                id = o.optLong("id", newId()),
+                kind = AssessmentKind.entries.firstOrNull { it.key == o.optString("kind") } ?: AssessmentKind.RATING1,
+                title = o.optString("title", ""),
+                score = score,
+                maxScore = maxScore,
+                date = runCatching { LocalDate.parse(o.optString("date")) }.getOrDefault(LocalDate.now()),
+                note = o.optString("note", ""),
+            )
+        }
     }
 }
 
