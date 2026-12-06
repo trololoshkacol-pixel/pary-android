@@ -94,10 +94,12 @@ object Logic {
         return result.filter { it.first.isBefore(it.second) }
     }
 
-    fun currentLesson(day: List<Lesson>, now: LocalDateTime): Lesson? =
-        day.asSequence()
-            .sortedBy { it.start }
-            .firstOrNull { !it.start.isAfter(now.toLocalTime()) && now.toLocalTime().isBefore(it.end) }
+    fun currentLesson(day: List<Lesson>, now: LocalDateTime): Lesson? {
+        val time = now.toLocalTime()
+        return day.asSequence()
+            .filter { !it.start.isAfter(time) && time.isBefore(it.end) }
+            .minByOrNull { it.start }
+    }
 
     fun nextLesson(day: List<Lesson>, now: LocalDateTime): Lesson? =
         day.asSequence()
