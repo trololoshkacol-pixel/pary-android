@@ -29,6 +29,15 @@ class PlatonusConnectionTest {
     }
 
     @Test
+    fun attendanceStatusParserDoesNotSilentlyDropUnknownStatuses() {
+        assertEquals(true, parseAttendancePresence("present"))
+        assertEquals(false, parseAttendancePresence("Н"))
+        assertEquals(false, parseAttendancePresence("false"))
+        assertEquals(null, parseAttendancePresence("excused"))
+        assertEquals(null, parseAttendancePresence(""))
+    }
+
+    @Test
     fun attendancePayloadValidationRequiresAttendanceSchemaNotJustValidJson() {
         assertEquals(true, isValidAttendancePayload("""{"records":[]}"""))
         assertEquals(true, isValidAttendancePayload("""{"data":{"records":[]}}"""))
