@@ -432,23 +432,9 @@ object Store {
     }
 
     private fun replaceImportedSource(source: String, list: List<Lesson>) {
-        val preserved = lessons.filterNot { it.source == source }
-        val existingKeys = preserved.map(::lessonIdentityKey).toSet()
-        val imported = list.distinctBy(::lessonIdentityKey)
-            .filterNot { lessonIdentityKey(it) in existingKeys }
-            .map { it.copy(source = source) }
-        lessons = preserved + imported
+        lessons = Logic.mergeImportedLessons(lessons, list, source)
         persist()
     }
-
-    private fun lessonIdentityKey(lesson: Lesson): String = listOf(
-        lesson.day,
-        lesson.parity.key,
-        lesson.start,
-        lesson.end,
-        lesson.name.trim().lowercase(),
-        lesson.room.trim().lowercase(),
-    ).joinToString("|")
 
     fun importedCount(): Int = lessons.count { it.source == "platonus" }
 

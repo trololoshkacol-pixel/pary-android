@@ -196,6 +196,63 @@ object Logic {
         return otherTasks + refreshed + retainedUnmatched
     }
 
+    /** Refreshes provider schedule fields without resetting a user's per-lesson quiet setting. */
+    fun mergeImportedLessons(existing: List<Lesson>, incoming: List<Lesson>, source: String): List<Lesson> {
+        val otherLessons = existing.filterNot { it.source == source }
+        val existingKeys = otherLessons.map(::lessonDuplicateKey).toSet()
+        val previous = existing.filter { it.source == source }
+        val refreshedInput = incoming.distinctBy(::lessonDuplicateKey)
+            .filterNot { lessonDuplicateKey(it) in existingKeys }
+        val previousByFallback = previous.groupBy(::lessonFallbackKey)
+        val incomingByFallback = refreshedInput.groupBy(::lessonFallbackKey)
+        val previousByIdentity = previous.groupBy(::lessonIdentityKey)
+        val matchedIds = mutableSetOf<Long>()
+
+        val refreshed = refreshedInput.map { lesson ->
+            val exactCandidates = previousByIdentity[lessonIdentityKey(lesson)].orEmpty()
+                .filterNot { it.id in matchedIds }
+            val previousLesson = when {
+                exactCandidates.size == 1 -> exactCandidates.single()
+                exactCandidates.isNotEmpty() -> null
+                previousByFallback[lessonFallbackKey(lesson)].orEmpty().size == 1 &&
+                    incomingByFallback[lessonFallbackKey(lesson)].orEmpty().size == 1 ->
+                    previousByFallback[lessonFallbackKey(lesson)]?.singleOrNull()
+                        ?.takeIf { it.id !in matchedIds }
+                else -> null
+            }
+
+            if (previousLesson == null) {
+                lesson.copy(source = source)
+            } else {
+                matchedIds += previousLesson.id
+                lesson.copy(id = previousLesson.id, quiet = previousLesson.quiet, source = source)
+            }
+        }
+
+        return otherLessons + refreshed
+    }
+
+    private fun lessonIdentityKey(lesson: Lesson): String = listOf(
+        lesson.day.toString(),
+        lesson.parity.key,
+        lesson.start.toString(),
+        lesson.name.trim().lowercase(),
+    ).joinToString("|")
+
+    private fun lessonDuplicateKey(lesson: Lesson): String = listOf(
+        lesson.day.toString(),
+        lesson.parity.key,
+        lesson.start.toString(),
+        lesson.end.toString(),
+        lesson.name.trim().lowercase(),
+        lesson.room.trim().lowercase(),
+    ).joinToString("|")
+
+    private fun lessonFallbackKey(lesson: Lesson): String = listOf(
+        lesson.name.trim().lowercase(),
+        lesson.teacher.trim().lowercase(),
+    ).joinToString("|")
+
     private fun taskIdentityKey(task: Task): String = listOf(
         task.title.trim().lowercase(),
         task.subject.trim().lowercase(),

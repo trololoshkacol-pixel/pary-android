@@ -146,6 +146,87 @@ class LogicTest {
         assertEquals("2 д", Logic.humanLeft(now.plusDays(2), now))
     }
     @Test
+    fun importedLessonRefreshPreservesQuietSettingAndStableId() {
+        val previous = Lesson(
+            id = 42L,
+            day = 1,
+            parity = Parity.BOTH,
+            start = LocalTime.of(9, 0),
+            end = LocalTime.of(10, 0),
+            name = "Математика",
+            room = "101",
+            teacher = "Иванов",
+            quiet = false,
+            source = "platonus",
+        )
+        val refreshed = previous.copy(
+            id = 99L,
+            room = "204",
+            quiet = true,
+        )
+        val manual = Lesson(id = 7L, name = "Физика", source = "manual")
+
+        val result = Logic.mergeImportedLessons(listOf(previous, manual), listOf(refreshed), "platonus")
+
+        assertEquals(2, result.size)
+        assertEquals(42L, result.first { it.source == "platonus" }.id)
+        assertEquals(false, result.first { it.source == "platonus" }.quiet)
+        assertEquals("204", result.first { it.source == "platonus" }.room)
+        assertEquals(7L, result.first { it.source == "manual" }.id)
+    }
+
+    @Test
+    fun importedLessonRefreshRetainsExistingDuplicateRulesForManualLessons() {
+        val manual = Lesson(
+            id = 5L,
+            day = 1,
+            start = LocalTime.of(9, 0),
+            end = LocalTime.of(10, 0),
+            name = "Математика",
+            room = "101",
+            source = "manual",
+        )
+        val imported = manual.copy(id = 6L, room = "204", source = "platonus")
+
+        val result = Logic.mergeImportedLessons(listOf(manual), listOf(imported), "platonus")
+
+        assertEquals(2, result.size)
+        assertEquals(true, result.any { it.id == 5L && it.source == "manual" })
+        assertEquals(true, result.any { it.id == 6L && it.source == "platonus" })
+    }
+
+    @Test
+    fun importedLessonCanMatchUniqueClassAfterTimeChange() {
+        val previous = Lesson(
+            id = 11L,
+            name = "Физика",
+            teacher = "Петров",
+            start = LocalTime.of(9, 0),
+            quiet = false,
+            source = "platonus",
+        )
+        val refreshed = previous.copy(id = 22L, start = LocalTime.of(10, 0), quiet = true)
+
+        val result = Logic.mergeImportedLessons(listOf(previous), listOf(refreshed), "platonus")
+
+        assertEquals(11L, result.single().id)
+        assertEquals(false, result.single().quiet)
+        assertEquals(LocalTime.of(10, 0), result.single().start)
+    }
+
+    @Test
+    fun importedLessonDoesNotGuessAcrossAmbiguousSameTeacherClasses() {
+        val first = Lesson(id = 1L, name = "Физика", teacher = "Петров", start = LocalTime.of(9, 0), quiet = false, source = "platonus")
+        val second = Lesson(id = 2L, name = "Физика", teacher = "Петров", start = LocalTime.of(11, 0), quiet = true, source = "platonus")
+        val refreshed = Lesson(id = 3L, name = "Физика", teacher = "Петров", start = LocalTime.of(13, 0), quiet = true, source = "platonus")
+
+        val result = Logic.mergeImportedLessons(listOf(first, second), listOf(refreshed), "platonus")
+
+        assertEquals(3L, result.single().id)
+        assertEquals(true, result.single().quiet)
+    }
+
+    @Test
     fun platonusTaskRefreshPreservesLocalProgressAndReminderSettings() {
         val due = LocalDateTime.of(2026, 12, 10, 23, 59)
         val previous = Task(
