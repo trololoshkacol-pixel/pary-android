@@ -1,0 +1,49 @@
+name: One-time KtLint formatting
+
+on:
+  push:
+    branches:
+      - quality/ktlint-format-2026-12-06
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pary-ktlint-format
+  cancel-in-progress: false
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+      - name: Apply KtLint formatting
+        run: gradle :app:ktlintFormat --no-daemon --console=plain
+      - name: Verify tests and APK builds
+        run: gradle testDebugUnitTest assembleDebug assembleRelease --no-daemon --console=plain
+      - name: Commit formatted sources and remove temporary workflow
+        env:
+          BRANCH_NAME: quality/ktlint-format-2026-12-06
+        run: |
+          set -euo pipefail
+          git diff --check
+          rm .github/workflows/ktlint-format.yml
+          if git diff --quiet; then
+            echo "No source formatting changes were produced."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "style: apply KtLint formatting across Android sources"
+          git push origin "HEAD:${BRANCH_NAME}"
