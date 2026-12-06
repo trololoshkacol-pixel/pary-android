@@ -16,7 +16,13 @@ object ChatImport {
         val chunks = clipped.split(Regex("""\n\s*\n+"""))
             .map { it.replace(Regex("""\s+"""), " ").trim() }
             .filter { it.length >= 4 }
-        val candidates = if (chunks.isEmpty()) listOf(clipped.replace(Regex("""\s+"""), " ").trim()) else chunks
+        val candidates = if (chunks.isEmpty()) {
+            listOf(
+                clipped.replace(Regex("""\s+"""), " ").trim()
+            )
+        } else {
+            chunks
+        }
         val out = mutableListOf<ChatDraft>()
         val seen = HashSet<String>()
 
@@ -29,7 +35,7 @@ object ChatImport {
                 text = body.take(200),
                 chat = source.ifBlank { "Общий доступ" },
                 pkg = "share",
-                due = ChatParser.dueFrom(body),
+                due = ChatParser.dueFrom(body)
             )
             if (out.size >= 20) break
         }
@@ -59,8 +65,8 @@ object ChatImport {
                     text = body.take(200),
                     chat = m.first.ifBlank { chatName },
                     pkg = "import",
-                    due = ChatParser.dueFrom(body),
-                ),
+                    due = ChatParser.dueFrom(body)
+                )
             )
             if (out.size >= 40) break
         }
@@ -71,7 +77,7 @@ object ChatImport {
 
     private val WA = Regex(
         """^\[?(\d{1,2})[./](\d{1,2})[./](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?]?\s*(?:[–-]\s*)?([^:]{1,40}):\s*(.*)$""",
-        RegexOption.MULTILINE,
+        RegexOption.MULTILINE
     )
 
     private fun parseWhatsApp(text: String): List<Pair<String, String>> {

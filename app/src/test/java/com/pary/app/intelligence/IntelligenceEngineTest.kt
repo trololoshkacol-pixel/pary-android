@@ -1,10 +1,10 @@
 package com.pary.app.intelligence
 
+import java.time.LocalDate
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.LocalDateTime
 
 class IntelligenceEngineTest {
     private val now = LocalDateTime.of(2026, 11, 28, 12, 0)
@@ -16,7 +16,7 @@ class IntelligenceEngineTest {
         val later = IntelligenceTask(3, "Без срока", "", null, 2, false)
 
         val result = IntelligenceEngine.planTasks(
-            StudentContext(now = now, tasks = listOf(later, tomorrow, overdue)),
+            StudentContext(now = now, tasks = listOf(later, tomorrow, overdue))
         )
 
         assertEquals(listOf(1L, 2L, 3L), result.map { it.task.id })
@@ -25,13 +25,19 @@ class IntelligenceEngineTest {
 
     @Test
     fun plannerDoesNotRoundRecentOverdueDeadlinesIntoTheFuture() {
-        val overdue = IntelligenceTask(10, "Опоздали на 30 минут", "", now.minusMinutes(30), 1, false)
+        val overdue =
+            IntelligenceTask(10, "Опоздали на 30 минут", "", now.minusMinutes(30), 1, false)
         val inOneDayAndHalfHour = IntelligenceTask(
-            11, "Через 24 часа 30 минут", "", now.plusHours(24).plusMinutes(30), 0, false,
+            11,
+            "Через 24 часа 30 минут",
+            "",
+            now.plusHours(24).plusMinutes(30),
+            0,
+            false
         )
 
         val result = IntelligenceEngine.planTasks(
-            StudentContext(now = now, tasks = listOf(inOneDayAndHalfHour, overdue)),
+            StudentContext(now = now, tasks = listOf(inOneDayAndHalfHour, overdue))
         )
 
         assertEquals("Срок уже прошёл", result.first().reason)
@@ -46,8 +52,8 @@ class IntelligenceEngineTest {
             now = now,
             tasks = listOf(
                 IntelligenceTask(1, "Уже просрочено", "", now.minusHours(1), 1, false),
-                IntelligenceTask(2, "Ещё предстоит", "", now.plusHours(2), 1, false),
-            ),
+                IntelligenceTask(2, "Ещё предстоит", "", now.plusHours(2), 1, false)
+            )
         )
 
         val insights = IntelligenceEngine.analyze(context)
@@ -63,8 +69,8 @@ class IntelligenceEngineTest {
         val result = IntelligenceEngine.planTasks(
             StudentContext(
                 now = now,
-                tasks = listOf(IntelligenceTask(1, "Готово", "", null, 1, true)),
-            ),
+                tasks = listOf(IntelligenceTask(1, "Готово", "", null, 1, true))
+            )
         )
 
         assertTrue(result.isEmpty())
@@ -75,7 +81,7 @@ class IntelligenceEngineTest {
         val context = StudentContext(
             now = now,
             tasks = listOf(IntelligenceTask(1, "Домашняя работа", "", now.minusDays(1), 1, false)),
-            exams = listOf(IntelligenceExam("Математика", now.plusDays(3), false)),
+            exams = listOf(IntelligenceExam("Математика", now.plusDays(3), false))
         )
 
         val kinds = IntelligenceEngine.analyze(context).map { it.kind }
@@ -90,8 +96,8 @@ class IntelligenceEngineTest {
             now = now,
             exams = listOf(
                 IntelligenceExam("История", now.plusDays(1), true),
-                IntelligenceExam("Физика", now.plusDays(8), false),
-            ),
+                IntelligenceExam("Физика", now.plusDays(8), false)
+            )
         )
 
         assertTrue(IntelligenceEngine.analyze(context).isEmpty())
@@ -104,8 +110,8 @@ class IntelligenceEngineTest {
             grades = listOf(
                 IntelligenceGrade("Физика", 2, LocalDate.now()),
                 IntelligenceGrade("Физика", 3, LocalDate.now()),
-                IntelligenceGrade("", 1, LocalDate.now()),
-            ),
+                IntelligenceGrade("", 1, LocalDate.now())
+            )
         )
 
         val insight = IntelligenceEngine.analyze(context).single()

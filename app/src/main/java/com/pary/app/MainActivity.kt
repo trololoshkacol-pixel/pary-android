@@ -11,11 +11,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.pary.app.data.ChatImport
-import com.pary.app.data.Store
 import com.pary.app.data.PlatonusSyncScheduler
-import com.pary.app.ui.ParyTheme
+import com.pary.app.data.Store
 import com.pary.app.notify.Sync
 import com.pary.app.ui.ParyApp
+import com.pary.app.ui.ParyTheme
 
 class MainActivity : ComponentActivity() {
 

@@ -30,7 +30,10 @@ class TelegramApiTest {
         val result = TelegramApi.parseUpdatesResponse(response, 10)
 
         assertTrue(result.error.isEmpty())
-        assertEquals(listOf(TelegramApi.Update(12, -1001, "Учёба", "Сдать лабораторную")), result.value?.first)
+        assertEquals(
+            listOf(TelegramApi.Update(12, -1001, "Учёба", "Сдать лабораторную")),
+            result.value?.first
+        )
         assertEquals(14L, result.value?.second)
     }
 

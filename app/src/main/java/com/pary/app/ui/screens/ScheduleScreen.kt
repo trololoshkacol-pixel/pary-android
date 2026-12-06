@@ -73,7 +73,7 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             val weekLessons = dayItems.values.flatten()
@@ -86,16 +86,21 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                     .background(MaterialTheme.colorScheme.surface)
                     .border(1.dp, MaterialTheme.colorScheme.outline, shape)
                     .padding(17.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("ТВОЯ УЧЕБНАЯ НЕДЕЛЯ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text(
+                            "ТВОЯ УЧЕБНАЯ НЕДЕЛЯ",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
                         Text("Расписание", style = MaterialTheme.typography.headlineMedium)
                         Text(
                             "${if (parity == Parity.NUM) "Числитель" else "Знаменатель"} · ${weekLessons.size} занятий",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Box(
@@ -104,23 +109,54 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                             .clip(RoundedCornerShape(15.dp))
                             .background(MaterialTheme.colorScheme.primary)
                             .clickable { creatingFor = todayIdx },
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = "Добавить пару", tint = MaterialTheme.colorScheme.onPrimary)
+                        Icon(
+                            Icons.Filled.Add,
+                            contentDescription = "Добавить пару",
+                            tint = MaterialTheme.colorScheme.onPrimary
+                        )
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text("${todayLessons.size}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Text("сегодня", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "${todayLessons.size}",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "сегодня",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Column(Modifier.weight(1f)) {
-                        Text("${weekLessons.size}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text("за неделю", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "${weekLessons.size}",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "за неделю",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Column(Modifier.weight(1f)) {
-                        Text("${weekLessons.map { it.name }.distinct().size}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text("предметов", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "${weekLessons.map {
+                                it.name
+                            }.distinct().size}",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "предметов",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -142,14 +178,14 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                                 .weight(1f)
                                 .clip(MaterialTheme.shapes.small)
                                 .background(
-                                    if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                    if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
                                 )
                                 .clickable {
                                     Store.setWeek(p)
                                     view = if (p == Parity.NUM) 0 else 1
                                 }
                                 .padding(vertical = 10.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                     }
                 }
@@ -165,7 +201,7 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.small)
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
             )
         }
 
@@ -176,7 +212,7 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
             ChoiceRow(
                 listOf("Числитель", "Знаменатель"),
                 view,
-                onSelect = { view = it },
+                onSelect = { view = it }
             )
         }
 
@@ -186,33 +222,54 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
             item(key = "day$d") {
                 Column {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp, end = 4.dp, bottom = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().padding(
+                            top = 8.dp,
+                            start = 4.dp,
+                            end = 4.dp,
+                            bottom = 6.dp
+                        ),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             Ru.dowFull[d],
                             style = MaterialTheme.typography.titleSmall,
-                            color = if (d == today.dayOfWeek.value - 1) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onBackground,
+                            color = if (d ==
+                                today.dayOfWeek.value - 1
+                            ) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onBackground
+                            }
                         )
                         Spacer(Modifier.weight(1f))
                         Text(
-                            if (items.isEmpty()) "выходной" else "${items.size} ${Ru.plural(items.size, "пара", "пары", "пар")}",
+                            if (items.isEmpty()) {
+                                "выходной"
+                            } else {
+                                "${items.size} ${Ru.plural(
+                                    items.size,
+                                    "пара",
+                                    "пары",
+                                    "пар"
+                                )}"
+                            },
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (items.isEmpty()) {
                         TextButton(
                             onClick = { creatingFor = d },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)
                         ) {
                             Text("＋ Добавить пару")
                         }
                     }
                     items.forEach { l ->
-                        val live = d == todayIdx && parity == liveParity &&
-                            !l.start.isAfter(now.toLocalTime()) && now.toLocalTime().isBefore(l.end)
+                        val live = d == todayIdx &&
+                            parity == liveParity &&
+                            !l.start.isAfter(now.toLocalTime()) &&
+                            now.toLocalTime().isBefore(l.end)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -221,18 +278,21 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                                 .background(MaterialTheme.colorScheme.surface)
                                 .border(
                                     if (live) 1.5.dp else 1.dp,
-                                    if (live) LocalExtra.current.success
-                                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.24f),
-                                    MaterialTheme.shapes.medium,
+                                    if (live) {
+                                        LocalExtra.current.success
+                                    } else {
+                                        MaterialTheme.colorScheme.outline.copy(alpha = 0.24f)
+                                    },
+                                    MaterialTheme.shapes.medium
                                 )
                                 .pointerInput(l) {
                                     detectTapGestures(
                                         onTap = { editing = l },
-                                        onLongPress = { contextFor = l },
+                                        onLongPress = { contextFor = l }
                                     )
                                 }
                                 .padding(horizontal = 12.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(Modifier.width(10.dp), contentAlignment = Alignment.Center) {
                                 if (live) {
@@ -240,7 +300,7 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                                         Modifier
                                             .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(LocalExtra.current.success),
+                                            .background(LocalExtra.current.success)
                                     )
                                 }
                             }
@@ -248,13 +308,16 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                                 Text(
                                     Ru.time(l.start),
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = if (live) LocalExtra.current.success
-                                    else MaterialTheme.colorScheme.onSurface,
+                                    color = if (live) {
+                                        LocalExtra.current.success
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
                                 )
                                 Text(
                                     Ru.time(l.end),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
@@ -263,22 +326,24 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    listOf(l.room, l.teacher).filter { it.isNotBlank() }.joinToString(" · ")
+                                    listOf(l.room, l.teacher).filter {
+                                        it.isNotBlank()
+                                    }.joinToString(" · ")
                                         .ifBlank { "—" },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             if (l.parity != Parity.BOTH) {
                                 Text(
                                     if (l.parity == Parity.NUM) "числ." else "знам.",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -291,7 +356,7 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                             .padding(start = 4.dp, top = 2.dp)
                             .clip(MaterialTheme.shapes.small)
                             .clickable { creatingFor = d }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
                     )
                 }
             }
@@ -307,14 +372,14 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                     .clickable { creatingFor = today.dayOfWeek.value - 1 }
                     .padding(vertical = 14.dp),
                 horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "Добавить пару",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -324,7 +389,7 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                 Text(
                     "Расписание пустое — добавь первую пару",
                     style = MaterialTheme.typography.bodySmall,
-                    color = LocalExtra.current.warning,
+                    color = LocalExtra.current.warning
                 )
             }
         }
@@ -334,8 +399,14 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
         LessonEditorDialog(
             initial = l,
             onDismiss = { editing = null },
-            onSave = { Store.updateLesson(it); editing = null },
-            onDelete = { Store.deleteLesson(l.id); editing = null },
+            onSave = {
+                Store.updateLesson(it)
+                editing = null
+            },
+            onDelete = {
+                Store.deleteLesson(l.id)
+                editing = null
+            }
         )
     }
     contextFor?.let { l ->
@@ -344,13 +415,15 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
             title = { Text(l.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
             text = {
                 Column {
-                    val extra = listOf(l.room, l.teacher).filter { it.isNotBlank() }.joinToString(" · ")
+                    val extra = listOf(l.room, l.teacher).filter {
+                        it.isNotBlank()
+                    }.joinToString(" · ")
                     val line = "${Ru.dowFull[l.day]}, ${Ru.time(l.start)}–${Ru.time(l.end)}" +
                         (if (extra.isBlank()) "" else " · $extra")
                     Text(
                         line,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(14.dp))
                     Text(
@@ -360,17 +433,23 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(MaterialTheme.shapes.small)
-                            .clickable { Store.deleteLesson(l.id); contextFor = null }
-                            .padding(vertical = 10.dp),
+                            .clickable {
+                                Store.deleteLesson(l.id)
+                                contextFor = null
+                            }
+                            .padding(vertical = 10.dp)
                     )
                 }
             },
             confirmButton = {
-                TextButton(onClick = { contextFor = null; editing = l }) { Text("Изменить") }
+                TextButton(onClick = {
+                    contextFor = null
+                    editing = l
+                }) { Text("Изменить") }
             },
             dismissButton = {
                 TextButton(onClick = { contextFor = null }) { Text("Отмена") }
-            },
+            }
         )
     }
     creatingFor?.let { d ->
@@ -379,7 +458,10 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
             dayDefault = d,
             parityDefault = if (view == 0) Parity.NUM else Parity.DEN,
             onDismiss = { creatingFor = null },
-            onSave = { Store.addLesson(it); creatingFor = null },
+            onSave = {
+                Store.addLesson(it)
+                creatingFor = null
+            }
         )
     }
 }

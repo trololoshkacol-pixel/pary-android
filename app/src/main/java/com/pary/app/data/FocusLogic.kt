@@ -2,18 +2,14 @@ package com.pary.app.data
 
 import java.time.LocalDate
 
-data class FocusDayStats(
-    val date: LocalDate,
-    val minutes: Int,
-    val sessions: Int,
-)
+data class FocusDayStats(val date: LocalDate, val minutes: Int, val sessions: Int)
 
 /** Pure focus-history aggregation, kept independent from Android and Compose. */
 object FocusLogic {
     fun weeklyTrend(
         sessions: Collection<FocusSession>,
         from: LocalDate,
-        days: Int,
+        days: Int
     ): List<FocusDayStats> {
         if (days <= 0) return emptyList()
         val grouped = sessions
@@ -25,7 +21,7 @@ object FocusLogic {
             FocusDayStats(
                 date = date,
                 minutes = daySessions.sumOf { it.minutes },
-                sessions = daySessions.size,
+                sessions = daySessions.size
             )
         }
     }

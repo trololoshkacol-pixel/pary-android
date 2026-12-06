@@ -1,8 +1,8 @@
 package com.pary.app.data
 
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDateTime
 
 class ChatParserTest {
     private val now = LocalDateTime.of(2026, 11, 28, 12, 0)
@@ -11,7 +11,7 @@ class ChatParserTest {
     fun numericDateWithFourDigitYearUsesTheSpecifiedYear() {
         assertEquals(
             LocalDateTime.of(2025, 12, 25, 20, 0),
-            ChatParser.dueFrom("Сдать до 25.12.2025", now),
+            ChatParser.dueFrom("Сдать до 25.12.2025", now)
         )
     }
 
@@ -19,7 +19,7 @@ class ChatParserTest {
     fun numericDateWithTwoDigitYearUsesTheTwentyFirstCentury() {
         assertEquals(
             LocalDateTime.of(2027, 3, 2, 20, 0),
-            ChatParser.dueFrom("Дедлайн 02/03/27", now),
+            ChatParser.dueFrom("Дедлайн 02/03/27", now)
         )
     }
 
@@ -27,7 +27,7 @@ class ChatParserTest {
     fun numericDateWithoutYearStillUsesTheNextOccurrence() {
         assertEquals(
             LocalDateTime.of(2027, 1, 5, 20, 0),
-            ChatParser.dueFrom("Сдать 05.01", now),
+            ChatParser.dueFrom("Сдать 05.01", now)
         )
     }
 
@@ -35,7 +35,7 @@ class ChatParserTest {
     fun explicitYearUsesRealCalendarDatesIncludingLeapYears() {
         assertEquals(
             LocalDateTime.of(2024, 2, 29, 20, 0),
-            ChatParser.dueFrom("Сдать до 29.02.2024", now),
+            ChatParser.dueFrom("Сдать до 29.02.2024", now)
         )
         assertEquals(null, ChatParser.dueFrom("Сдать до 31.02.2025", now))
         assertEquals(null, ChatParser.dueFrom("Сдать до 29.02.2025", now))

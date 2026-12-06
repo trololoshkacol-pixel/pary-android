@@ -20,13 +20,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,8 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,13 +54,13 @@ import com.pary.app.data.Parity
 import com.pary.app.data.Store
 import com.pary.app.data.Task
 import com.pary.app.ui.LocalExtra
+import com.pary.app.ui.NoticeCard
 import com.pary.app.ui.ParyCard
 import com.pary.app.ui.Ru
-import com.pary.app.ui.NoticeCard
 import com.pary.app.ui.SectionHeader
-import com.pary.app.ui.dialogs.TaskEditorDialog
 import com.pary.app.ui.StatTile
 import com.pary.app.ui.ThinProgress
+import com.pary.app.ui.dialogs.TaskEditorDialog
 import com.pary.app.ui.rememberNow
 import java.time.Duration
 import java.time.LocalDate
@@ -71,11 +71,12 @@ import java.time.LocalTime
 fun TodayScreen(
     modifier: Modifier = Modifier,
     onOpenTasks: (() -> Unit)? = null,
-    onNavigate: ((Int) -> Unit)? = null,
+    onNavigate: ((Int) -> Unit)? = null
 ) {
     val now = rememberNow(30)
     val today = now.toLocalDate()
-    val day = remember(today, Store.lessons, Store.anchor, Store.anchorParity) { Store.dayLessons(today) }
+    val day =
+        remember(today, Store.lessons, Store.anchor, Store.anchorParity) { Store.dayLessons(today) }
     val cur = remember(day, now) { Logic.currentLesson(day, now) }
     val next = remember(day, now) { Logic.nextLesson(day, now) }
     val open = remember(Store.tasks) { Store.openTasks() }
@@ -84,13 +85,15 @@ fun TodayScreen(
     var selected by remember { mutableStateOf<Lesson?>(null) }
     var newTask by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
-    val notifOff = !ctx.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
+    val notifOff = !ctx.getSystemService(
+        android.app.NotificationManager::class.java
+    ).areNotificationsEnabled()
     var noticeHidden by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { Header(today, day) }
         if (notifOff && !noticeHidden) {
@@ -102,12 +105,17 @@ fun TodayScreen(
                     onAction = {
                         runCatching {
                             ctx.startActivity(
-                                android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName),
+                                android.content.Intent(
+                                    android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                                )
+                                    .putExtra(
+                                        android.provider.Settings.EXTRA_APP_PACKAGE,
+                                        ctx.packageName
+                                    )
                             )
                         }
                     },
-                    onClose = { noticeHidden = true },
+                    onClose = { noticeHidden = true }
                 )
             }
         }
@@ -116,18 +124,28 @@ fun TodayScreen(
             QuickActions(
                 onTasks = { onNavigate?.invoke(2) ?: onOpenTasks?.invoke() },
                 onSchedule = { onNavigate?.invoke(1) },
-                onFocus = { onNavigate?.invoke(4) },
+                onFocus = { onNavigate?.invoke(4) }
             )
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile("${day.size}", "пар сегодня", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-                StatTile("${dueSoon.size}", "задач", LocalExtra.current.warning, Modifier.weight(1f))
+                StatTile(
+                    "${day.size}",
+                    "пар сегодня",
+                    MaterialTheme.colorScheme.primary,
+                    Modifier.weight(1f)
+                )
+                StatTile(
+                    "${dueSoon.size}",
+                    "задач",
+                    LocalExtra.current.warning,
+                    Modifier.weight(1f)
+                )
                 StatTile(
                     Store.avgAll()?.let { String.format("%.1f", it) } ?: "—",
                     "средний балл",
                     LocalExtra.current.success,
-                    Modifier.weight(1f),
+                    Modifier.weight(1f)
                 )
             }
         }
@@ -140,15 +158,23 @@ fun TodayScreen(
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.large)
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), MaterialTheme.shapes.large)
+                    .border(
+                        1.dp,
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                        MaterialTheme.shapes.large
+                    )
                     .clickable { onNavigate?.invoke(2) ?: onOpenTasks?.invoke() }
                     .padding(horizontal = 14.dp, vertical = 13.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Прогресс задач", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.weight(1f))
-                    Text("$completedTasks / $totalTasks", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "$completedTasks / $totalTasks",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
                 ThinProgress(progress)
                 Text(
@@ -158,7 +184,7 @@ fun TodayScreen(
                         else -> "Осталось выполнить: ${totalTasks - completedTasks}"
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -175,11 +201,23 @@ fun TodayScreen(
             Column {
                 SectionHeader(
                     "Расписание дня",
-                    if (day.isEmpty()) "свободно" else "${day.size} ${Ru.plural(day.size, "пара", "пары", "пар")}",
+                    if (day.isEmpty()) {
+                        "свободно"
+                    } else {
+                        "${day.size} ${Ru.plural(
+                            day.size,
+                            "пара",
+                            "пары",
+                            "пар"
+                        )}"
+                    }
                 )
                 if (day.isEmpty()) {
                     ParyCard {
-                        Text("Сегодня пар нет — можно выдохнуть", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "Сегодня пар нет — можно выдохнуть",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 } else {
                     day.forEach { l -> LessonRow(l, today, now) { selected = l } }
@@ -199,13 +237,13 @@ fun TodayScreen(
                                 .background(MaterialTheme.colorScheme.surface)
                                 .clickable { Store.toggleTask(t.id) }
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
                                 Modifier
                                     .size(20.dp)
                                     .clip(CircleShape)
-                                    .border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                                    .border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
                             )
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
@@ -213,12 +251,13 @@ fun TodayScreen(
                                     t.title,
                                     style = MaterialTheme.typography.bodyLarge,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    Ru.dueLabel(t.due, today) + if (t.subject.isNotBlank()) " · ${t.subject}" else "",
+                                    Ru.dueLabel(t.due, today) +
+                                        if (t.subject.isNotBlank()) " · ${t.subject}" else "",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -236,14 +275,19 @@ fun TodayScreen(
                     .clickable { newTask = true }
                     .padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Icon(
+                    Icons.Filled.Add,
+                    null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "Новая задача",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -257,28 +301,30 @@ fun TodayScreen(
             initial = null,
             subjects = Store.subjectNames(),
             onDismiss = { newTask = false },
-            onSave = { Store.addTask(it); newTask = false },
+            onSave = {
+                Store.addTask(it)
+                newTask = false
+            }
         )
     }
 }
 
 @Composable
-private fun QuickActions(
-    onTasks: () -> Unit,
-    onSchedule: () -> Unit,
-    onFocus: () -> Unit,
-) {
+private fun QuickActions(onTasks: () -> Unit, onSchedule: () -> Unit, onFocus: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("БЫСТРЫЙ ДОСТУП", style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.8.sp))
+            Text(
+                "БЫСТРЫЙ ДОСТУП",
+                style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.8.sp)
+            )
             Spacer(Modifier.weight(1f))
             Text(
                 "в один тап",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -287,21 +333,21 @@ private fun QuickActions(
                 subtitle = "Дедлайны",
                 icon = Icons.Filled.CheckCircle,
                 modifier = Modifier.weight(1f),
-                onClick = onTasks,
+                onClick = onTasks
             )
             QuickActionTile(
                 title = "Расписание",
                 subtitle = "Неделя",
                 icon = Icons.Filled.DateRange,
                 modifier = Modifier.weight(1f),
-                onClick = onSchedule,
+                onClick = onSchedule
             )
             QuickActionTile(
                 title = "Фокус",
                 subtitle = "Таймер",
                 icon = Icons.Filled.PlayArrow,
                 modifier = Modifier.weight(1f),
-                onClick = onFocus,
+                onClick = onFocus
             )
         }
     }
@@ -313,7 +359,7 @@ private fun QuickActionTile(
     subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     Column(
         modifier = modifier
@@ -323,28 +369,33 @@ private fun QuickActionTile(
             .clickable(onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Box(
             modifier = Modifier
                 .size(34.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = title, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+            Icon(
+                icon,
+                contentDescription = title,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(19.dp)
+            )
         }
         Text(
             title,
             style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             subtitle,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = 1
         )
     }
 }
@@ -366,7 +417,7 @@ private fun Header(today: LocalDate, day: List<Lesson>) {
     }
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 5.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -374,51 +425,71 @@ private fun Header(today: LocalDate, day: List<Lesson>) {
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = 2.1.sp,
+                    letterSpacing = 2.1.sp
                 ),
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.primary
             )
             Spacer(Modifier.weight(1f))
             Text(
-                today.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", java.util.Locale("ru"))).uppercase(),
+                today.format(
+                    java.time.format.DateTimeFormatter.ofPattern(
+                        "EEEE, d MMMM",
+                        java.util.Locale("ru")
+                    )
+                ).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 1
             )
         }
         Text(
             if (name.isBlank()) greeting else "$greeting, $name",
             style = MaterialTheme.typography.headlineLarge,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Text(
-                listOf(Ru.date(today), Store.profileGroup.trim()).filter { it.isNotBlank() }.joinToString("  /  "),
+                listOf(Ru.date(today), Store.profileGroup.trim()).filter {
+                    it.isNotBlank()
+                }.joinToString("  /  "),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (parity.isNotBlank()) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(5.dp))
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
-                        .padding(horizontal = 7.dp, vertical = 4.dp),
+                        .padding(horizontal = 7.dp, vertical = 4.dp)
                 ) {
-                    Text(parity, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        parity,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outline))
             Text(
-                if (day.isEmpty()) "СВОБОДНЫЙ ДЕНЬ" else "${day.size} ЗАНЯТИЙ  ·  ПЕРВОЕ В ${Ru.time(day.first().start)}",
+                if (day.isEmpty()) {
+                    "СВОБОДНЫЙ ДЕНЬ"
+                } else {
+                    "${day.size} ЗАНЯТИЙ  ·  ПЕРВОЕ В ${Ru.time(
+                        day.first().start
+                    )}"
+                },
                 modifier = Modifier.padding(start = 10.dp),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -436,35 +507,59 @@ private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTi
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface, shape)
             .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .padding(18.dp),
+            .padding(18.dp)
     ) {
         when {
             cur != null -> {
                 val total = Duration.between(cur.start, cur.end).toSeconds().coerceAtLeast(1)
                 val done = Duration.between(cur.start, now).toSeconds().coerceAtLeast(0).toFloat()
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("СЕЙЧАС ИДЁТ", style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold)
+                    Text(
+                        "СЕЙЧАС ИДЁТ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accent,
+                        fontWeight = FontWeight.Bold
+                    )
                     Spacer(Modifier.weight(1f))
-                    Text("до ${Ru.time(cur.end)}", style = MaterialTheme.typography.labelMedium, color = heroMuted)
+                    Text(
+                        "до ${Ru.time(cur.end)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = heroMuted
+                    )
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(cur.name, style = MaterialTheme.typography.headlineSmall, color = heroText, maxLines = 2)
+                Text(
+                    cur.name,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = heroText,
+                    maxLines = 2
+                )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    listOf(cur.room, "${Ru.time(cur.start)}–${Ru.time(cur.end)}").filter { it.isNotBlank() }.joinToString(" · "),
+                    listOf(cur.room, "${Ru.time(cur.start)}–${Ru.time(cur.end)}").filter {
+                        it.isNotBlank()
+                    }.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
-                    color = heroMuted,
+                    color = heroMuted
                 )
                 Spacer(Modifier.height(12.dp))
-                ThinProgress(done / total, color = accent, trackColor = MaterialTheme.colorScheme.outline)
+                ThinProgress(
+                    done / total,
+                    color = accent,
+                    trackColor = MaterialTheme.colorScheme.outline
+                )
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("осталось", style = MaterialTheme.typography.labelMedium, color = heroMuted)
+                    Text(
+                        "осталось",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = heroMuted
+                    )
                     Spacer(Modifier.weight(1f))
                     Text(
                         Logic.humanLeft(cur.end.atDate(today), now),
                         style = MaterialTheme.typography.headlineSmall,
-                        color = heroText,
+                        color = heroText
                     )
                 }
                 if (next != null) {
@@ -474,51 +569,82 @@ private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTi
                         style = MaterialTheme.typography.bodySmall,
                         color = heroMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
             next != null -> {
-                Text("ДАЛЬШЕ", style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold)
+                Text(
+                    "ДАЛЬШЕ",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accent,
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(Modifier.height(6.dp))
-                Text(next.name, style = MaterialTheme.typography.headlineSmall, color = heroText, maxLines = 2)
+                Text(
+                    next.name,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = heroText,
+                    maxLines = 2
+                )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "в ${Ru.time(next.start)} · через " + Logic.humanLeft(next.start.atDate(today), now) +
+                    "в ${Ru.time(next.start)} · через " +
+                        Logic.humanLeft(next.start.atDate(today), now) +
                         if (next.room.isNotBlank()) " · ${next.room}" else "",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = heroMuted,
+                    color = heroMuted
                 )
             }
             else -> {
                 Text(
-                    if (LocalTime.now().isBefore(LocalTime.of(12, 0))) "ПАР ЕЩЁ НЕТ" else "НА СЕГОДНЯ ВСЁ",
+                    if (LocalTime.now().isBefore(
+                            LocalTime.of(12, 0)
+                        )
+                    ) {
+                        "ПАР ЕЩЁ НЕТ"
+                    } else {
+                        "НА СЕГОДНЯ ВСЁ"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = accent,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(6.dp))
-                Text("Свободный день", style = MaterialTheme.typography.headlineSmall, color = heroText)
+                Text(
+                    "Свободный день",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = heroText
+                )
                 val nx = (1..7).firstNotNullOfOrNull { i ->
                     val d = today.plusDays(i.toLong())
                     Store.dayLessons(d).firstOrNull()?.let { d to it }
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    if (nx != null)
-                        "Ближайшая пара: ${Ru.dow(nx.first)} в ${Ru.time(nx.second.start)} · ${nx.second.name}"
-                    else "В ближайшую неделю пар нет",
+                    if (nx != null) {
+                        "Ближайшая пара: ${Ru.dow(
+                            nx.first
+                        )} в ${Ru.time(nx.second.start)} · ${nx.second.name}"
+                    } else {
+                        "В ближайшую неделю пар нет"
+                    },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = heroMuted,
+                    color = heroMuted
                 )
                 if (Store.afterNote.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
-                    Text(Store.afterNote, style = MaterialTheme.typography.bodySmall, color = heroText)
+                    Text(
+                        Store.afterNote,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = heroText
+                    )
                 }
             }
         }
     }
 }
+
 @Composable
 private fun LessonRow(l: Lesson, date: LocalDate, now: LocalDateTime, onClick: () -> Unit) {
     val att: Att? = Store.attendanceFor(l, date)
@@ -531,21 +657,23 @@ private fun LessonRow(l: Lesson, date: LocalDate, now: LocalDateTime, onClick: (
             .fillMaxWidth()
             .padding(vertical = 3.dp)
             .clip(shape)
-            .background(if (live) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
+            .background(
+                if (live) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.width(46.dp)) {
             Text(
                 Ru.time(l.start),
                 style = MaterialTheme.typography.titleSmall,
-                color = if (live) accent else MaterialTheme.colorScheme.onSurface,
+                color = if (live) accent else MaterialTheme.colorScheme.onSurface
             )
             Text(
                 Ru.time(l.end),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Box(
@@ -554,7 +682,7 @@ private fun LessonRow(l: Lesson, date: LocalDate, now: LocalDateTime, onClick: (
                 .width(3.dp)
                 .height(34.dp)
                 .clip(RoundedCornerShape(50))
-                .background(if (live) accent else MaterialTheme.colorScheme.outline),
+                .background(if (live) accent else MaterialTheme.colorScheme.outline)
         )
         Column(Modifier.weight(1f)) {
             Text(
@@ -563,15 +691,22 @@ private fun LessonRow(l: Lesson, date: LocalDate, now: LocalDateTime, onClick: (
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                color = if (past && att == null) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                else MaterialTheme.colorScheme.onSurface,
+                color = if (past &&
+                    att == null
+                ) {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
             )
             Text(
-                listOf(l.room, l.teacher).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "—" },
+                listOf(l.room, l.teacher).filter {
+                    it.isNotBlank()
+                }.joinToString(" · ").ifBlank { "—" },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
         }
         when {
@@ -589,9 +724,14 @@ private fun StatusBadge(text: String, color: Color) {
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(color.copy(alpha = 0.16f))
-            .padding(horizontal = 9.dp, vertical = 4.dp),
+            .padding(horizontal = 9.dp, vertical = 4.dp)
     ) {
-        Text(text, style = MaterialTheme.typography.labelSmall, color = color, fontWeight = FontWeight.Bold)
+        Text(
+            text,
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -605,20 +745,29 @@ private fun LessonDialog(l: Lesson, date: LocalDate, onDismiss: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "${Ru.time(l.start)}–${Ru.time(l.end)}" +
-                        listOf(l.room, l.teacher).filter { it.isNotBlank() }.joinToString(" · ", " · ", ""),
+                        listOf(l.room, l.teacher).filter {
+                            it.isNotBlank()
+                        }.joinToString(" · ", " · ", ""),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(16.dp))
                 DialogOption("Был на паре", Icons.Filled.Check, LocalExtra.current.success) {
-                    Store.mark(l, date, true); onDismiss()
+                    Store.mark(l, date, true)
+                    onDismiss()
                 }
                 DialogOption("Пропустил", Icons.Filled.Close, LocalExtra.current.danger) {
-                    Store.mark(l, date, false); onDismiss()
+                    Store.mark(l, date, false)
+                    onDismiss()
                 }
                 if (att != null) {
-                    DialogOption("Снять отметку", Icons.Filled.DateRange, MaterialTheme.colorScheme.onSurfaceVariant) {
-                        Store.unmark(l, date); onDismiss()
+                    DialogOption(
+                        "Снять отметку",
+                        Icons.Filled.DateRange,
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    ) {
+                        Store.unmark(l, date)
+                        onDismiss()
                     }
                 }
             }
@@ -627,7 +776,12 @@ private fun LessonDialog(l: Lesson, date: LocalDate, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun DialogOption(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, onClick: () -> Unit) {
+private fun DialogOption(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: Color,
+    onClick: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -635,18 +789,27 @@ private fun DialogOption(text: String, icon: androidx.compose.ui.graphics.vector
             .clip(MaterialTheme.shapes.small)
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 
 // ---------- ближайший дедлайн ----------
 
 @Composable
-private fun DeadlineCard(task: Task, totalOpen: Int, now: LocalDateTime, onOpenTasks: (() -> Unit)?) {
+private fun DeadlineCard(
+    task: Task,
+    totalOpen: Int,
+    now: LocalDateTime,
+    onOpenTasks: (() -> Unit)?
+) {
     val due = task.due ?: return
     val extra = LocalExtra.current
     val overdue = due.isBefore(now)
@@ -666,12 +829,12 @@ private fun DeadlineCard(task: Task, totalOpen: Int, now: LocalDateTime, onOpenT
                 style = MaterialTheme.typography.labelSmall,
                 color = tone,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
             Text(
                 leftLabel,
                 style = MaterialTheme.typography.labelMedium,
-                color = tone,
+                color = tone
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -679,16 +842,16 @@ private fun DeadlineCard(task: Task, totalOpen: Int, now: LocalDateTime, onOpenT
             task.title.ifBlank { "Без названия" },
             style = MaterialTheme.typography.titleMedium,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(3.dp))
         Text(
             listOfNotNull(
                 task.subject.takeIf { it.isNotBlank() },
-                Ru.dueLabel(due, now.toLocalDate()),
+                Ru.dueLabel(due, now.toLocalDate())
             ).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(10.dp))
         OpenTasksAction(totalOpen, onOpenTasks)
@@ -701,7 +864,7 @@ private fun OpenTasksAction(count: Int, onOpenTasks: (() -> Unit)?) {
         Text(
             "Список задач — во вкладке «Задачи»",
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         return
     }
@@ -711,15 +874,19 @@ private fun OpenTasksAction(count: Int, onOpenTasks: (() -> Unit)?) {
             .background(MaterialTheme.colorScheme.primaryContainer)
             .clickable(onClick = onOpenTasks)
             .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             if (count > 1) "Открыть задачи · $count" else "Открыть задачи",
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.primary
         )
         Spacer(Modifier.width(6.dp))
-        Text("→", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text(
+            "→",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
     }
 }
 
@@ -760,19 +927,24 @@ private fun AlarmCard(today: LocalDate, now: LocalDateTime) {
 
     ParyCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Notifications, null, tint = extra.success, modifier = Modifier.size(16.dp))
+            Icon(
+                Icons.Filled.Notifications,
+                null,
+                tint = extra.success,
+                modifier = Modifier.size(16.dp)
+            )
             Spacer(Modifier.width(7.dp))
             Text(
                 "БУДИЛЬНИК",
                 style = MaterialTheme.typography.labelSmall,
                 color = extra.success,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
             Text(
                 "сборы " + Logic.dur(prep),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -783,26 +955,26 @@ private fun AlarmCard(today: LocalDate, now: LocalDateTime) {
             Text(
                 "встать в ${Ru.time(w)}",
                 style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(3.dp))
             Text(
                 "Первая пара ${wakeDayLabel(d, today)} в ${Ru.time(l.start)}" +
                     if (l.name.isNotBlank()) " · ${l.name}" else "",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
             Text(
                 "Звонить некуда",
                 style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(3.dp))
             Text(
                 "На неделе нет подходящих пар — будильник не поставится",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -820,7 +992,7 @@ private fun ChatDraftsCard(count: Int, onOpenTasks: (() -> Unit)?) {
     Row(
         modifier = (if (onOpenTasks != null) base.clickable(onClick = onOpenTasks) else base)
             .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Filled.Email, null, tint = extra.warning, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(10.dp))
@@ -828,16 +1000,20 @@ private fun ChatDraftsCard(count: Int, onOpenTasks: (() -> Unit)?) {
             Text(
                 "Новых ДЗ из чатов: $count",
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 "Проверь и добавь в задачи",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         if (onOpenTasks != null) {
-            Text("→", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "→",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }

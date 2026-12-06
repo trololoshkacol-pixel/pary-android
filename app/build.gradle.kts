@@ -5,24 +5,32 @@ plugins {
     id("io.gitlab.arturbosch.detekt")
 }
 
-val signingStoreFile = providers.gradleProperty("PARY_STORE_FILE").orNull
-    ?: System.getenv("PARY_STORE_FILE")
-val signingStorePassword = providers.gradleProperty("PARY_STORE_PASSWORD").orNull
-    ?: System.getenv("PARY_STORE_PASSWORD")
-val signingKeyAlias = providers.gradleProperty("PARY_KEY_ALIAS").orNull
-    ?: System.getenv("PARY_KEY_ALIAS")
-val signingKeyPassword = providers.gradleProperty("PARY_KEY_PASSWORD").orNull
-    ?: System.getenv("PARY_KEY_PASSWORD")
-val hasReleaseSigning = !signingStoreFile.isNullOrBlank() &&
-    !signingStorePassword.isNullOrBlank() &&
-    !signingKeyAlias.isNullOrBlank() &&
-    !signingKeyPassword.isNullOrBlank()
+val signingStoreFile =
+    providers.gradleProperty("PARY_STORE_FILE").orNull
+        ?: System.getenv("PARY_STORE_FILE")
+val signingStorePassword =
+    providers.gradleProperty("PARY_STORE_PASSWORD").orNull
+        ?: System.getenv("PARY_STORE_PASSWORD")
+val signingKeyAlias =
+    providers.gradleProperty("PARY_KEY_ALIAS").orNull
+        ?: System.getenv("PARY_KEY_ALIAS")
+val signingKeyPassword =
+    providers.gradleProperty("PARY_KEY_PASSWORD").orNull
+        ?: System.getenv("PARY_KEY_PASSWORD")
+val hasReleaseSigning =
+    !signingStoreFile.isNullOrBlank() &&
+        !signingStorePassword.isNullOrBlank() &&
+        !signingKeyAlias.isNullOrBlank() &&
+        !signingKeyPassword.isNullOrBlank()
 
 // CI artifacts receive monotonically increasing version codes so Android can update them.
-val appVersionCode = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull
-    ?.toIntOrNull()
-    ?.coerceIn(9, 2_100_000_000)
-    ?: 9
+val appVersionCode =
+    providers
+        .environmentVariable("GITHUB_RUN_NUMBER")
+        .orNull
+        ?.toIntOrNull()
+        ?.coerceIn(9, 2_100_000_000)
+        ?: 9
 
 android {
     namespace = "com.pary.app"
@@ -93,7 +101,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814")
 }
-
 
 // Static analysis is introduced in report-only mode first. Existing legacy findings
 // are collected without blocking feature work; the baseline will be reduced in audit batches.

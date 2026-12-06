@@ -1,10 +1,10 @@
 package com.pary.app.intelligence
 
+import java.time.LocalDate
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.LocalDateTime
 
 class TaskPlannerTest {
     private val now = LocalDateTime.of(2026, 11, 28, 12, 0)
@@ -14,7 +14,7 @@ class TaskPlannerTest {
         val tasks = listOf(
             IntelligenceTask(3, "Без срока", "", null, 2, false),
             IntelligenceTask(2, "Завтра", "", now.plusHours(12), 1, false),
-            IntelligenceTask(1, "Просрочено", "", now.minusMinutes(30), 1, false),
+            IntelligenceTask(1, "Просрочено", "", now.minusMinutes(30), 1, false)
         )
 
         val result = TaskPlanner.plan(tasks, now)
@@ -48,7 +48,7 @@ class TaskPlannerTest {
         val tasks = listOf(
             IntelligenceTask(3, "Готово", "", now.plusHours(1), 2, true),
             IntelligenceTask(2, "Вторая", "", null, 1, false),
-            IntelligenceTask(1, "Первая", "", null, 1, false),
+            IntelligenceTask(1, "Первая", "", null, 1, false)
         )
 
         val result = TaskPlanner.plan(tasks, now)
@@ -59,7 +59,8 @@ class TaskPlannerTest {
     @Test
     fun exactDeadlineBoundariesAreNotRounded() {
         val overdue = IntelligenceTask(1, "Просрочено", "", now.minusMinutes(1), 0, false)
-        val tomorrowPlusHalfHour = IntelligenceTask(2, "Через 24:30", "", now.plusHours(24).plusMinutes(30), 0, false)
+        val tomorrowPlusHalfHour =
+            IntelligenceTask(2, "Через 24:30", "", now.plusHours(24).plusMinutes(30), 0, false)
 
         val result = TaskPlanner.plan(listOf(overdue, tomorrowPlusHalfHour), now)
 
@@ -76,7 +77,7 @@ class GradeAnalyzerTest {
         val grades = listOf(
             IntelligenceGrade("Физика", 2, LocalDate.of(2026, 11, 1)),
             IntelligenceGrade(" Физика ", 3, LocalDate.of(2026, 11, 2)),
-            IntelligenceGrade("", 1, LocalDate.of(2026, 11, 3)),
+            IntelligenceGrade("", 1, LocalDate.of(2026, 11, 3))
         )
 
         assertEquals(mapOf("Физика" to 2.5), GradeAnalyzer.averageBySubject(grades))
@@ -86,7 +87,7 @@ class GradeAnalyzerTest {
     fun thresholdIsStrictAndNonFiniteThresholdProducesNoInsights() {
         val grades = listOf(
             IntelligenceGrade("Математика", 3, LocalDate.of(2026, 11, 1)),
-            IntelligenceGrade("Физика", 2, LocalDate.of(2026, 11, 1)),
+            IntelligenceGrade("Физика", 2, LocalDate.of(2026, 11, 1))
         )
 
         val insights = GradeAnalyzer.analyze(grades, 3.0)

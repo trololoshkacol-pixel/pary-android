@@ -25,10 +25,13 @@ class PlatonusSyncWorker(context: Context, params: WorkerParameters) : Worker(co
             return completeAfterPersistenceFlush(
                 flush = { Store.flushPersistence() },
                 onSuccess = {
-                    if (ConnectionFailureClassifier.shouldRetryPlatonusSync(out.message)) Result.retry()
-                    else Result.success()
+                    if (ConnectionFailureClassifier.shouldRetryPlatonusSync(out.message)) {
+                        Result.retry()
+                    } else {
+                        Result.success()
+                    }
                 },
-                onFailure = { Result.retry() },
+                onFailure = { Result.retry() }
             )
         }
         out.lessons?.let { Store.replaceImported(it) }
@@ -44,7 +47,7 @@ class PlatonusSyncWorker(context: Context, params: WorkerParameters) : Worker(co
                 Sync.refresh(applicationContext)
                 Result.success()
             },
-            onFailure = { Result.retry() },
+            onFailure = { Result.retry() }
         )
     }
 }

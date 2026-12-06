@@ -30,8 +30,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -47,16 +47,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.pary.app.data.ChatImport
 import com.pary.app.data.ICalendarScheduleImporter
 import com.pary.app.data.Logic
 import com.pary.app.data.Platonus
-import com.pary.app.data.PlatonusGrades
 import com.pary.app.data.PlatonusFullSync
+import com.pary.app.data.PlatonusGrades
 import com.pary.app.data.PlatonusSyncScheduler
 import com.pary.app.data.Store
 import com.pary.app.notify.Sync
@@ -104,40 +104,45 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     var editProfile by remember { mutableStateOf(false) }
     val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val text = runCatching {
-                readChatExport(ctx, uri)
-            }.getOrNull()
-            val ok = text != null && Store.importJson(text)
-            Toast.makeText(
-                ctx,
-                if (ok) "Данные загружены" else "Не получилось прочитать файл",
-                Toast.LENGTH_LONG,
-            ).show()
-            if (ok) Sync.refreshAsync(ctx)
-        }
-    }
-    val calendarImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val raw = runCatching { readChatExport(ctx, uri) }.getOrNull()
-            val parsed = runCatching {
-                raw?.let { ICalendarScheduleImporter.parse(it, Store.anchor, Store.anchorParity) }
-            }.getOrNull()
-            if (parsed != null && parsed.lessons.isNotEmpty()) {
-                Store.replaceCalendarImported(parsed.lessons)
-                Sync.refresh(ctx)
-                val warningCount = parsed.warnings.size
-                val message = "Добавлено занятий: ${parsed.lessons.size}. Пропущено событий: ${parsed.skippedEvents}." +
-                    if (warningCount > 0) " Есть предупреждения: $warningCount." else ""
-                Toast.makeText(ctx, message, Toast.LENGTH_LONG).show()
-            } else {
-                val message = parsed?.warnings?.firstOrNull()
-                    ?: "Не удалось прочитать календарь. Выбери файл .ics."
-                Toast.makeText(ctx, message, Toast.LENGTH_LONG).show()
+    val importLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                val text = runCatching {
+                    readChatExport(ctx, uri)
+                }.getOrNull()
+                val ok = text != null && Store.importJson(text)
+                Toast.makeText(
+                    ctx,
+                    if (ok) "Данные загружены" else "Не получилось прочитать файл",
+                    Toast.LENGTH_LONG
+                ).show()
+                if (ok) Sync.refreshAsync(ctx)
             }
         }
-    }
+    val calendarImportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                val raw = runCatching { readChatExport(ctx, uri) }.getOrNull()
+                val parsed = runCatching {
+                    raw?.let {
+                        ICalendarScheduleImporter.parse(it, Store.anchor, Store.anchorParity)
+                    }
+                }.getOrNull()
+                if (parsed != null && parsed.lessons.isNotEmpty()) {
+                    Store.replaceCalendarImported(parsed.lessons)
+                    Sync.refresh(ctx)
+                    val warningCount = parsed.warnings.size
+                    val message =
+                        "Добавлено занятий: ${parsed.lessons.size}. Пропущено событий: ${parsed.skippedEvents}." +
+                            if (warningCount > 0) " Есть предупреждения: $warningCount." else ""
+                    Toast.makeText(ctx, message, Toast.LENGTH_LONG).show()
+                } else {
+                    val message = parsed?.warnings?.firstOrNull()
+                        ?: "Не удалось прочитать календарь. Выбери файл .ics."
+                    Toast.makeText(ctx, message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
 
     val dndGranted = nm.isNotificationPolicyAccessGranted
     val notifGranted = nm.areNotificationsEnabled()
@@ -151,7 +156,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             NavSection("platonus", "Платонус", 4),
             NavSection("chats", "Чаты", 5),
             NavSection("telegram", "Telegram", 6),
-            NavSection("data", "Данные", 7),
+            NavSection("data", "Данные", 7)
         )
     }
     val activeSection by remember {
@@ -167,7 +172,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
         state = listState,
         contentPadding = PaddingValues(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // ===== 0. Шапка и быстрая навигация =====
         item {
@@ -180,36 +185,61 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         .background(MaterialTheme.colorScheme.surface)
                         .border(1.dp, MaterialTheme.colorScheme.outline, shape)
                         .padding(17.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Text("АККАУНТ И НАСТРОЙКИ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(
+                        "АККАУНТ И НАСТРОЙКИ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
                     Text("Профиль", style = MaterialTheme.typography.headlineMedium)
                     Text(
                         "Личные данные, оформление, уведомления и подключение учебного портала.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Column {
-                            Text(when { Store.platonusLastSync > 0 -> "Синхронизирован"; Store.platonusLogin.isNotBlank() -> "Данные сохранены"; else -> "Не настроен" }, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                            Text("Platonus", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                when {
+                                    Store.platonusLastSync > 0 -> "Синхронизирован"
+                                    Store.platonusLogin.isNotBlank() -> "Данные сохранены"
+                                    else -> "Не настроен"
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "Platonus",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         Column {
-                            Text(if (notifGranted) "Активны" else "Выключены", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                            Text("Уведомления", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                if (notifGranted) "Активны" else "Выключены",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "Уведомления",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     nav.forEach { s ->
                         Chip(
                             text = s.label,
                             selected = activeSection == s.key,
-                            small = true,
+                            small = true
                         ) { goTo(s) }
                     }
                 }
@@ -223,7 +253,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 Text(
                     "Имя и группа — для приветствия, виджета и записей.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
                 ParyCard(onClick = { editProfile = true }) {
@@ -233,30 +263,30 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 .size(48.dp)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center,
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 Store.profileName.trim().take(1).uppercase().ifEmpty { "?" },
                                 style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 Store.profileName.trim().ifBlank { "Нажми, чтобы вписать имя" },
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 Store.profileGroup.trim().ifBlank { "группа не указана" },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
                             "✎",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -270,7 +300,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 Text(
                     "Три режима оформления, пять акцентов и управление анимациями.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
                 ParyCard {
@@ -278,12 +308,12 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf(
                             Triple("light", "Светлая", Color(0xFFF5F5F2)),
                             Triple("dark", "Тёмная", Color(0xFF171819)),
-                            Triple("amoled", "AMOLED", Color(0xFF000000)),
+                            Triple("amoled", "AMOLED", Color(0xFF000000))
                         ).forEach { (key, label, preview) ->
                             val selected = Store.theme == key
                             Column(
@@ -293,31 +323,61 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                     .background(preview)
                                     .border(
                                         if (selected) 2.dp else 1.dp,
-                                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                                        RoundedCornerShape(16.dp),
+                                        if (selected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.outline.copy(
+                                                alpha = 0.55f
+                                            )
+                                        },
+                                        RoundedCornerShape(16.dp)
                                     )
                                     .clickable {
                                         Store.updateTheme(key)
                                         Sync.refreshAsync(ctx)
                                     }
                                     .padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFFB69CFF)))
-                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFF5EEAD4)))
-                                    Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFFFFB86B)))
+                                    Box(
+                                        Modifier.size(
+                                            13.dp
+                                        ).clip(CircleShape).background(Color(0xFFB69CFF))
+                                    )
+                                    Box(
+                                        Modifier.size(
+                                            13.dp
+                                        ).clip(CircleShape).background(Color(0xFF5EEAD4))
+                                    )
+                                    Box(
+                                        Modifier.size(
+                                            13.dp
+                                        ).clip(CircleShape).background(Color(0xFFFFB86B))
+                                    )
                                 }
                                 Text(
                                     label,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (key == "light") Color(0xFF202434) else Color(0xFFF3F5FA),
-                                    maxLines = 1,
+                                    color = if (key ==
+                                        "light"
+                                    ) {
+                                        Color(0xFF202434)
+                                    } else {
+                                        Color(0xFFF3F5FA)
+                                    },
+                                    maxLines = 1
                                 )
                                 Text(
                                     if (selected) "Выбрано" else "Выбрать",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (key == "light") Color(0xFF596174) else Color(0xFFB8BDCB),
+                                    color = if (key ==
+                                        "light"
+                                    ) {
+                                        Color(0xFF596174)
+                                    } else {
+                                        Color(0xFFB8BDCB)
+                                    }
                                 )
                             }
                         }
@@ -332,14 +392,14 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             else -> "Строгая графитовая тема Swiss Modern."
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(16.dp))
                     Text("Фирменный акцент", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         AccentHex.forEachIndexed { i, c ->
                             val on = Store.accent == i
@@ -353,13 +413,16 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                             Modifier.border(
                                                 2.dp,
                                                 MaterialTheme.colorScheme.onSurface,
-                                                CircleShape,
+                                                CircleShape
                                             )
                                         } else {
                                             Modifier
-                                        },
+                                        }
                                     )
-                                    .clickable { Store.updateAccent(i); Sync.refreshAsync(ctx) },
+                                    .clickable {
+                                        Store.updateAccent(i)
+                                        Sync.refreshAsync(ctx)
+                                    }
                             )
                         }
                     }
@@ -367,13 +430,13 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     Text(
                         AccentNames[Store.accent.coerceIn(0, AccentNames.lastIndex)],
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(12.dp))
                     SwitchRow(
                         "Анимации",
                         "Плавное появление карточек",
-                        Store.animations,
+                        Store.animations
                     ) { Store.updateAnimations(it) }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -383,7 +446,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     Text(
                         "Долгое нажатие на рабочем столе → Виджеты → Пары. Что показывать:",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(8.dp))
                     val modes = listOf("next", "today", "tasks", "week")
@@ -393,7 +456,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         onSelect = {
                             Store.updateWidgetMode(modes[it])
                             Sync.refreshAsync(ctx)
-                        },
+                        }
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
@@ -404,7 +467,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             else -> "Текущая пара с прогрессом или следующая пара."
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -417,19 +480,19 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 Text(
                     "Разрешения, тихий режим, умный будильник и вечерняя надпись.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
                 ParyCard {
                     Text(
                         if (notifGranted) "Уведомления разрешены" else "Уведомления выключены",
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleSmall
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "Без разрешения не будет напоминаний о парах, задачах и будильнике.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (!notifGranted) {
                         Spacer(Modifier.height(8.dp))
@@ -440,11 +503,16 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             modifier = Modifier.clickable {
                                 runCatching {
                                     ctx.startActivity(
-                                        Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName),
+                                        Intent(
+                                            android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                                        )
+                                            .putExtra(
+                                                android.provider.Settings.EXTRA_APP_PACKAGE,
+                                                ctx.packageName
+                                            )
                                     )
                                 }
-                            },
+                            }
                         )
                     }
                 }
@@ -452,15 +520,20 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 ParyCard {
                     SwitchRow(
                         "Тихий режим на парах",
-                        if (dndGranted) "Звук выключается сам, потом возвращается"
-                        else "Нужно разрешение «Не беспокоить»",
-                        Store.silentMode,
+                        if (dndGranted) {
+                            "Звук выключается сам, потом возвращается"
+                        } else {
+                            "Нужно разрешение «Не беспокоить»"
+                        },
+                        Store.silentMode
                     ) { on ->
                         Store.updateSilentMode(on)
                         if (on && !dndGranted) {
                             runCatching {
                                 ctx.startActivity(
-                                    Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS),
+                                    Intent(
+                                        android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS
+                                    )
                                 )
                             }
                         }
@@ -475,17 +548,19 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             modifier = Modifier.clickable {
                                 runCatching {
                                     ctx.startActivity(
-                                        Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS),
+                                        Intent(
+                                            android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS
+                                        )
                                     )
                                 }
-                            },
+                            }
                         )
                     }
                     Spacer(Modifier.height(12.dp))
                     SwitchRow(
                         "Умный будильник",
                         "Вечером сам ставит будильник на первую пару",
-                        Store.smartAlarm,
+                        Store.smartAlarm
                     ) {
                         Store.updateSmartAlarm(it)
                         Sync.refreshAsync(ctx)
@@ -495,8 +570,14 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         Stepper(
                             "На сборы и дорогу",
                             Logic.dur(Store.prepMin),
-                            minus = { Store.updatePrep(Store.prepMin - 15); Sync.refreshAsync(ctx) },
-                            plus = { Store.updatePrep(Store.prepMin + 15); Sync.refreshAsync(ctx) },
+                            minus = {
+                                Store.updatePrep(Store.prepMin - 15)
+                                Sync.refreshAsync(ctx)
+                            },
+                            plus = {
+                                Store.updatePrep(Store.prepMin + 15)
+                                Sync.refreshAsync(ctx)
+                            }
                         )
                         Spacer(Modifier.height(8.dp))
                         val learned = Store.learnedPrep()
@@ -509,7 +590,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 modifier = Modifier.clickable {
                                     Store.updatePrep(learned)
                                     Sync.refreshAsync(ctx)
-                                },
+                                }
                             )
                         }
                         Spacer(Modifier.height(8.dp))
@@ -520,17 +601,24 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             } else {
                                 "раньше ${"%02d:00".format(Store.alarmBefore / 60)}"
                             },
-                            minus = { Store.updateAlarmBefore(Store.alarmBefore - 60); Sync.refreshAsync(ctx) },
-                            plus = { Store.updateAlarmBefore(Store.alarmBefore + 60); Sync.refreshAsync(ctx) },
+                            minus = {
+                                Store.updateAlarmBefore(Store.alarmBefore - 60)
+                                Sync.refreshAsync(ctx)
+                            },
+                            plus = {
+                                Store.updateAlarmBefore(Store.alarmBefore + 60)
+                                Sync.refreshAsync(ctx)
+                            }
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
                             Sync.alarmPreview(ctx),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.primary
                         )
                         val am = ctx.getSystemService(android.app.AlarmManager::class.java)
-                        val exactOk = am == null || am.canScheduleExactAlarms() ||
+                        val exactOk = am == null ||
+                            am.canScheduleExactAlarms() ||
                             android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S
                         if (!exactOk) {
                             Spacer(Modifier.height(6.dp))
@@ -541,11 +629,17 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 modifier = Modifier.clickable {
                                     runCatching {
                                         ctx.startActivity(
-                                            Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                                                .setData(android.net.Uri.parse("package:" + ctx.packageName)),
+                                            Intent(
+                                                android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM
+                                            )
+                                                .setData(
+                                                    android.net.Uri.parse(
+                                                        "package:" + ctx.packageName
+                                                    )
+                                                )
                                         )
                                     }
-                                },
+                                }
                             )
                         }
                     }
@@ -565,7 +659,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             .clip(MaterialTheme.shapes.small)
                             .background(MaterialTheme.colorScheme.primary)
                             .clickable { Store.updateAfterNote(note.trim()) }
-                            .padding(horizontal = 16.dp, vertical = 9.dp),
+                            .padding(horizontal = 16.dp, vertical = 9.dp)
                     )
                 }
             }
@@ -578,7 +672,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 Text(
                     "Расписание и оценки из журнала; данные хранятся только на телефоне.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
                 PlatonusCard()
@@ -592,51 +686,66 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 Text(
                     "Домашка из WhatsApp и Telegram — из уведомлений или экспорта.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
                 var chatResult by remember { mutableStateOf("") }
-                val importChat = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                    if (uri == null) return@rememberLauncherForActivityResult
-                    chatResult = "Читаю переписку…"
-                    val text = runCatching {
-                        readChatExport(ctx, uri)
-                    }.getOrNull()
-                    if (text.isNullOrBlank()) {
-                        chatResult = "Не получилось прочитать файл"
-                    } else {
-                        val name = ctx.contentResolver.getType(uri)?.let { "Импорт" } ?: "Импорт"
-                        val drafts = runCatching { ChatImport.parse(text, name) }.getOrElse { emptyList() }
-                        var added = 0
-                        drafts.forEach { if (Store.addChatDraft(it)) added++ }
-                        chatResult = if (drafts.isEmpty()) "ДЗ в переписке не нашёл"
-                        else "Нашёл ДЗ: ${drafts.size}, добавил новых: $added"
+                val importChat =
+                    rememberLauncherForActivityResult(
+                        ActivityResultContracts.OpenDocument()
+                    ) { uri ->
+                        if (uri == null) return@rememberLauncherForActivityResult
+                        chatResult = "Читаю переписку…"
+                        val text = runCatching {
+                            readChatExport(ctx, uri)
+                        }.getOrNull()
+                        if (text.isNullOrBlank()) {
+                            chatResult = "Не получилось прочитать файл"
+                        } else {
+                            val name =
+                                ctx.contentResolver.getType(uri)?.let { "Импорт" } ?: "Импорт"
+                            val drafts = runCatching {
+                                ChatImport.parse(text, name)
+                            }.getOrElse { emptyList() }
+                            var added = 0
+                            drafts.forEach { if (Store.addChatDraft(it)) added++ }
+                            chatResult = if (drafts.isEmpty()) {
+                                "ДЗ в переписке не нашёл"
+                            } else {
+                                "Нашёл ДЗ: ${drafts.size}, добавил новых: $added"
+                            }
+                        }
                     }
-                }
                 ParyCard {
-                    Text("Домашка из WhatsApp и Telegram", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Домашка из WhatsApp и Telegram",
+                        style = MaterialTheme.typography.titleSmall
+                    )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "Приложение читает уведомления выбранных чатов, находит ДЗ и сроки и предлагает задачи. " +
                             "Тексты остаются на телефоне.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(10.dp))
                     SwitchRow(
                         "Ловить ДЗ из чатов",
                         "Только выбранные мессенджеры",
-                        Store.watchChats,
+                        Store.watchChats
                     ) { Store.updateWatchChats(it) }
 
                     val listenerOn = androidx.core.app.NotificationManagerCompat
                         .getEnabledListenerPackages(ctx).contains(ctx.packageName)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        if (listenerOn) "Доступ к уведомлениям: разрешён"
-                        else "Доступ к уведомлениям: выключен",
+                        if (listenerOn) {
+                            "Доступ к уведомлениям: разрешён"
+                        } else {
+                            "Доступ к уведомлениям: выключен"
+                        },
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (listenerOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                        color = if (listenerOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                     )
                     if (!listenerOn) {
                         Spacer(Modifier.height(6.dp))
@@ -647,17 +756,19 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             modifier = Modifier.clickable {
                                 runCatching {
                                     ctx.startActivity(
-                                        Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+                                        Intent(
+                                            android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS
+                                        )
                                     )
                                 }
-                            },
+                            }
                         )
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(
                         "Чаты:",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(6.dp))
                     val apps = listOf(
@@ -665,11 +776,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         "org.telegram.messenger" to "Telegram",
                         "com.viber.voip" to "Viber",
                         "com.vkontakte.android" to "VK",
-                        "com.discord" to "Discord",
+                        "com.discord" to "Discord"
                     )
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         apps.forEach { (pkg, name) ->
                             val on = pkg in Store.watchedPkgs
@@ -688,14 +799,19 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                             MaterialTheme.colorScheme.primary
                                         } else {
                                             MaterialTheme.colorScheme.surfaceVariant
-                                        },
+                                        }
                                     )
                                     .clickable {
                                         Store.updateWatched(
-                                            if (on) Store.watchedPkgs - pkg else Store.watchedPkgs + pkg,
+                                            if (on) {
+                                                Store.watchedPkgs - pkg
+                                            } else {
+                                                Store.watchedPkgs +
+                                                    pkg
+                                            }
                                         )
                                     }
-                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                    .padding(horizontal = 12.dp, vertical = 7.dp)
                             )
                         }
                     }
@@ -709,17 +825,24 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             .background(MaterialTheme.colorScheme.primaryContainer)
                             .clickable {
                                 runCatching {
-                                    importChat.launch(arrayOf("text/plain", "application/json", "text/html", "*/*"))
+                                    importChat.launch(
+                                        arrayOf(
+                                            "text/plain",
+                                            "application/json",
+                                            "text/html",
+                                            "*/*"
+                                        )
+                                    )
                                 }
                             }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                     )
                     if (chatResult.isNotEmpty()) {
                         Spacer(Modifier.height(6.dp))
                         Text(
                             chatResult,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -733,7 +856,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 Text(
                     "Свой бот вместо экспорта переписки.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
                 var token by remember { mutableStateOf(Store.telegramToken) }
@@ -744,13 +867,13 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     Text(
                         "Бот в группе сам присылает сообщения в приложение — без уведомлений и экспорта.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "1. @BotFather → /newbot → скопируй токен\n2. /setprivacy → Disable, иначе бот не видит переписку\n3. Добавь бота в группу",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(10.dp))
                     ParyTextField(token, { token = it }, "Токен бота")
@@ -775,11 +898,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                             }
                                             checkMsg = r.value?.let { "@$it на связи" } ?: r.error
                                             Store.updateTelegramStatus(checkMsg)
-                                            if (r.value != null) Store.updateTelegram(t, Store.telegramAuto)
+                                            if (r.value !=
+                                                null
+                                            ) {
+                                                Store.updateTelegram(t, Store.telegramAuto)
+                                            }
                                         }
                                     }
                                 }
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
                         )
                         Text(
                             "@BotFather",
@@ -793,19 +920,19 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                         ctx.startActivity(
                                             Intent(
                                                 Intent.ACTION_VIEW,
-                                                android.net.Uri.parse("https://t.me/BotFather"),
-                                            ),
+                                                android.net.Uri.parse("https://t.me/BotFather")
+                                            )
                                         )
                                     }
                                 }
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
                         )
                     }
                     Spacer(Modifier.height(10.dp))
                     SwitchRow(
                         "Забирать сообщения автоматически",
                         "Каждые 15 минут в фоне",
-                        Store.telegramAuto,
+                        Store.telegramAuto
                     ) {
                         Store.updateTelegram(token.ifBlank { Store.telegramToken }, it)
                         Sync.refreshAsync(ctx)
@@ -821,7 +948,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         Text(
                             checkMsg,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -835,7 +962,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 Text(
                     "Резервная копия на телефоне и действия, которые заменяют данные.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
                 ParyCard {
@@ -844,13 +971,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     Text(
                         "Добавь расписание из календаря университета (.ics). Импортируются повторяющиеся еженедельные занятия; ручные пары и данные Platonus сохраняются.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(8.dp))
                     TextButton(
                         onClick = {
-                            calendarImportLauncher.launch(arrayOf("text/calendar", "application/ics", "text/plain", "*/*"))
-                        },
+                            calendarImportLauncher.launch(
+                                arrayOf("text/calendar", "application/ics", "text/plain", "*/*")
+                            )
+                        }
                     ) {
                         Text("Выбрать файл .ics")
                     }
@@ -862,7 +991,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     Text(
                         "Расписание, задачи, оценки и отметки сохраняются только на телефоне. Можно отправить копию себе.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -876,9 +1005,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 putExtra(Intent.EXTRA_TEXT, Store.exportJson())
                             }
                             runCatching {
-                                ctx.startActivity(Intent.createChooser(send, "Куда отправить копию"))
+                                ctx.startActivity(
+                                    Intent.createChooser(send, "Куда отправить копию")
+                                )
                             }
-                        },
+                        }
                     )
                 }
                 Spacer(Modifier.height(12.dp))
@@ -887,13 +1018,13 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     Text(
                         "Опасные действия",
                         style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        color = MaterialTheme.colorScheme.onErrorContainer
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "Загрузка копии заменит задачи, оценки и отметки. Сброс удалит все данные приложения.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f),
+                        color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
@@ -906,11 +1037,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             .clickable {
                                 runCatching {
                                     importLauncher.launch(
-                                        arrayOf("application/json", "text/plain", "*/*"),
+                                        arrayOf("application/json", "text/plain", "*/*")
                                     )
                                 }
                             }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                     )
                     if (Build.VERSION.SDK_INT >= 33) {
                         Spacer(Modifier.height(6.dp))
@@ -924,12 +1055,18 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 .clickable {
                                     runCatching {
                                         ctx.startActivity(
-                                            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                                                .setData(android.net.Uri.parse("package:${ctx.packageName}")),
+                                            Intent(
+                                                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+                                            )
+                                                .setData(
+                                                    android.net.Uri.parse(
+                                                        "package:${ctx.packageName}"
+                                                    )
+                                                )
                                         )
                                     }
                                 }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
                         )
                     }
                 }
@@ -943,7 +1080,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 Text(
                     "Версия приложения.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
                 ParyCard {
@@ -955,7 +1092,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     Text(
                         "Пары · версия $version\nСделано для учёбы: расписание, напоминания и автоматизация.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -967,17 +1104,29 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             name = Store.profileName,
             group = Store.profileGroup,
             onDismiss = { editProfile = false },
-            onSave = { n, g -> Store.setProfile(n, g); editProfile = false },
+            onSave = { n, g ->
+                Store.setProfile(n, g)
+                editProfile = false
+            }
         )
     }
 }
 
 @Composable
-private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit
+) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         Spacer(Modifier.width(8.dp))
         Switch(checked = checked, onCheckedChange = onChange)
@@ -988,7 +1137,11 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChang
 private fun Stepper(label: String, value: String, minus: () -> Unit, plus: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Text(value, style = MaterialTheme.typography.titleMedium)
         }
         StepperButton("−", minus)
@@ -1005,14 +1158,19 @@ private fun StepperButton(text: String, onClick: () -> Unit) {
             .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium)
     }
 }
 
 @Composable
-private fun ProfileDialog(name: String, group: String, onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
+private fun ProfileDialog(
+    name: String,
+    group: String,
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit
+) {
     var n by remember { mutableStateOf(name) }
     var g by remember { mutableStateOf(group) }
     Dialog(onDismissRequest = onDismiss) {
@@ -1032,9 +1190,12 @@ private fun ProfileDialog(name: String, group: String, onDismiss: () -> Unit, on
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier
-                            .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)
+                            .background(
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.shapes.small
+                            )
                             .clickable { onSave(n.trim(), g.trim()) }
-                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                            .padding(horizontal = 18.dp, vertical = 10.dp)
                     )
                 }
             }
@@ -1061,7 +1222,12 @@ private fun PlatonusCard() {
     ParyCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("PLATONUS / 01", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text(
+                    "PLATONUS / 01",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
                 Text("Подключение к вузу", style = MaterialTheme.typography.titleLarge)
             }
             Box(
@@ -1070,8 +1236,8 @@ private fun PlatonusCard() {
                         true -> extra.success.copy(alpha = 0.14f)
                         false -> extra.danger.copy(alpha = 0.13f)
                         null -> MaterialTheme.colorScheme.surfaceVariant
-                    },
-                ).padding(horizontal = 10.dp, vertical = 6.dp),
+                    }
+                ).padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
                 Text(
                     when (connectionOk) {
@@ -1085,7 +1251,7 @@ private fun PlatonusCard() {
                         false -> extra.danger
                         null -> MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -1093,7 +1259,7 @@ private fun PlatonusCard() {
         Text(
             "Укажи адрес личного кабинета и данные для входа. Pary проверит авторизацию, затем загрузит расписание, журнал, задания и посещаемость.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(12.dp))
         ParyTextField(url, { url = it }, "Адрес Platonus · например platonus.university.kz")
@@ -1111,9 +1277,13 @@ private fun PlatonusCard() {
                 connectionOk = null
                 scope.launch {
                     try {
-                        val out = withContext(Dispatchers.IO) { PlatonusFullSync.fetch(url, login, pass) }
-                        val hasData = out.lessons != null || out.subjects != null ||
-                            out.tasks != null || out.attendance != null || out.gpa.isNotBlank()
+                        val out =
+                            withContext(Dispatchers.IO) { PlatonusFullSync.fetch(url, login, pass) }
+                        val hasData = out.lessons != null ||
+                            out.subjects != null ||
+                            out.tasks != null ||
+                            out.attendance != null ||
+                            out.gpa.isNotBlank()
                         val authenticated = out.message.startsWith("Авторизация успешна")
                         result = out.message
                         connectionOk = authenticated || hasData
@@ -1131,7 +1301,8 @@ private fun PlatonusCard() {
                             Sync.refreshAsync(ctx)
                         }
                     } catch (e: Exception) {
-                        result = "Не удалось завершить синхронизацию: ${e.message ?: "неизвестная ошибка"}"
+                        result =
+                            "Не удалось завершить синхронизацию: ${e.message ?: "неизвестная ошибка"}"
                         connectionOk = false
                         Store.updatePlatonusStatus(result)
                     } finally {
@@ -1139,7 +1310,8 @@ private fun PlatonusCard() {
                             val persisted = withContext(Dispatchers.IO) { Store.flushPersistence() }
                             if (!persisted) {
                                 connectionOk = false
-                                result = "$result\nЛокальное сохранение не подтверждено. Проверь защищённое хранилище и повтори попытку."
+                                result =
+                                    "$result\nЛокальное сохранение не подтверждено. Проверь защищённое хранилище и повтори попытку."
                             }
                         } finally {
                             busy = false
@@ -1147,10 +1319,14 @@ private fun PlatonusCard() {
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             if (busy) {
-                CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                CircularProgressIndicator(
+                    Modifier.size(17.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
                 Spacer(Modifier.width(9.dp))
             }
             Text(if (busy) "СИНХРОНИЗАЦИЯ…" else "СИНХРОНИЗИРОВАТЬ ВСЁ")
@@ -1164,7 +1340,10 @@ private fun PlatonusCard() {
                 connectionOk = null
                 scope.launch {
                     try {
-                        val message = withContext(Dispatchers.IO) { Platonus(url, login, pass).checkConnection() }
+                        val message =
+                            withContext(Dispatchers.IO) {
+                                Platonus(url, login, pass).checkConnection()
+                            }
                         result = message
                         connectionOk = message.startsWith("Подключение подтверждено") ||
                             message.startsWith("Авторизация подтверждена")
@@ -1177,7 +1356,8 @@ private fun PlatonusCard() {
                         try {
                             val persisted = withContext(Dispatchers.IO) { Store.flushPersistence() }
                             if (!persisted) {
-                                result = "$result\nЛокальное сохранение не подтверждено. Проверь защищённое хранилище и повтори попытку."
+                                result =
+                                    "$result\nЛокальное сохранение не подтверждено. Проверь защищённое хранилище и повтори попытку."
                             }
                         } finally {
                             busy = false
@@ -1185,7 +1365,7 @@ private fun PlatonusCard() {
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text("ПРОВЕРИТЬ ПОДКЛЮЧЕНИЕ")
         }
@@ -1198,33 +1378,63 @@ private fun PlatonusCard() {
                     true -> extra.success
                     false -> extra.danger
                     null -> MaterialTheme.colorScheme.onSurfaceVariant
-                },
+                }
             )
         }
         if (last > 0 || imported > 0 || Store.journal.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text(imported.toString(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                    Text("пар из Platonus", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        imported.toString(),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        "пар из Platonus",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(Store.journal.size.toString(), style = MaterialTheme.typography.headlineSmall, color = extra.success)
-                    Text("предметов в журнале", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        Store.journal.size.toString(),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = extra.success
+                    )
+                    Text(
+                        "предметов в журнале",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(Store.tasks.count { it.source == "platonus" }.toString(), style = MaterialTheme.typography.headlineSmall, color = extra.warning)
-                    Text("заданий", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        Store.tasks.count {
+                            it.source == "platonus"
+                        }.toString(),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = extra.warning
+                    )
+                    Text(
+                        "заданий",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             if (last > 0) {
                 Text(
                     "Последнее обновление: " + runCatching {
-                        java.time.Instant.ofEpochMilli(last).atZone(java.time.ZoneId.systemDefault())
-                            .format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy · HH:mm"))
+                        java.time.Instant.ofEpochMilli(
+                            last
+                        ).atZone(java.time.ZoneId.systemDefault())
+                            .format(
+                                java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy · HH:mm")
+                            )
                     }.getOrDefault("—"),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -1232,7 +1442,7 @@ private fun PlatonusCard() {
         Text(
             "После первого успешного импорта Pary будет обновлять данные в фоне примерно каждые 6 часов. Пароль хранится на устройстве в зашифрованном виде.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         TextButton(
             enabled = !busy,
@@ -1251,7 +1461,7 @@ private fun PlatonusCard() {
                         busy = false
                     }
                 }
-            },
+            }
         ) { Text("Диагностика подключения") }
         if (diag.isNotEmpty()) {
             TextButton(onClick = { showDiag = !showDiag }) {
@@ -1259,7 +1469,11 @@ private fun PlatonusCard() {
             }
             if (showDiag) {
                 androidx.compose.foundation.text.selection.SelectionContainer {
-                    Text(diag, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        diag,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -1271,7 +1485,8 @@ private fun PlatonusCard() {
                 result = "Загружаю оценки…"
                 scope.launch {
                     try {
-                        val out = withContext(Dispatchers.IO) { PlatonusGrades.fetch(url, login, pass) }
+                        val out =
+                            withContext(Dispatchers.IO) { PlatonusGrades.fetch(url, login, pass) }
                         result = out.message
                         connectionOk = out.subjects != null
                         Store.updatePlatonusStatus(out.message)
@@ -1286,7 +1501,7 @@ private fun PlatonusCard() {
                         busy = false
                     }
                 }
-            },
+            }
         ) { Text("ЗАГРУЗИТЬ ОЦЕНКИ ОТДЕЛЬНО") }
     }
 }

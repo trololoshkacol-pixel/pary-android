@@ -7,13 +7,13 @@ import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
 /** Пара с отметкой посещаемости: ключ — «дата@HH:MM». */
-data class Att(
-    val key: String = "",
-    val present: Boolean = true,
-    val subject: String = "",
-) {
-    val date: LocalDate? get() = key.substringBefore("@").let { runCatching { LocalDate.parse(it) }.getOrNull() }
-    val time: LocalTime? get() = key.substringAfter("@", "").let { runCatching { LocalTime.parse(it) }.getOrNull() }
+data class Att(val key: String = "", val present: Boolean = true, val subject: String = "") {
+    val date: LocalDate? get() = key.substringBefore("@").let {
+        runCatching { LocalDate.parse(it) }.getOrNull()
+    }
+    val time: LocalTime? get() = key.substringAfter("@", "").let {
+        runCatching { LocalTime.parse(it) }.getOrNull()
+    }
 }
 
 data class AttendanceDayStats(val date: LocalDate, val present: Int, val missed: Int) {
@@ -31,7 +31,7 @@ data class GpaTrendPoint(
     val date: LocalDate,
     val gpa: Double?,
     val completedSubjects: Int,
-    val credits: Int,
+    val credits: Int
 )
 
 enum class TaskBucket { OVERDUE, TODAY, TOMORROW, LATER, DONE }
@@ -52,23 +52,31 @@ object Logic {
         return if (Math.floorMod(weeks, 2L) == 0L) base else flip(base)
     }
 
-    fun lessonsOn(all: List<Lesson>, date: LocalDate, parity: Parity): List<Lesson> =
-        all.filter { it.day == date.dayOfWeek.value - 1 && (it.parity == Parity.BOTH || it.parity == parity) }
-            .sortedWith(compareBy({ it.start }, { it.end }))
+    fun lessonsOn(all: List<Lesson>, date: LocalDate, parity: Parity): List<Lesson> = all.filter {
+        it.day == date.dayOfWeek.value - 1 &&
+            (it.parity == Parity.BOTH || it.parity == parity)
+    }
+        .sortedWith(compareBy({ it.start }, { it.end }))
 
     /** Непрерывные «тихие» отрезки дня: короткие перерывы между парами не растягивают тишину. */
     fun silentSpans(day: List<Lesson>, gapMin: Long = 40): List<Pair<LocalTime, LocalTime>> {
-        val quietLessons = day.filter { it.quiet && it.start.isBefore(it.end) }.sortedBy { it.start }
-        val nonQuietLessons = day.filter { !it.quiet && it.start.isBefore(it.end) }.sortedBy { it.start }
+        val quietLessons = day.filter {
+            it.quiet && it.start.isBefore(it.end)
+        }.sortedBy { it.start }
+        val nonQuietLessons = day.filter {
+            !it.quiet && it.start.isBefore(it.end)
+        }.sortedBy { it.start }
 
         // Merge nearby quiet lessons only when no non-quiet lesson occupies the gap.
         val merged = mutableListOf<Pair<LocalTime, LocalTime>>()
         for (lesson in quietLessons) {
             val last = merged.lastOrNull()
-            val blockedGap = last != null && nonQuietLessons.any { blocker ->
-                blocker.start.isBefore(lesson.start) && blocker.end.isAfter(last.second)
-            }
-            if (last != null && !blockedGap &&
+            val blockedGap = last != null &&
+                nonQuietLessons.any { blocker ->
+                    blocker.start.isBefore(lesson.start) && blocker.end.isAfter(last.second)
+                }
+            if (last != null &&
+                !blockedGap &&
                 Duration.between(last.second, lesson.start).toMinutes() <= gapMin
             ) {
                 merged[merged.lastIndex] = last.first to maxOf(last.second, lesson.end)
@@ -94,15 +102,16 @@ object Logic {
         return result.filter { it.first.isBefore(it.second) }
     }
 
-    fun currentLesson(day: List<Lesson>, now: LocalDateTime): Lesson? =
-        day.asSequence()
-            .sortedBy { it.start }
-            .firstOrNull { !it.start.isAfter(now.toLocalTime()) && now.toLocalTime().isBefore(it.end) }
+    fun currentLesson(day: List<Lesson>, now: LocalDateTime): Lesson? = day.asSequence()
+        .sortedBy { it.start }
+        .firstOrNull {
+            !it.start.isAfter(now.toLocalTime()) &&
+                now.toLocalTime().isBefore(it.end)
+        }
 
-    fun nextLesson(day: List<Lesson>, now: LocalDateTime): Lesson? =
-        day.asSequence()
-            .filter { it.start.isAfter(now.toLocalTime()) }
-            .minByOrNull { it.start }
+    fun nextLesson(day: List<Lesson>, now: LocalDateTime): Lesson? = day.asSequence()
+        .filter { it.start.isAfter(now.toLocalTime()) }
+        .minByOrNull { it.start }
 
     fun subjects(all: List<Lesson>): List<String> =
         all.map { it.subject }.filter { it.isNotBlank() }.distinct().sorted()
@@ -124,21 +133,27 @@ object Logic {
      */
     fun attendanceSummary(
         manual: Collection<Att>,
-        imported: Collection<PlatonusAttendance>,
+        imported: Collection<PlatonusAttendance>
     ): AttendanceSummaryStats {
         val byLesson = linkedMapOf<Pair<String, String>, Boolean>()
         imported.forEach { byLesson[it.key to it.subject] = it.present }
         manual.forEach { byLesson[it.key to it.subject] = it.present }
         return AttendanceSummaryStats(
             present = byLesson.values.count { it },
-            missed = byLesson.values.count { !it },
+            missed = byLesson.values.count { !it }
         )
     }
 
     /** Статистика по календарным дням; пустые дни сохраняются, некорректные ключи игнорируются. */
-    fun attendanceTrend(attendance: Collection<Att>, from: LocalDate, days: Int): List<AttendanceDayStats> {
+    fun attendanceTrend(
+        attendance: Collection<Att>,
+        from: LocalDate,
+        days: Int
+    ): List<AttendanceDayStats> {
         if (days <= 0) return emptyList()
-        val grouped = attendance.mapNotNull { record -> record.date?.let { it to record } }.groupBy({ it.first }, { it.second })
+        val grouped = attendance.mapNotNull { record ->
+            record.date?.let { it to record }
+        }.groupBy({ it.first }, { it.second })
         return (0 until days).map { offset ->
             val date = from.plusDays(offset.toLong())
             val records = grouped[date].orEmpty()
@@ -172,8 +187,11 @@ object Logic {
 
     fun sortedTasks(tasks: List<Task>, now: LocalDateTime): List<Task> {
         val order = mapOf(
-            TaskBucket.OVERDUE to 0, TaskBucket.TODAY to 1,
-            TaskBucket.TOMORROW to 2, TaskBucket.LATER to 3, TaskBucket.DONE to 4,
+            TaskBucket.OVERDUE to 0,
+            TaskBucket.TODAY to 1,
+            TaskBucket.TOMORROW to 2,
+            TaskBucket.LATER to 3,
+            TaskBucket.DONE to 4
         )
         return tasks.sortedWith(
             compareBy<Task> { order[bucketOf(it, now)] ?: 5 }
@@ -217,7 +235,7 @@ object Logic {
                     done = previousTask.done,
                     remindMin = previousTask.remindMin,
                     note = previousTask.note.ifBlank { task.note },
-                    source = source,
+                    source = source
                 )
             }
         }
@@ -228,7 +246,11 @@ object Logic {
     }
 
     /** Refreshes provider schedule fields without resetting a user's per-lesson quiet setting. */
-    fun mergeImportedLessons(existing: List<Lesson>, incoming: List<Lesson>, source: String): List<Lesson> {
+    fun mergeImportedLessons(
+        existing: List<Lesson>,
+        incoming: List<Lesson>,
+        source: String
+    ): List<Lesson> {
         val otherLessons = existing.filterNot { it.source == source }
         val existingKeys = otherLessons.map(::lessonDuplicateKey).toSet()
         val previous = existing.filter { it.source == source }
@@ -267,7 +289,7 @@ object Logic {
         lesson.day.toString(),
         lesson.parity.key,
         lesson.start.toString(),
-        lesson.name.trim().lowercase(),
+        lesson.name.trim().lowercase()
     ).joinToString("|")
 
     private fun lessonDuplicateKey(lesson: Lesson): String = listOf(
@@ -276,23 +298,23 @@ object Logic {
         lesson.start.toString(),
         lesson.end.toString(),
         lesson.name.trim().lowercase(),
-        lesson.room.trim().lowercase(),
+        lesson.room.trim().lowercase()
     ).joinToString("|")
 
     private fun lessonFallbackKey(lesson: Lesson): String = listOf(
         lesson.name.trim().lowercase(),
-        lesson.teacher.trim().lowercase(),
+        lesson.teacher.trim().lowercase()
     ).joinToString("|")
 
     private fun taskIdentityKey(task: Task): String = listOf(
         task.title.trim().lowercase(),
         task.subject.trim().lowercase(),
-        task.due?.toString().orEmpty(),
+        task.due?.toString().orEmpty()
     ).joinToString("|")
 
     private fun taskTitleSubjectKey(task: Task): String = listOf(
         task.title.trim().lowercase(),
-        task.subject.trim().lowercase(),
+        task.subject.trim().lowercase()
     ).joinToString("|")
 
     fun humanLeft(target: LocalDateTime, now: LocalDateTime): String {
@@ -316,7 +338,6 @@ object Logic {
         else -> "$min мин"
     }
 
-
     // ---------- кредитный журнал и расчёт итогов ----------
 
     fun assessmentAverage(records: List<AssessmentRecord>, kind: AssessmentKind): Double? {
@@ -332,7 +353,7 @@ object Logic {
         val parts = listOf(
             assessmentAverage(subject.records, AssessmentKind.RATING1) to subject.rating1Weight,
             assessmentAverage(subject.records, AssessmentKind.RATING2) to subject.rating2Weight,
-            assessmentAverage(subject.records, AssessmentKind.EXAM) to subject.examWeight,
+            assessmentAverage(subject.records, AssessmentKind.EXAM) to subject.examWeight
         ).filter { it.first != null && it.second > 0 }
         val weight = parts.sumOf { it.second }
         if (weight == 0) return null
@@ -344,7 +365,7 @@ object Logic {
         val weights = listOf(
             AssessmentKind.RATING1 to subject.rating1Weight,
             AssessmentKind.RATING2 to subject.rating2Weight,
-            AssessmentKind.EXAM to subject.examWeight,
+            AssessmentKind.EXAM to subject.examWeight
         )
         if (weights.sumOf { it.second } != 100) return null
         val parts = weights.map { (kind, weight) ->
@@ -356,12 +377,27 @@ object Logic {
     }
 
     fun requiredExamPercent(subject: GradebookSubject, targetPercent: Double): Double? {
-        if (subject.examWeight <= 0 || subject.rating1Weight + subject.rating2Weight + subject.examWeight != 100) return null
+        if (subject.examWeight <= 0 ||
+            subject.rating1Weight + subject.rating2Weight + subject.examWeight != 100
+        ) {
+            return null
+        }
         val r1 = assessmentAverage(subject.records, AssessmentKind.RATING1)
         val r2 = assessmentAverage(subject.records, AssessmentKind.RATING2)
-        if ((subject.rating1Weight > 0 && r1 == null) || (subject.rating2Weight > 0 && r2 == null)) return null
+        if ((subject.rating1Weight > 0 && r1 == null) ||
+            (subject.rating2Weight > 0 && r2 == null)
+        ) {
+            return null
+        }
         val earned = (r1 ?: 0.0) * subject.rating1Weight + (r2 ?: 0.0) * subject.rating2Weight
-        return ((targetPercent.coerceIn(0.0, 100.0) * 100.0 - earned) / subject.examWeight).coerceAtLeast(0.0)
+        return (
+            (
+                targetPercent.coerceIn(
+                    0.0,
+                    100.0
+                ) * 100.0 - earned
+                ) / subject.examWeight
+            ).coerceAtLeast(0.0)
     }
 
     /** Типовая буквенная шкала 4.0; пороги подлежат настройке под регламент вуза. */
@@ -389,7 +425,10 @@ object Logic {
         }
         val credits = completed.sumOf { it.first.credits }
         if (credits <= 0) return null
-        return completed.sumOf { (subject, percent) -> letterGrade(percent).second * subject.credits } / credits
+        return completed.sumOf { (subject, percent) ->
+            letterGrade(percent).second * subject.credits
+        } /
+            credits
     }
 
     /**
@@ -399,7 +438,7 @@ object Logic {
     fun gradebookGpaTrend(
         subjects: List<GradebookSubject>,
         endDate: LocalDate,
-        weeks: Int,
+        weeks: Int
     ): List<GpaTrendPoint> {
         if (weeks <= 0) return emptyList()
         return (weeks - 1 downTo 0).map { weeksBack ->
@@ -413,7 +452,7 @@ object Logic {
                 date = date,
                 gpa = weightedGpa(asOfSubjects),
                 completedSubjects = completed.size,
-                credits = credits,
+                credits = credits
             )
         }
     }

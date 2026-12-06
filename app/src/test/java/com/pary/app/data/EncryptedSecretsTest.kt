@@ -30,7 +30,7 @@ class EncryptedSecretsTest {
             platonusPassword = "new-password",
             encrypt = { "enc:$it" },
             telegramFallbackCiphertext = "enc:unreadable-telegram",
-            platonusFallbackCiphertext = "enc:old-platonus",
+            platonusFallbackCiphertext = "enc:old-platonus"
         )
         assertTrue(result.isSuccess)
         assertEquals("enc:unreadable-telegram", result.getOrThrow().telegramToken)
@@ -42,7 +42,7 @@ class EncryptedSecretsTest {
         val result = encryptSecrets(
             telegramToken = "",
             platonusPassword = "",
-            encrypt = { error("Blank credentials must not be encrypted") },
+            encrypt = { error("Blank credentials must not be encrypted") }
         )
         assertTrue(result.isSuccess)
         assertNull(result.getOrThrow().telegramToken)
@@ -62,12 +62,13 @@ class EncryptedSecretsTest {
     fun emptyCiphertextIsRejected() {
         assertFalse(encryptSecrets("telegram-token", "") { "" }.isSuccess)
     }
+
     @Test
     fun blankCredentialUpdatePreservesUnreadableCiphertext() {
         val result = updateCredential(
             currentPlaintext = "",
             fallbackCiphertext = "enc:unreadable-platonus",
-            proposedValue = "",
+            proposedValue = ""
         )
         assertEquals("", result.plaintext)
         assertEquals("enc:unreadable-platonus", result.fallbackCiphertext)
@@ -78,7 +79,7 @@ class EncryptedSecretsTest {
         val result = updateCredential(
             currentPlaintext = "",
             fallbackCiphertext = "enc:unreadable-platonus",
-            proposedValue = "   ",
+            proposedValue = "   "
         )
         assertEquals("   ", result.plaintext)
         assertNull(result.fallbackCiphertext)
@@ -89,7 +90,7 @@ class EncryptedSecretsTest {
         val result = updateCredential(
             currentPlaintext = "",
             fallbackCiphertext = "enc:unreadable-platonus",
-            proposedValue = "  new-password  ",
+            proposedValue = "  new-password  "
         )
         assertEquals("  new-password  ", result.plaintext)
         assertNull(result.fallbackCiphertext)
@@ -100,10 +101,9 @@ class EncryptedSecretsTest {
         val result = updateCredential(
             currentPlaintext = "",
             fallbackCiphertext = "enc:unreadable-platonus",
-            proposedValue = "new-password",
+            proposedValue = "new-password"
         )
         assertEquals("new-password", result.plaintext)
         assertNull(result.fallbackCiphertext)
     }
-
 }

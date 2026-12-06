@@ -23,9 +23,15 @@ object TaskPlanner {
                 val reason = when {
                     timeUntilDue?.isNegative == true -> "Срок уже прошёл"
                     timeUntilDue == Duration.ZERO -> "Срок наступил сейчас"
-                    timeUntilDue != null && timeUntilDue <= Duration.ofHours(24) -> "Срок наступит в течение суток"
+                    timeUntilDue != null &&
+                        timeUntilDue <= Duration.ofHours(
+                            24
+                        ) -> "Срок наступит в течение суток"
                     priority == 2 -> "Высокий приоритет"
-                    timeUntilDue != null && timeUntilDue <= Duration.ofHours(72) -> "Срок наступит в ближайшие три дня"
+                    timeUntilDue != null &&
+                        timeUntilDue <= Duration.ofHours(
+                            72
+                        ) -> "Срок наступит в ближайшие три дня"
                     else -> "Можно запланировать позже"
                 }
                 PlannedTask(task, score, reason)
@@ -33,7 +39,7 @@ object TaskPlanner {
             .sortedWith(
                 compareByDescending<PlannedTask> { it.score }
                     .thenBy { it.task.due ?: LocalDateTime.MAX }
-                    .thenBy { it.task.id },
+                    .thenBy { it.task.id }
             )
             .toList()
 }

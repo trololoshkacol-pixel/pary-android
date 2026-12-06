@@ -1,11 +1,11 @@
 package com.pary.app.data
 
-import org.json.JSONArray
-import org.json.JSONObject
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.concurrent.atomic.AtomicLong
+import org.json.JSONArray
+import org.json.JSONObject
 
 private val idGen = AtomicLong(System.currentTimeMillis())
 
@@ -26,7 +26,9 @@ object AppDefaults {
 
 /** b — каждую неделю, n — числитель, d — знаменатель. */
 enum class Parity(val key: String) {
-    BOTH("b"), NUM("n"), DEN("d");
+    BOTH("b"),
+    NUM("n"),
+    DEN("d");
 
     companion object {
         fun ofKey(k: String?): Parity = entries.firstOrNull { it.key == k } ?: BOTH
@@ -44,14 +46,14 @@ data class Lesson(
     val teacher: String = "",
     val quiet: Boolean = true,
     /** manual — добавлено руками, platonus — загружено из Платонуса. */
-    val source: String = "manual",
+    val source: String = "manual"
 ) {
     val subject: String get() = name.substringBefore(" (").trim()
 
     val minutes: Int
         get() = ((end.toSecondOfDay() - start.toSecondOfDay()) / 60).coerceAtLeast(0)
 
-    fun keyOn(date: LocalDate): String = "${date}@${start}"
+    fun keyOn(date: LocalDate): String = "$date@$start"
 }
 
 data class Task(
@@ -64,7 +66,7 @@ data class Task(
     val done: Boolean = false,
     val remindMin: Int = 60,
     val note: String = "",
-    val source: String = "manual",
+    val source: String = "manual"
 ) {
     fun remindAt(): LocalDateTime? = due?.minusMinutes(remindMin.toLong())
 }
@@ -74,7 +76,7 @@ data class Grade(
     val subject: String = "",
     val value: Int = 5,
     val date: LocalDate = LocalDate.now(),
-    val note: String = "",
+    val note: String = ""
 )
 
 data class Exam(
@@ -83,34 +85,35 @@ data class Exam(
     val at: LocalDateTime = LocalDateTime.now(),
     val room: String = "",
     val note: String = "",
-    val passed: Boolean = false,
+    val passed: Boolean = false
 )
 
 data class Note(
     val id: Long = newId(),
     val subject: String = "",
     val text: String = "",
-    val at: LocalDateTime = LocalDateTime.now(),
+    val at: LocalDateTime = LocalDateTime.now()
 )
 
 /** A completed focus interval, retained for weekly productivity history. */
 data class FocusSession(
     val id: Long = newId(),
     val completedAt: LocalDateTime = LocalDateTime.now(),
-    val minutes: Int = 25,
+    val minutes: Int = 25
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("at", completedAt.toString()).put("minutes", minutes)
 
     companion object {
         fun from(o: JSONObject): FocusSession? {
-            val completedAt = runCatching { LocalDateTime.parse(o.optString("at")) }.getOrNull() ?: return null
+            val completedAt =
+                runCatching { LocalDateTime.parse(o.optString("at")) }.getOrNull() ?: return null
             val minutes = o.optInt("minutes", 0)
             if (minutes !in 1..240) return null
             return FocusSession(
                 id = o.optLong("id", newId()),
                 completedAt = completedAt,
-                minutes = minutes,
+                minutes = minutes
             )
         }
     }
@@ -133,7 +136,7 @@ fun lessonFrom(o: JSONObject): Lesson = Lesson(
     room = o.optString("r", ""),
     teacher = o.optString("t", ""),
     quiet = o.optBoolean("q", true),
-    source = o.optString("src", "manual"),
+    source = o.optString("src", "manual")
 )
 
 fun Task.toJson(): JSONObject = JSONObject()
@@ -152,7 +155,7 @@ fun taskFrom(o: JSONObject): Task = Task(
     done = o.optBoolean("done", false),
     remindMin = o.optInt("remind", 60),
     note = o.optString("note", ""),
-    source = o.optString("source", "manual"),
+    source = o.optString("source", "manual")
 )
 
 fun Grade.toJson(): JSONObject = JSONObject()
@@ -164,7 +167,7 @@ fun gradeFrom(o: JSONObject): Grade = Grade(
     subject = o.optString("subject", ""),
     value = o.optInt("value", 5).coerceIn(1, 5),
     date = runCatching { LocalDate.parse(o.optString("date")) }.getOrDefault(LocalDate.now()),
-    note = o.optString("note", ""),
+    note = o.optString("note", "")
 )
 
 fun Exam.toJson(): JSONObject = JSONObject()
@@ -177,7 +180,7 @@ fun examFrom(o: JSONObject): Exam = Exam(
     at = runCatching { LocalDateTime.parse(o.optString("at")) }.getOrDefault(LocalDateTime.now()),
     room = o.optString("room", ""),
     note = o.optString("note", ""),
-    passed = o.optBoolean("passed", false),
+    passed = o.optBoolean("passed", false)
 )
 
 fun Note.toJson(): JSONObject = JSONObject()
@@ -187,21 +190,19 @@ fun noteFrom(o: JSONObject): Note = Note(
     id = o.optLong("id", newId()),
     subject = o.optString("subject", ""),
     text = o.optString("text", ""),
-    at = runCatching { LocalDateTime.parse(o.optString("at")) }.getOrDefault(LocalDateTime.now()),
+    at = runCatching { LocalDateTime.parse(o.optString("at")) }.getOrDefault(LocalDateTime.now())
 )
 
 // ---------- журнал Платонуса ----------
 
-data class JournalExam(
-    val title: String = "",
-    val date: String = "",
-    val mark: String = "",
-) {
+data class JournalExam(val title: String = "", val date: String = "", val mark: String = "") {
     fun toJson(): JSONObject = JSONObject().put("t", title).put("d", date).put("m", mark)
 
     companion object {
         fun from(o: JSONObject): JournalExam = JournalExam(
-            o.optString("t"), o.optString("d"), o.optString("m"),
+            o.optString("t"),
+            o.optString("d"),
+            o.optString("m")
         )
     }
 }
@@ -214,7 +215,7 @@ data class JournalSubject(
     val exams: List<JournalExam> = emptyList(),
     /** Цвет предмета из журнала Платонуса: "#RRGGBB" или "#AARRGGBB", пусто — нет. */
     val color: String = "",
-    val remoteId: String = "",
+    val remoteId: String = ""
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("n", name).put("total", total).put("center", center).put("tutors", tutors)
@@ -231,7 +232,7 @@ data class JournalSubject(
             remoteId = o.optString("remoteId"),
             exams = (0 until (o.optJSONArray("exams")?.length() ?: 0)).mapNotNull { i ->
                 o.optJSONArray("exams")?.optJSONObject(i)?.let(JournalExam::from)
-            },
+            }
         )
     }
 }
@@ -244,7 +245,7 @@ data class ChatDraft(
     val chat: String = "",
     val pkg: String = "",
     val at: Long = System.currentTimeMillis(),
-    val due: LocalDateTime? = null,
+    val due: LocalDateTime? = null
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("text", text).put("chat", chat).put("pkg", pkg).put("at", at)
@@ -258,31 +259,35 @@ data class ChatDraft(
             pkg = o.optString("pkg"),
             at = o.optLong("at", 0L),
             due = o.optString("due").takeIf { it.isNotBlank() }
-                ?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() },
+                ?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
         )
     }
 }
-
 
 data class PlatonusAttendance(
     val key: String,
     val subject: String,
     val present: Boolean,
-    val status: String = "",
+    val status: String = ""
 ) {
-    fun toJson(): JSONObject = JSONObject().put("k", key).put("s", subject).put("p", present).put("status", status)
+    fun toJson(): JSONObject =
+        JSONObject().put("k", key).put("s", subject).put("p", present).put("status", status)
     companion object {
-        fun from(o: JSONObject) = PlatonusAttendance(o.optString("k"), o.optString("s"), o.optBoolean("p"), o.optString("status"))
+        fun from(o: JSONObject) = PlatonusAttendance(
+            o.optString("k"),
+            o.optString("s"),
+            o.optBoolean("p"),
+            o.optString("status")
+        )
     }
 }
-
 
 // ---------- ручной кредитный журнал ----------
 
 enum class AssessmentKind(val key: String, val label: String) {
     RATING1("r1", "Рубежный контроль 1"),
     RATING2("r2", "Рубежный контроль 2"),
-    EXAM("exam", "Экзамен"),
+    EXAM("exam", "Экзамен")
 }
 
 data class AssessmentRecord(
@@ -292,9 +297,15 @@ data class AssessmentRecord(
     val score: Double = 0.0,
     val maxScore: Double = 100.0,
     val date: LocalDate = LocalDate.now(),
-    val note: String = "",
+    val note: String = ""
 ) {
-    val percent: Double get() = if (maxScore > 0.0) (score / maxScore * 100.0).coerceIn(0.0, 100.0) else 0.0
+    val percent: Double get() = if (maxScore >
+        0.0
+    ) {
+        (score / maxScore * 100.0).coerceIn(0.0, 100.0)
+    } else {
+        0.0
+    }
 
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("kind", kind.key).put("title", title)
@@ -313,12 +324,16 @@ data class AssessmentRecord(
                 ?: 0.0
             return AssessmentRecord(
                 id = o.optLong("id", newId()),
-                kind = AssessmentKind.entries.firstOrNull { it.key == o.optString("kind") } ?: AssessmentKind.RATING1,
+                kind =
+                AssessmentKind.entries.firstOrNull { it.key == o.optString("kind") }
+                    ?: AssessmentKind.RATING1,
                 title = o.optString("title", ""),
                 score = score,
                 maxScore = maxScore,
-                date = runCatching { LocalDate.parse(o.optString("date")) }.getOrDefault(LocalDate.now()),
-                note = o.optString("note", ""),
+                date = runCatching {
+                    LocalDate.parse(o.optString("date"))
+                }.getOrDefault(LocalDate.now()),
+                note = o.optString("note", "")
             )
         }
     }
@@ -332,7 +347,7 @@ data class GradebookSubject(
     val rating1Weight: Int = 30,
     val rating2Weight: Int = 30,
     val examWeight: Int = 40,
-    val records: List<AssessmentRecord> = emptyList(),
+    val records: List<AssessmentRecord> = emptyList()
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("subject", subject).put("credits", credits)
@@ -349,7 +364,7 @@ data class GradebookSubject(
             examWeight = o.optInt("we", 40).coerceIn(0, 100),
             records = (0 until (o.optJSONArray("records")?.length() ?: 0)).mapNotNull { i ->
                 o.optJSONArray("records")?.optJSONObject(i)?.let(AssessmentRecord::from)
-            },
+            }
         )
     }
 }

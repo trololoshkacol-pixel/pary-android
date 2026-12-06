@@ -31,14 +31,16 @@ class ChatListener : NotificationListenerService() {
 
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
             .ifBlank {
-                extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()?.trim().orEmpty()
+                extras.getCharSequence(
+                    Notification.EXTRA_CONVERSATION_TITLE
+                )?.toString()?.trim().orEmpty()
             }
         val chat = title.ifBlank { appName(s.packageName) }
         val draft = ChatDraft(
             text = body.take(200),
             chat = chat,
             pkg = s.packageName,
-            due = ChatParser.dueFrom(body),
+            due = ChatParser.dueFrom(body)
         )
         if (Store.addChatDraft(draft)) {
             Sync.refreshAsync(applicationContext)

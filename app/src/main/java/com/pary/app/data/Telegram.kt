@@ -1,9 +1,9 @@
 package com.pary.app.data
 
-import org.json.JSONArray
-import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Простой клиент Telegram Bot API: забирает сообщения из групп, где добавлен бот. */
 object TelegramApi {
@@ -13,7 +13,8 @@ object TelegramApi {
 
     private fun call(token: String, method: String, query: String = ""): String? {
         if (token.isBlank()) return null
-        val url = "https://api.telegram.org/bot$token/$method" + if (query.isBlank()) "" else "?$query"
+        val url =
+            "https://api.telegram.org/bot$token/$method" + if (query.isBlank()) "" else "?$query"
         val connection = try {
             (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15000
@@ -36,7 +37,9 @@ object TelegramApi {
     }
 
     fun getMe(token: String): Res<String> {
-        val t = call(token, "getMe") ?: return Res(error = "Telegram не ответил. Проверь токен и интернет")
+        val t =
+            call(token, "getMe")
+                ?: return Res(error = "Telegram не ответил. Проверь токен и интернет")
         val ok = runCatching { JSONObject(t).optBoolean("ok", false) }.getOrDefault(false)
         if (!ok) return Res(error = "Токен не принят Telegram")
         val name = runCatching {
@@ -46,13 +49,18 @@ object TelegramApi {
     }
 
     fun getUpdates(token: String, offset: Long): Res<Pair<List<Update>, Long>> {
-        val q = "timeout=0&allowed_updates=%5B%22message%22%5D" + if (offset > 0) "&offset=$offset" else ""
+        val q =
+            "timeout=0&allowed_updates=%5B%22message%22%5D" +
+                if (offset > 0) "&offset=$offset" else ""
         val t = call(token, "getUpdates", q)
             ?: return Res(error = "Не удалось получить сообщения")
         return parseUpdatesResponse(t, offset)
     }
 
-    internal fun parseUpdatesResponse(response: String, offset: Long): Res<Pair<List<Update>, Long>> {
+    internal fun parseUpdatesResponse(
+        response: String,
+        offset: Long
+    ): Res<Pair<List<Update>, Long>> {
         val root = runCatching { JSONObject(response) }.getOrNull()
             ?: return Res(error = "Неожиданный ответ Telegram")
         if (!root.optBoolean("ok", false)) {

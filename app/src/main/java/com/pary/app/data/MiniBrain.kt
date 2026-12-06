@@ -12,7 +12,7 @@ object MiniBrain {
         "мне", "тебе", "нам", "вам", "они", "она", "оно", "его", "её", "ее",
         "есть", "был", "была", "были", "будет", "будут", "может", "можно",
         "нужно", "надо", "очень", "просто", "сейчас", "потом", "тогда", "там",
-        "тут", "этот", "эта", "эти", "тот", "та", "те", "так", "также",
+        "тут", "этот", "эта", "эти", "тот", "та", "те", "так", "также"
     )
 
     /** Отмена, перенос, «не надо» — сильный минус. */
@@ -26,9 +26,11 @@ object MiniBrain {
         Regex("""не\s+сдава[а-яё]*"""),
         Regex("""не\s+принос[а-яё]*"""),
         Regex("""не\s+дела[ею]м"""),
-        Regex("""отмен(?:а|ы|е|у|ой|ою|я|ят|ю|и|ил|ила|или|ило|яет|яют|яется|яются|ено|ена|ены|ён)(?![а-яё])"""),
+        Regex(
+            """отмен(?:а|ы|е|у|ой|ою|я|ят|ю|и|ил|ила|или|ило|яет|яют|яется|яются|ено|ена|ены|ён)(?![а-яё])"""
+        ),
         Regex("""перенес[а-яё]*|перенос[а-яё]*"""),
-        Regex("""нельз[а-яё]*"""),
+        Regex("""нельз[а-яё]*""")
     )
 
     /** Срочность и близкий срок — плюс. */
@@ -36,15 +38,14 @@ object MiniBrain {
         Regex("""срочн[а-яё]*"""),
         Regex("""завтра(?![а-яё])|завтрашн[а-яё]*"""),
         Regex("""(?:к|до|на|перед)\s+(?:перв(?:ой|ую)\s+)?пар[а-яё]*(?![а-яё])"""),
-        Regex("""сегодня(?![а-яё])|сегодняшн[а-яё]*"""),
+        Regex("""сегодня(?![а-яё])|сегодняшн[а-яё]*""")
     )
 
-    fun tokens(text: String): List<String> =
-        Regex("[а-яёa-z0-9]+").findAll(text.lowercase())
-            .map { it.value }
-            .filter { it.length > 2 && it !in STOP }
-            .distinct()
-            .toList()
+    fun tokens(text: String): List<String> = Regex("[а-яёa-z0-9]+").findAll(text.lowercase())
+        .map { it.value }
+        .filter { it.length > 2 && it !in STOP }
+        .distinct()
+        .toList()
 
     /** Оценка: ключевые слова дают старт, дальше решают выученные веса и подсказки. */
     fun score(weights: Map<String, Double>, text: String): Double {
@@ -87,7 +88,11 @@ object MiniBrain {
         list.mapNotNull { it.find(text) }.minByOrNull { it.range.first }?.value?.trim()
 
     /** Обновляет веса: +0.4 за «в задачи», −0.4 за «не надо». */
-    fun learn(weights: MutableMap<String, Double>, text: String, positive: Boolean): MutableMap<String, Double> {
+    fun learn(
+        weights: MutableMap<String, Double>,
+        text: String,
+        positive: Boolean
+    ): MutableMap<String, Double> {
         val delta = if (positive) 0.4 else -0.4
         tokens(text).forEach { t ->
             val w = ((weights[t] ?: 0.0) + delta).coerceIn(-3.0, 3.0)

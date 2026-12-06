@@ -1,8 +1,8 @@
 package com.pary.app.intelligence
 
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDateTime
 
 class ParyIntelligenceTest {
     @Test
@@ -26,7 +26,8 @@ class ParyIntelligenceTest {
     @Test
     fun customProviderCanBeInjectedWithoutChangingRepository() {
         val now = LocalDateTime.of(2026, 11, 28, 12, 0)
-        val expectedInsight = StudyInsight(InsightKind.UPCOMING_EXAM, "Экзамен", "Скоро", priority = 5)
+        val expectedInsight =
+            StudyInsight(InsightKind.UPCOMING_EXAM, "Экзамен", "Скоро", priority = 5)
         val customProvider = object : IntelligenceProvider {
             override fun analyze(context: StudentContext) = listOf(expectedInsight)
             override fun planTasks(context: StudentContext) = emptyList<PlannedTask>()
@@ -34,7 +35,7 @@ class ParyIntelligenceTest {
 
         val report = ParyIntelligence(
             repository = IntelligenceRepository { StudentContext(now = it) },
-            provider = customProvider,
+            provider = customProvider
         ).analyze(now)
 
         assertEquals(listOf(expectedInsight), report.insights)

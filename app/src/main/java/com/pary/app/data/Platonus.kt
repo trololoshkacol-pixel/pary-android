@@ -1,17 +1,18 @@
 package com.pary.app.data
 
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.BufferedReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalTime
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Only missing/unsupported routes may trigger controlled route discovery.
  * 403 is an explicit access decision and must never trigger endpoint probing.
  */
-internal fun shouldTryNextScheduleEndpoint(code: Int): Boolean = code == 404 || code == 405 || code == 501
+internal fun shouldTryNextScheduleEndpoint(code: Int): Boolean =
+    code == 404 || code == 405 || code == 501
 
 /** Normalizes common web-login URL forms to the HTTPS API origin. */
 internal fun normalizePlatonusBaseUrl(raw: String): String {
@@ -32,7 +33,11 @@ internal fun normalizePlatonusBaseUrl(raw: String): String {
  * Вход: POST {base}/rest/api/login {login, password} → auth_token,
  * дальше все запросы с заголовком token.
  */
-class Platonus(private val baseUrlRaw: String, private val login: String, private val password: String) {
+class Platonus(
+    private val baseUrlRaw: String,
+    private val login: String,
+    private val password: String
+) {
 
     private var token: String? = null
     private val cookieManager = java.net.CookieManager(null, java.net.CookiePolicy.ACCEPT_ALL)
@@ -51,7 +56,9 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
 
     private class Net(val code: Int, val text: String, val transient: Boolean = false)
 
-    private fun chainOf(e: Throwable): List<Throwable> = generateSequence(e) { it.cause }.take(6).toList()
+    private fun chainOf(e: Throwable): List<Throwable> = generateSequence(e) {
+        it.cause
+    }.take(6).toList()
 
     /** Понятное описание сетевой ошибки — по цепочке причин, а не по первому исключению. */
     private fun explain(e: Throwable): String {
@@ -61,11 +68,20 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
             e is SecurityException -> "нет доступа в интернет (проверь разрешение)"
             e is java.net.MalformedURLException -> "некорректный адрес"
             all.contains("Cleartext", ignoreCase = true) -> "адрес http не разрешён, нужен https"
-            chain.any { it is java.net.UnknownHostException } -> "адрес не найден (проверь написание и интернет)"
+            chain.any {
+                it is java.net.UnknownHostException
+            } -> "адрес не найден (проверь написание и интернет)"
             chain.any { it is java.net.SocketTimeoutException } -> "сервер не ответил вовремя"
-            chain.any { it is java.net.ConnectException } -> "сервер не принял соединение (недоступен или неверный порт)"
-            chain.any { it is java.security.cert.CertificateExpiredException } -> "у сервера истёк сертификат"
-            chain.any { it is java.security.cert.CertificateException || it is java.security.cert.CertPathValidatorException } ->
+            chain.any {
+                it is java.net.ConnectException
+            } -> "сервер не принял соединение (недоступен или неверный порт)"
+            chain.any {
+                it is java.security.cert.CertificateExpiredException
+            } -> "у сервера истёк сертификат"
+            chain.any {
+                it is java.security.cert.CertificateException ||
+                    it is java.security.cert.CertPathValidatorException
+            } ->
                 "сертификат сервера не доверенный"
             all.contains("Trust anchor", ignoreCase = true) -> "сертификат сервера не доверенный"
             chain.any { it is javax.net.ssl.SSLException } -> "ошибка защищённого соединения"
@@ -82,9 +98,13 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                     it is java.security.cert.CertificateException ||
                     it is java.security.cert.CertPathValidatorException
             }
-        ) return false
+        ) {
+            return false
+        }
         return chain.any {
-            it is java.net.SocketTimeoutException || it is java.net.SocketException || it is java.io.EOFException
+            it is java.net.SocketTimeoutException ||
+                it is java.net.SocketException ||
+                it is java.io.EOFException
         }
     }
 
@@ -114,7 +134,13 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
             effectivePort(from) == effectivePort(to)
     }.getOrDefault(false)
 
-    private fun request(fullUrl: String, method: String, body: String?, withToken: Boolean, hops: Int): Net {
+    private fun request(
+        fullUrl: String,
+        method: String,
+        body: String?,
+        withToken: Boolean,
+        hops: Int
+    ): Net {
         val conn = try {
             URL(fullUrl).openConnection() as HttpURLConnection
         } catch (e: Exception) {
@@ -125,7 +151,10 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
             conn.connectTimeout = 15_000
             conn.readTimeout = 30_000
             conn.setRequestProperty("Accept", "*/*")
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/89.0.4240.198 Safari/537.36")
+            conn.setRequestProperty(
+                "User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/89.0.4240.198 Safari/537.36"
+            )
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
             runCatching {
                 cookieManager.get(java.net.URI(fullUrl), emptyMap()).forEach { (key, values) ->
@@ -144,8 +173,11 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
             if ((code == 301 || code == 302 || code == 307 || code == 308) && hops < 3) {
                 val loc = conn.getHeaderField("Location")
                 conn.disconnect()
-                val next = if (loc.isNullOrBlank()) null
-                else runCatching { URL(URL(fullUrl), loc).toString() }.getOrNull()
+                val next = if (loc.isNullOrBlank()) {
+                    null
+                } else {
+                    runCatching { URL(URL(fullUrl), loc).toString() }.getOrNull()
+                }
                 // за перенаправлением идём только на тот же хост — токен и пароль на чужой сайт не уходят
                 if (next != null && sameSecureOrigin(fullUrl, next)) {
                     return request(next, method, body, withToken, hops + 1)
@@ -163,7 +195,12 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
     }
 
     /** Запрос с одним повтором при временном сбое сети. При сбое возвращает -1 и причину текстом. */
-    private fun open(path: String, method: String, body: String?, withToken: Boolean): Pair<Int, String> {
+    private fun open(
+        path: String,
+        method: String,
+        body: String?,
+        withToken: Boolean
+    ): Pair<Int, String> {
         var net = request("$baseUrl$path", method, body, withToken, 0)
         if (net.transient) {
             Thread.sleep(700)
@@ -199,11 +236,21 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
             .put("authForDeductedStudentsAndGraduates", false)
             .toString()
         val (code, text) = open("/rest/api/login", "POST", body, false)
-        if (code < 0) return "Не удалось связаться с сервером ${baseUrl.removePrefix("https://")}: $text"
+        if (code <
+            0
+        ) {
+            return "Не удалось связаться с сервером ${baseUrl.removePrefix("https://")}: $text"
+        }
         val obj = runCatching { JSONObject(text) }.getOrNull()
-            ?: return if (code in 200..299) "Сервер ответил не JSON — адрес не похож на Платонус"
-            else if (code == 403) "Сервер запретил запрос авторизации (403). Это ограничение доступа к API, а не подтверждение неверного пароля."
-            else "Вход не удался: ${httpHint(code)}"
+            ?: return if (code in 200..299) {
+                "Сервер ответил не JSON — адрес не похож на Платонус"
+            } else if (code ==
+                403
+            ) {
+                "Сервер запретил запрос авторизации (403). Это ограничение доступа к API, а не подтверждение неверного пароля."
+            } else {
+                "Вход не удался: ${httpHint(code)}"
+            }
         val status = obj.optString("login_status")
         if (status != "success") {
             val msg = obj.optString("message").ifBlank {
@@ -245,7 +292,7 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
             "/rest/mobile/schedule/ru",
             "/rest/mobile/student/timetable/ru",
             "/rest/mobile/timetable/ru",
-            "/rest/schedule/student/ru",
+            "/rest/schedule/student/ru"
         )
         var lastError = "Сервер не вернул расписание"
         var gotScheduleResponse = false
@@ -295,7 +342,14 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
     }.getOrElse {
         runCatching {
             val a = JSONArray(text)
-            "массив ${a.length()}" + (a.optJSONObject(0)?.let { "; поля: " + it.keys().asSequence().joinToString(",").take(160) } ?: "")
+            "массив ${a.length()}" +
+                (
+                    a.optJSONObject(0)?.let {
+                        "; поля: " +
+                            it.keys().asSequence().joinToString(",").take(160)
+                    }
+                        ?: ""
+                    )
         }.getOrDefault("не JSON")
     }
 
@@ -328,7 +382,11 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
         var term = 1
         sb.appendLine("годы: код $yc, ${yt.length} б")
         if (yc == 401 || yc == 403 || yc == 429 || yc < 0 || yc in 500..599) {
-            sb.appendLine("дальнейшая проверка остановлена: ${ConnectionFailureClassifier.fromHttpStatus(yc).userMessage}")
+            sb.appendLine(
+                "дальнейшая проверка остановлена: ${ConnectionFailureClassifier.fromHttpStatus(
+                    yc
+                ).userMessage}"
+            )
             return sb.toString()
         }
         runCatching {
@@ -338,7 +396,9 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
             val list = o.optJSONArray("studyYearList")
             val first = list?.optJSONObject(0)
             sb.appendLine("  year=$year term=$term, лет: ${list?.length() ?: 0}")
-            sb.appendLine("  поля года: " + (first?.keys()?.asSequence()?.joinToString(",")?.take(160) ?: "-"))
+            sb.appendLine(
+                "  поля года: " + (first?.keys()?.asSequence()?.joinToString(",")?.take(160) ?: "-")
+            )
             if (first?.optInt("year", 0)?.let { it > 0 } == true) year = first!!.optInt("year")
         }.onFailure { sb.appendLine("  разбор не удался") }
 
@@ -348,31 +408,41 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
             sb.appendLine("журнал $year/$t: код $jc, ${jt.length} б | " + keysOf(jt))
             if (jc == 200) sb.appendLine("  " + examKeysOf(jt))
             if (jc == 401 || jc == 403 || jc == 429 || jc < 0 || jc in 500..599) {
-                sb.appendLine("дальнейшая проверка остановлена: ${ConnectionFailureClassifier.fromHttpStatus(jc).userMessage}")
+                sb.appendLine(
+                    "дальнейшая проверка остановлена: ${ConnectionFailureClassifier.fromHttpStatus(
+                        jc
+                    ).userMessage}"
+                )
                 stopRouteDiscovery = true
                 break
             }
         }
 
         if (!stopRouteDiscovery) {
-        val candidates = listOf(
-            "/rest/mobile/schedule/student/ru",
-            "/rest/mobile/student/schedule/ru",
-            "/rest/mobile/schedule/ru",
-            "/rest/mobile/student/timetable/ru",
-            "/rest/mobile/timetable/ru",
-            "/rest/schedule/student/ru",
-            "/rest/schedule/userSchedule/student/initial/",
-        )
-        for (c in candidates) {
-            val (code, text) = open(c, "GET", null, true)
-            sb.appendLine(c.removePrefix("/rest/") + ": $code, ${text.length} б" +
-                if (code == 200) " | " + keysOf(text) else "")
-            if (code == 401 || code == 403 || code == 429 || code < 0 || code in 500..599) {
-                sb.appendLine("дальнейший перебор остановлен: ${ConnectionFailureClassifier.fromHttpStatus(code).userMessage}")
-                break
+            val candidates = listOf(
+                "/rest/mobile/schedule/student/ru",
+                "/rest/mobile/student/schedule/ru",
+                "/rest/mobile/schedule/ru",
+                "/rest/mobile/student/timetable/ru",
+                "/rest/mobile/timetable/ru",
+                "/rest/schedule/student/ru",
+                "/rest/schedule/userSchedule/student/initial/"
+            )
+            for (c in candidates) {
+                val (code, text) = open(c, "GET", null, true)
+                sb.appendLine(
+                    c.removePrefix("/rest/") + ": $code, ${text.length} б" +
+                        if (code == 200) " | " + keysOf(text) else ""
+                )
+                if (code == 401 || code == 403 || code == 429 || code < 0 || code in 500..599) {
+                    sb.appendLine(
+                        "дальнейший перебор остановлен: ${ConnectionFailureClassifier.fromHttpStatus(
+                            code
+                        ).userMessage}"
+                    )
+                    break
+                }
             }
-        }
         }
         return sb.toString()
     }
@@ -446,7 +516,6 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
         }.getOrNull()
     }
 
-
     /** Профиль обучающегося: ФИО, группа, курс и официальный GPA из Platonus. */
     fun profileInfo(): JSONObject? {
         if (token == null && auth().isNotEmpty()) return null
@@ -475,7 +544,12 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
             .put("topic", "")
             .put("tutorID", "-1")
             .put("year", "-1")
-        val (code, body) = open("/rest/assignments/studentTasks/-1/1", "POST", payload.toString(), true)
+        val (code, body) = open(
+            "/rest/assignments/studentTasks/-1/1",
+            "POST",
+            payload.toString(),
+            true
+        )
         if (code != 200) return Result(error = "Задания недоступны: ${failText(code, body)}")
         val root = runCatching { JSONObject(body) }.getOrNull()
         val array = runCatching { JSONArray(body) }.getOrNull()
@@ -484,28 +558,48 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
         return parseTaskArray(array)
     }
 
-
     /** Reject partial task arrays instead of replacing the saved snapshot with parsed fragments. */
     internal fun parseTaskArray(array: JSONArray): Result<List<Task>> {
         val parsed = mutableListOf<Task>()
         for (i in 0 until array.length()) {
             val item = array.optJSONObject(i)
                 ?: return Result(error = "Platonus вернул неполный список заданий")
-            val title = pickFrag(item, "taskName", "assignmentName", "topicName", "title", "name", "topic", "description")
+            val title =
+                pickFrag(
+                    item,
+                    "taskName",
+                    "assignmentName",
+                    "topicName",
+                    "title",
+                    "name",
+                    "topic",
+                    "description"
+                )
             if (title.isBlank()) return Result(error = "Не удалось распознать все задания Platonus")
             val subject = pickFrag(item, "subjectName", "disciplineName", "courseName", "subject")
-            val rawDue = pickFrag(item, "endDate", "deadline", "dueDate", "dateTo", "finishDate", "dateEnd")
+            val rawDue =
+                pickFrag(item, "endDate", "deadline", "dueDate", "dateTo", "finishDate", "dateEnd")
             val due = parseTaskDate(rawDue)
             parsed += Task(
                 title = title.take(180),
                 subject = subject.take(100),
                 due = due,
-                priority = if (due != null && due.isBefore(java.time.LocalDateTime.now().plusDays(2))) 2 else 1,
+                priority = if (due != null &&
+                    due.isBefore(java.time.LocalDateTime.now().plusDays(2))
+                ) {
+                    2
+                } else {
+                    1
+                },
                 note = pickFrag(item, "description", "comment").take(500),
-                source = "platonus",
+                source = "platonus"
             )
         }
-        return Result(value = parsed.distinctBy { "${it.title.lowercase()}|${it.subject.lowercase()}|${it.due}" })
+        return Result(
+            value = parsed.distinctBy {
+                "${it.title.lowercase()}|${it.subject.lowercase()}|${it.due}"
+            }
+        )
     }
 
     /** Подробные записи журнала по предмету; могут содержать ежедневные отметки и пропуски. */
@@ -514,10 +608,19 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
             val error = auth()
             if (error.isNotEmpty()) return Result(error = error)
         }
-        if (subjectId.isBlank() || subjectId == "0") return Result(error = "У предмета нет ID для запроса записей")
-        val (code, body) = getAuthed("/rest/mobile/journal/records/$year/$term?subjectID=$subjectId")
-        return if (code == 200) Result(value = body)
-        else Result(error = "Записи журнала недоступны: ${failText(code, body)}")
+        if (subjectId.isBlank() ||
+            subjectId == "0"
+        ) {
+            return Result(error = "У предмета нет ID для запроса записей")
+        }
+        val (code, body) = getAuthed(
+            "/rest/mobile/journal/records/$year/$term?subjectID=$subjectId"
+        )
+        return if (code == 200) {
+            Result(value = body)
+        } else {
+            Result(error = "Записи журнала недоступны: ${failText(code, body)}")
+        }
     }
 
     private fun findTaskArray(root: JSONObject): JSONArray? {
@@ -543,22 +646,33 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
         runCatching { return java.time.LocalDateTime.parse(value) }
         runCatching { return java.time.LocalDate.parse(value).atTime(23, 59) }
         runCatching {
-            return java.time.LocalDate.parse(value, java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy")).atTime(23, 59)
+            return java.time.LocalDate.parse(
+                value,
+                java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy")
+            ).atTime(23, 59)
         }
         runCatching {
-            return java.time.LocalDate.parse(value, java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")).atTime(23, 59)
+            return java.time.LocalDate.parse(
+                value,
+                java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")
+            ).atTime(23, 59)
         }
         return value.toLongOrNull()?.takeIf { it > 1_000_000_000L }?.let {
             runCatching {
                 val millis = if (it > 100_000_000_000L) it else it * 1000L
-                java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime()
+                java.time.Instant.ofEpochMilli(
+                    millis
+                ).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime()
             }.getOrNull()
         }
     }
 
-
     /** Attendance is usable only when every subject query completed successfully. */
-    fun attendanceRecords(year: Int, term: Int, subjects: List<JournalSubject>): Result<List<PlatonusAttendance>> {
+    fun attendanceRecords(
+        year: Int,
+        term: Int,
+        subjects: List<JournalSubject>
+    ): Result<List<PlatonusAttendance>> {
         val output = mutableListOf<PlatonusAttendance>()
         var complete = true
         for (subject in subjects) {
@@ -576,7 +690,9 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
             for (entry in objects) {
                 val keys = entry.keys().asSequence().toList()
                 val statusKey = keys.firstOrNull { key ->
-                    listOf("attendance", "presence", "visit", "absence").any { key.contains(it, true) }
+                    listOf("attendance", "presence", "visit", "absence").any {
+                        key.contains(it, true)
+                    }
                 } ?: keys.firstOrNull { it.equals("status", true) }
                 val rawStatus = statusKey?.let { textValue(entry.opt(it)) }.orEmpty().trim()
                 if (rawStatus.isBlank()) continue
@@ -588,18 +704,26 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                     continue
                 }
                 val dateText = formatJournalDate(rawDate)
-                val date = runCatching { java.time.LocalDate.parse(dateText, java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) }.getOrNull()
+                val date = runCatching {
+                    java.time.LocalDate.parse(
+                        dateText,
+                        java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")
+                    )
+                }.getOrNull()
                 if (date == null) {
                     complete = false
                     continue
                 }
                 val timeText = pickFrag(entry, "lessonTime", "startTime", "time")
                 val time = timeOf(timeText) ?: LocalTime.NOON
-                output += PlatonusAttendance("${date}@${time}", subject.name, present, rawStatus)
+                output += PlatonusAttendance("$date@$time", subject.name, present, rawStatus)
             }
         }
-        return if (complete) Result(value = output.distinctBy { it.key + it.subject })
-        else Result(error = "Не удалось получить посещаемость по всем предметам")
+        return if (complete) {
+            Result(value = output.distinctBy { it.key + it.subject })
+        } else {
+            Result(error = "Не удалось получить посещаемость по всем предметам")
+        }
     }
 
     private fun collectObjects(raw: String): List<JSONObject> {
@@ -632,7 +756,6 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
         return parseJournalArray(arr)
     }
 
-
     /** Reject partially decoded journal arrays so the last-known-good journal is retained. */
     internal fun parseJournalArray(array: JSONArray): Result<List<JournalSubject>> {
         val parsed = mutableListOf<JournalSubject>()
@@ -649,7 +772,13 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                 exams = examsOf(item),
                 color = normalizeColor(item.optString("color")),
                 remoteId = listOf("subjectID", "subjectId", "disciplineID", "ID", "id")
-                    .firstNotNullOfOrNull { key -> item.opt(key)?.toString()?.takeIf { it.isNotBlank() && it != "0" && it != "null" } }.orEmpty(),
+                    .firstNotNullOfOrNull { key ->
+                        item.opt(key)?.toString()?.takeIf {
+                            it.isNotBlank() &&
+                                it != "0" &&
+                                it != "null"
+                        }
+                    }.orEmpty()
             )
         }
         return Result(value = parsed)
@@ -660,7 +789,9 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
         val arr = o.optJSONArray("tutorList") ?: return ""
         return (0 until arr.length()).mapNotNull { i ->
             val t = arr.optJSONObject(i) ?: return@mapNotNull null
-            t.optString("fio").ifBlank { t.optString("name").ifBlank { t.optString("tutorName") } }.trim()
+            t.optString("fio").ifBlank {
+                t.optString("name").ifBlank { t.optString("tutorName") }
+            }.trim()
         }.filter { it.isNotEmpty() }.distinct().joinToString(", ")
     }
 
@@ -679,13 +810,24 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
         return (0 until arr.length()).mapNotNull { i -> examOf(arr, i) }
     }
 
-    private fun examOf(arr: JSONArray, i: Int): JournalExam? = when (val raw = runCatching { arr.get(i) }.getOrNull()) {
+    private fun examOf(arr: JSONArray, i: Int): JournalExam? = when (
+        val raw = runCatching {
+            arr.get(i)
+        }.getOrNull()
+    ) {
         is JSONObject -> {
             val title = examTitle(raw)
-            val date = formatJournalDate(pickFrag(raw, "examDate", "date", "period", "begin", "start", "day"))
-            val mark = normalizeNum(pickFrag(raw, "mark", "grade", "ball", "point", "score", "result"))
-            if (title.isEmpty() && date.isEmpty() && mark.isEmpty()) null
-            else JournalExam(title = title.ifEmpty { "Экзамен" }, date = date, mark = mark)
+            val date =
+                formatJournalDate(
+                    pickFrag(raw, "examDate", "date", "period", "begin", "start", "day")
+                )
+            val mark =
+                normalizeNum(pickFrag(raw, "mark", "grade", "ball", "point", "score", "result"))
+            if (title.isEmpty() && date.isEmpty() && mark.isEmpty()) {
+                null
+            } else {
+                JournalExam(title = title.ifEmpty { "Экзамен" }, date = date, mark = mark)
+            }
         }
         is String -> {
             val date = formatJournalDate(raw)
@@ -696,8 +838,17 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
 
     /** Вид экзамена: сначала «тип»/«форма», затем название; чисто числовые ID не берём. */
     private fun examTitle(e: JSONObject): String = listOf(
-        pickFrag(e, "examTypeName", "typeName", "examType", "type", "controlFormName", "controlForm", "form"),
-        pickFrag(e, "examName", "title", "name"),
+        pickFrag(
+            e,
+            "examTypeName",
+            "typeName",
+            "examType",
+            "type",
+            "controlFormName",
+            "controlForm",
+            "form"
+        ),
+        pickFrag(e, "examName", "title", "name")
     ).firstOrNull { it.isNotEmpty() && it.toDoubleOrNull() == null }.orEmpty()
 
     private val isoDateRe = Regex("""(\d{4})-(\d{2})-(\d{2})""")
@@ -775,11 +926,21 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                         if (l.optBoolean("empty", false)) continue
                         val name = l.optString("subjectName").trim()
                         if (name.isEmpty()) continue
-                        val number = l.optInt("lessonHour", 0).let { if (it > 0) it else slotNumber }
+                        val number = l.optInt("lessonHour", 0).let {
+                            if (it >
+                                0
+                            ) {
+                                it
+                            } else {
+                                slotNumber
+                            }
+                        }
                         val range = hours[number] ?: continue
                         val room = listOf(l.optString("auditory"), l.optString("building"))
                             .map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
-                        val teacher = l.optString("tutorShortName").ifBlank { l.optString("tutorName") }
+                        val teacher = l.optString("tutorShortName").ifBlank {
+                            l.optString("tutorName")
+                        }
                         out.add(
                             Lesson(
                                 day = d - 1,
@@ -790,8 +951,8 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                                 room = room,
                                 teacher = teacher.trim(),
                                 quiet = true,
-                                source = "platonus",
-                            ),
+                                source = "platonus"
+                            )
                         )
                     }
                 }
@@ -827,22 +988,34 @@ object PlatonusSync {
         if (url.isBlank()) return Out("Укажи адрес Платонуса, например edu.vuz.kz", null)
         if (login.isBlank() || password.isBlank()) return Out("Нужны логин и пароль", null)
         val p = Platonus(url, login, password)
-        if (p.baseUrl.isEmpty()) return Out("Адрес «${url.trim()}» не похож на адрес сайта. Пример: platonus.kstu.kz", null)
+        if (p.baseUrl.isEmpty()) {
+            return Out(
+                "Адрес «${url.trim()}» не похож на адрес сайта. Пример: platonus.kstu.kz",
+                null
+            )
+        }
         // Вход без предварительной проверки версии: на некоторых серверах /version закрыт,
         // а вход работает; точная причина сбоя сети приходит из auth().
         val authError = runCatching { p.auth() }.getOrElse { "Ошибка сети: ${it.message}" }
         if (authError.isNotEmpty()) return Out(authError, null)
         val version = runCatching { p.version() }.getOrDefault("")
         val vText = if (version.isBlank()) "" else " (Platonus $version)"
-        val res = runCatching { p.schedule() }.getOrElse { return Out("Ошибка сети: ${it.message}", null, version) }
-        val sch = res.value ?: return Out(res.error.ifBlank { "Расписание не пришло" }, null, version)
+        val res = runCatching {
+            p.schedule()
+        }.getOrElse { return Out("Ошибка сети: ${it.message}", null, version) }
+        val sch =
+            res.value ?: return Out(res.error.ifBlank { "Расписание не пришло" }, null, version)
         if (sch.lessons.isEmpty()) {
-            return Out("Вход прошёл$vText, но в расписании нет пар. Возможно, каникулы или другой формат.", null, version)
+            return Out(
+                "Вход прошёл$vText, но в расписании нет пар. Возможно, каникулы или другой формат.",
+                null,
+                version
+            )
         }
         return Out(
             "Готово:$vText пар в расписании — ${sch.lessons.size}",
             sch.lessons,
-            version,
+            version
         )
     }
 }
@@ -855,26 +1028,39 @@ object PlatonusGrades {
         if (url.isBlank()) return Out("Укажи адрес Платонуса", null)
         if (login.isBlank() || password.isBlank()) return Out("Нужны логин и пароль", null)
         val p = Platonus(url, login, password)
-        if (p.baseUrl.isEmpty()) return Out("Адрес «${url.trim()}» не похож на адрес сайта. Пример: platonus.kstu.kz", null)
+        if (p.baseUrl.isEmpty()) {
+            return Out(
+                "Адрес «${url.trim()}» не похож на адрес сайта. Пример: platonus.kstu.kz",
+                null
+            )
+        }
         val err = runCatching { p.auth() }.getOrElse { "Ошибка сети: ${it.message}" }
         if (err.isNotEmpty()) return Out(err, null)
         // Если сервер не отдал учебный год — берём по дате, а не прерываем синхронизацию.
         val (year, term) = runCatching { p.years() }.getOrNull() ?: Platonus.guessYear()
-        var res = runCatching { p.journal(year, term) }.getOrElse { return Out("Ошибка сети: ${it.message}", null) }
+        var res = runCatching {
+            p.journal(year, term)
+        }.getOrElse { return Out("Ошибка сети: ${it.message}", null) }
         var list = res.value.orEmpty()
         if (list.isEmpty()) {
             val other = if (term == 1) 2 else 1
-            res = runCatching { p.journal(year, other) }.getOrElse { return Out("Ошибка сети: ${it.message}", null) }
+            res =
+                runCatching {
+                    p.journal(year, other)
+                }.getOrElse { return Out("Ошибка сети: ${it.message}", null) }
             list = res.value.orEmpty()
         }
         if (list.isEmpty()) {
-            return Out("Журнал за $year год пришёл пустым" + res.error.takeIf { it.isNotEmpty() }?.let { " ($it)" }.orEmpty(), null)
+            return Out(
+                "Журнал за $year год пришёл пустым" +
+                    res.error.takeIf { it.isNotEmpty() }?.let { " ($it)" }.orEmpty(),
+                null
+            )
         }
         val withMarks = list.count { (it.total.toDoubleOrNull() ?: 0.0) > 0.0 }
         return Out("Журнал: $year год, ${list.size} предметов, с итогом — $withMarks", list)
     }
 }
-
 
 /** Unknown non-empty statuses make a snapshot incomplete rather than silently dropping rows. */
 internal fun parseAttendancePresence(rawStatus: String): Boolean? {
@@ -902,7 +1088,7 @@ internal fun isValidAttendancePayload(raw: String): Boolean {
 
 private val attendanceContainerKeys = setOf(
     "data", "result", "records", "record", "attendance", "visits", "visit",
-    "journal", "items", "list",
+    "journal", "items", "list"
 )
 
 private fun attendanceArrayIsValid(array: JSONArray): Boolean {
@@ -959,7 +1145,7 @@ object PlatonusFullSync {
         val gpa: String,
         val name: String,
         val group: String,
-        val scheduleError: String = "",
+        val scheduleError: String = ""
     ) {
         /** Empty task responses are not deletion evidence; retain the last-known-good tasks. */
         val usableTasks: List<Task>?
@@ -967,8 +1153,13 @@ object PlatonusFullSync {
 
         /** Profile-only success is still useful and must not be discarded as a total sync failure. */
         val hasUsableData: Boolean
-            get() = lessons != null || subjects != null || usableTasks != null || attendance != null ||
-                gpa.isNotBlank() || name.isNotBlank() || group.isNotBlank()
+            get() = lessons != null ||
+                subjects != null ||
+                usableTasks != null ||
+                attendance != null ||
+                gpa.isNotBlank() ||
+                name.isNotBlank() ||
+                group.isNotBlank()
     }
 
     fun fetch(url: String, login: String, password: String): Out {
@@ -978,10 +1169,22 @@ object PlatonusFullSync {
         if (authError.isNotBlank()) return Out(authError, "", null, null, null, null, "", "", "")
         val version = runCatching { client.version() }.getOrDefault("")
         val profile = runCatching { client.profileInfo() }.getOrNull()
-        val gpa = profile?.let { client.readProfileValue(it, "gpa", "GPA", "averageScore", "gradePointAverage") }.orEmpty()
-        val name = profile?.let { client.readProfileValue(it, "fio", "fullName", "studentName") }.orEmpty()
-            .ifBlank { profile?.let { listOf("lastName", "firstName", "patronymic").map { key -> it.optString(key) }.filter(String::isNotBlank).joinToString(" ") }.orEmpty() }
-        val group = profile?.let { client.readProfileValue(it, "groupName", "studyGroupName", "group") }.orEmpty()
+        val gpa = profile?.let {
+            client.readProfileValue(it, "gpa", "GPA", "averageScore", "gradePointAverage")
+        }.orEmpty()
+        val name = profile?.let {
+            client.readProfileValue(it, "fio", "fullName", "studentName")
+        }.orEmpty()
+            .ifBlank {
+                profile?.let {
+                    listOf("lastName", "firstName", "patronymic").map { key ->
+                        it.optString(key)
+                    }.filter(String::isNotBlank).joinToString(" ")
+                }.orEmpty()
+            }
+        val group = profile?.let {
+            client.readProfileValue(it, "groupName", "studyGroupName", "group")
+        }.orEmpty()
         val (year, term) = runCatching { client.years() }.getOrNull() ?: Platonus.guessYear()
         val otherTerm = if (term == 1) 2 else 1
         val currentJournalResult = client.journal(year, term)
@@ -1000,7 +1203,8 @@ object PlatonusFullSync {
         } else {
             Platonus.Result<List<PlatonusAttendance>>(error = otherJournalResult.error)
         }
-        val attendanceSnapshot = combineCompleteSnapshots(currentAttendanceResult, otherAttendanceResult)
+        val attendanceSnapshot =
+            combineCompleteSnapshots(currentAttendanceResult, otherAttendanceResult)
         val attendance = attendanceSnapshot.orEmpty().distinctBy { it.key + it.subject }
         val tasksResult = client.studentTasks()
         val scheduleResult = client.schedule()
@@ -1012,19 +1216,32 @@ object PlatonusFullSync {
             if (version.isNotBlank()) add("Platonus $version")
             if (profile != null) add("Профиль загружен")
             if (gpa.isNotBlank()) add("GPA: $gpa")
-            if (journalSnapshot == null) add("Журнал: неполный ответ, прежние данные сохранены")
-            else if (journal.isNotEmpty()) add("Предметов в журнале: ${journal.size}")
-            else add("Журнал пуст, прежние данные сохранены")
+            if (journalSnapshot == null) {
+                add("Журнал: неполный ответ, прежние данные сохранены")
+            } else if (journal.isNotEmpty()) {
+                add("Предметов в журнале: ${journal.size}")
+            } else {
+                add("Журнал пуст, прежние данные сохранены")
+            }
             if (tasksResult.value != null) add("Заданий: ${tasksResult.value.size}")
-            if (attendanceSnapshot == null) add("Посещаемость: неполный ответ, прежние данные сохранены")
-            else if (attendance.isNotEmpty()) add("Отметок посещаемости: ${attendance.size}")
-            else add("Посещаемость пуста, прежние данные сохранены")
-            if (lessons != null) add("Пар в расписании: ${lessons.size}")
-            else add("Расписание: ${scheduleResult.error.ifBlank { "пока не получено" }}")
+            if (attendanceSnapshot ==
+                null
+            ) {
+                add("Посещаемость: неполный ответ, прежние данные сохранены")
+            } else if (attendance.isNotEmpty()) {
+                add("Отметок посещаемости: ${attendance.size}")
+            } else {
+                add("Посещаемость пуста, прежние данные сохранены")
+            }
+            if (lessons != null) {
+                add("Пар в расписании: ${lessons.size}")
+            } else {
+                add("Расписание: ${scheduleResult.error.ifBlank { "пока не получено" }}")
+            }
         }.joinToString(" · ")
         return Out(
             status, version, lessons, journalForStore,
-            tasksResult.value, attendanceForStore, gpa, name, group, scheduleResult.error,
+            tasksResult.value, attendanceForStore, gpa, name, group, scheduleResult.error
         )
     }
 
@@ -1037,7 +1254,11 @@ object PlatonusFullSync {
                     val field = iterator.next()
                     if (!field.equals(key, ignoreCase = true)) continue
                     val raw = value.opt(field)
-                    if (raw != null && raw != JSONObject.NULL && raw !is JSONObject && raw !is JSONArray) {
+                    if (raw != null &&
+                        raw != JSONObject.NULL &&
+                        raw !is JSONObject &&
+                        raw !is JSONArray
+                    ) {
                         val result = raw.toString().trim()
                         if (result.isNotBlank() && result != "null") return result
                     }

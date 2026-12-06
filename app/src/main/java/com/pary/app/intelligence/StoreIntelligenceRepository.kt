@@ -11,7 +11,7 @@ import java.time.LocalDateTime
 class StoreIntelligenceRepository(
     private val tasks: () -> List<com.pary.app.data.Task> = { Store.tasks },
     private val grades: () -> List<com.pary.app.data.Grade> = { Store.grades },
-    private val exams: () -> List<com.pary.app.data.Exam> = { Store.exams },
+    private val exams: () -> List<com.pary.app.data.Exam> = { Store.exams }
 ) : IntelligenceRepository {
     override fun snapshot(now: LocalDateTime): StudentContext = StudentContext(
         now = now,
@@ -22,10 +22,10 @@ class StoreIntelligenceRepository(
                 subject = it.subject,
                 due = it.due,
                 priority = it.priority,
-                done = it.done,
+                done = it.done
             )
         },
         grades = grades().map { IntelligenceGrade(it.subject, it.value, it.date) },
-        exams = exams().map { IntelligenceExam(it.subject, it.at, it.passed) },
+        exams = exams().map { IntelligenceExam(it.subject, it.at, it.passed) }
     )
 }

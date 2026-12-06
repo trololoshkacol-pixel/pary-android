@@ -8,9 +8,18 @@ class PersistenceFlushTest {
     fun failedFlushDoesNotReportSuccessfulCompletion() {
         val events = mutableListOf<String>()
         val result = completeAfterPersistenceFlush(
-            flush = { events += "flush"; false },
-            onSuccess = { events += "success"; "success" },
-            onFailure = { events += "retry"; "retry" },
+            flush = {
+                events += "flush"
+                false
+            },
+            onSuccess = {
+                events += "success"
+                "success"
+            },
+            onFailure = {
+                events += "retry"
+                "retry"
+            }
         )
         assertEquals("retry", result)
         assertEquals(listOf("flush", "retry"), events)
@@ -20,9 +29,18 @@ class PersistenceFlushTest {
     fun successfulFlushRunsCompletionOnlyAfterCommit() {
         val events = mutableListOf<String>()
         val result = completeAfterPersistenceFlush(
-            flush = { events += "flush"; true },
-            onSuccess = { events += "success"; "success" },
-            onFailure = { events += "retry"; "retry" },
+            flush = {
+                events += "flush"
+                true
+            },
+            onSuccess = {
+                events += "success"
+                "success"
+            },
+            onFailure = {
+                events += "retry"
+                "retry"
+            }
         )
         assertEquals("success", result)
         assertEquals(listOf("flush", "success"), events)

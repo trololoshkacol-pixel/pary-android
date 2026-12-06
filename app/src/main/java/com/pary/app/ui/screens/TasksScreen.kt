@@ -3,6 +3,7 @@ package com.pary.app.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,9 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,9 +25,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -75,7 +75,7 @@ private val taskSectionOrder = listOf(
     TaskSection.TOMORROW,
     TaskSection.LATER,
     TaskSection.NO_DUE,
-    TaskSection.DONE,
+    TaskSection.DONE
 )
 
 private fun taskSectionOf(t: Task, now: LocalDateTime): TaskSection = when {
@@ -114,8 +114,11 @@ private val miniBrainExplain: java.lang.reflect.Method? by lazy {
         val mapAndText = explain.firstOrNull { m ->
             val p0 = paramAt(m, 0)
             val p1 = paramAt(m, 1)
-            m.parameterTypes.size == 2 && p0 != null && p1 != null &&
-                Map::class.java.isAssignableFrom(p0) && CharSequence::class.java.isAssignableFrom(p1)
+            m.parameterTypes.size == 2 &&
+                p0 != null &&
+                p1 != null &&
+                Map::class.java.isAssignableFrom(p0) &&
+                CharSequence::class.java.isAssignableFrom(p1)
         }
         val onlyText = explain.firstOrNull { m ->
             m.parameterTypes.size == 1 &&
@@ -192,10 +195,14 @@ fun TasksScreen(modifier: Modifier = Modifier) {
         else -> open
     }
     val query = search.trim()
-    val shown = if (query.isBlank()) filtered else filtered.filter { task ->
-        task.title.contains(query, ignoreCase = true) ||
-            task.subject.contains(query, ignoreCase = true) ||
-            task.note.contains(query, ignoreCase = true)
+    val shown = if (query.isBlank()) {
+        filtered
+    } else {
+        filtered.filter { task ->
+            task.title.contains(query, ignoreCase = true) ||
+                task.subject.contains(query, ignoreCase = true) ||
+                task.note.contains(query, ignoreCase = true)
+        }
     }
     // Секции считаем один раз, чтобы заголовок и карточки не расходились.
     val grouped = taskSectionOrder.mapNotNull { section ->
@@ -207,7 +214,7 @@ fun TasksScreen(modifier: Modifier = Modifier) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item(key = "task_search") {
             OutlinedTextField(
@@ -216,7 +223,7 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 placeholder = { Text("Найти задачу или предмет") },
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.medium
             )
         }
         if (Store.chatDrafts.isEmpty()) {
@@ -224,12 +231,12 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                 ParyCard {
                     Text(
                         "Поиск заданий в чатах",
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleSmall
                     )
                     Text(
                         "В Telegram, WhatsApp, VK и других приложениях нажми «Поделиться» у сообщения и выбери Pary. Приложение проверит текст локально и покажет найденное задание здесь — без входа в твои аккаунты.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -239,13 +246,13 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                 ParyCard {
                     Text(
                         "Из чатов · ${Store.chatDrafts.size}",
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleSmall
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         "Черновики из отслеживаемых чатов: проверь причину, потом «В задачи» или «Скрыть».",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -259,21 +266,21 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                             .border(
                                 1.dp,
                                 MaterialTheme.colorScheme.outline.copy(alpha = 0.24f),
-                                MaterialTheme.shapes.medium,
+                                MaterialTheme.shapes.medium
                             )
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         Text(
                             d.chat.ifBlank { "Чат" },
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
                             d.text,
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
@@ -281,13 +288,13 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis
                         )
                         d.due?.let {
                             Text(
                                 "срок: ${Ru.dueLabel(it, now.toLocalDate())}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = LocalExtra.current.warning,
+                                color = LocalExtra.current.warning
                             )
                         }
                         Spacer(Modifier.height(6.dp))
@@ -303,7 +310,7 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                                         Store.acceptDraft(d.id)
                                         Sync.refreshAsync(ctx)
                                     }
-                                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                                    .padding(horizontal = 14.dp, vertical = 7.dp)
                             )
                             Text(
                                 "Скрыть",
@@ -313,7 +320,7 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                                     .clip(RoundedCornerShape(50))
                                     .background(MaterialTheme.colorScheme.surfaceVariant)
                                     .clickable { Store.dismissDraft(d.id) }
-                                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                                    .padding(horizontal = 14.dp, vertical = 7.dp)
                             )
                         }
                     }
@@ -332,11 +339,16 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                     .background(MaterialTheme.colorScheme.surface)
                     .border(1.dp, MaterialTheme.colorScheme.outline, shape)
                     .padding(17.dp),
-                verticalArrangement = Arrangement.spacedBy(11.dp),
+                verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("ЛИЧНЫЙ ПЛАН", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text(
+                            "ЛИЧНЫЙ ПЛАН",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
                         Text("Задачи", style = MaterialTheme.typography.headlineMedium)
                         Text(
                             when {
@@ -345,7 +357,7 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                                 else -> "Открытых ${open.size} · всё идёт по плану"
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Box(
@@ -354,9 +366,13 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                             .clip(RoundedCornerShape(15.dp))
                             .background(MaterialTheme.colorScheme.primary)
                             .clickable { creating = true },
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = "Добавить задачу", tint = MaterialTheme.colorScheme.onPrimary)
+                        Icon(
+                            Icons.Filled.Add,
+                            contentDescription = "Добавить задачу",
+                            tint = MaterialTheme.colorScheme.onPrimary
+                        )
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -364,10 +380,14 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                         progress = { progress },
                         modifier = Modifier.weight(1f).height(7.dp).clip(CircleShape),
                         color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                     Spacer(Modifier.width(10.dp))
-                    Text("$completed/${Store.tasks.size}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "$completed/${Store.tasks.size}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
@@ -375,7 +395,7 @@ fun TasksScreen(modifier: Modifier = Modifier) {
         item(key = "filters") {
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf(
                     "Все" to 0,
@@ -383,7 +403,7 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                     "Просрочено" to 2,
                     "Завтра" to 4,
                     "Без срока" to 5,
-                    "Готово" to 3,
+                    "Готово" to 3
                 ).forEach { (label, idx) ->
                     Chip(label, selected = filter == idx, small = true) { filter = idx }
                 }
@@ -395,7 +415,7 @@ fun TasksScreen(modifier: Modifier = Modifier) {
                 TasksEmptyState(
                     filter = filter,
                     onCreate = { creating = true },
-                    onShowAll = { filter = 0 },
+                    onShowAll = { filter = 0 }
                 )
             }
         }
@@ -423,8 +443,14 @@ fun TasksScreen(modifier: Modifier = Modifier) {
             initial = t,
             subjects = Store.subjectNames(),
             onDismiss = { editing = null },
-            onSave = { Store.updateTask(it); editing = null },
-            onDelete = { Store.deleteTask(t.id); editing = null },
+            onSave = {
+                Store.updateTask(it)
+                editing = null
+            },
+            onDelete = {
+                Store.deleteTask(t.id)
+                editing = null
+            }
         )
     }
     if (creating) {
@@ -432,7 +458,10 @@ fun TasksScreen(modifier: Modifier = Modifier) {
             initial = null,
             subjects = Store.subjectNames(),
             onDismiss = { creating = false },
-            onSave = { Store.addTask(it); creating = false },
+            onSave = {
+                Store.addTask(it)
+                creating = false
+            }
         )
     }
 }
@@ -449,7 +478,7 @@ private fun TaskSectionHeader(section: TaskSection, count: Int) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 6.dp, end = 6.dp, top = 12.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(tone))
         Spacer(Modifier.width(8.dp))
@@ -457,13 +486,13 @@ private fun TaskSectionHeader(section: TaskSection, count: Int) {
             taskSectionTitle(section),
             style = MaterialTheme.typography.titleSmall,
             color = tone,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.SemiBold
         )
         Spacer(Modifier.width(6.dp))
         Text(
             count.toString(),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -474,22 +503,22 @@ private fun TasksEmptyState(filter: Int, onCreate: () -> Unit, onShowAll: () -> 
         1 -> Triple(
             Icons.Filled.DateRange,
             "На сегодня пусто",
-            "Ничего не горит. Загляни в «Все» — вдруг там есть задачи на завтра.",
+            "Ничего не горит. Загляни в «Все» — вдруг там есть задачи на завтра."
         )
         2 -> Triple(
             Icons.Filled.CheckCircle,
             "Просрочек нет",
-            "Так держать! Планы на сегодня и дальше — в разделе «Все».",
+            "Так держать! Планы на сегодня и дальше — в разделе «Все»."
         )
         3 -> Triple(
             Icons.Filled.CheckCircle,
             "Пока ничего не выполнено",
-            "Отметь задачу кружком-галочкой в карточке — она сразу появится здесь.",
+            "Отметь задачу кружком-галочкой в карточке — она сразу появится здесь."
         )
         else -> Triple(
             Icons.Filled.CheckCircle,
             "Всё чисто",
-            "Открытых задач нет. Добавь новую кнопкой ＋ сверху — например, «сдать лабу в пятницу».",
+            "Открытых задач нет. Добавь новую кнопкой ＋ сверху — например, «сдать лабу в пятницу»."
         )
     }
     ParyCard {
@@ -497,7 +526,7 @@ private fun TasksEmptyState(filter: Int, onCreate: () -> Unit, onShowAll: () -> 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             when (filter) {
                 1 -> {
@@ -523,10 +552,14 @@ private fun TaskRow(t: Task, now: LocalDateTime, onEdit: () -> Unit) {
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), MaterialTheme.shapes.medium)
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                MaterialTheme.shapes.medium
+            )
             .clickable(onClick = onEdit)
             .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         // Крупная зона нажатия: отметить выполненной можно в один тап, без диалога.
         Box(
@@ -535,28 +568,30 @@ private fun TaskRow(t: Task, now: LocalDateTime, onEdit: () -> Unit) {
                 .clip(CircleShape)
                 .clickable(
                     role = Role.Checkbox,
-                    onClickLabel = if (t.done) "Вернуть в работу" else "Отметить выполненной",
+                    onClickLabel = if (t.done) "Вернуть в работу" else "Отметить выполненной"
                 ) { Store.toggleTask(t.id) },
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
                     .size(24.dp)
                     .clip(CircleShape)
-                    .background(if (t.done) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .background(
+                        if (t.done) MaterialTheme.colorScheme.primary else Color.Transparent
+                    )
                     .border(
                         1.5.dp,
                         if (t.done) Color.Transparent else MaterialTheme.colorScheme.outline,
-                        CircleShape,
+                        CircleShape
                     ),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 if (t.done) {
                     Icon(
                         Icons.Filled.Check,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(15.dp),
+                        modifier = Modifier.size(15.dp)
                     )
                 }
             }
@@ -570,10 +605,16 @@ private fun TaskRow(t: Task, now: LocalDateTime, onEdit: () -> Unit) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textDecoration = if (t.done) TextDecoration.LineThrough else null,
-                color = if (t.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                color = if (t.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
             )
             val meta = buildList {
-                if (t.due != null) add(Ru.dueLabel(t.due, now.toLocalDate()) + if (overdue) " · просрочено" else "")
+                if (t.due !=
+                    null
+                ) {
+                    add(
+                        Ru.dueLabel(t.due, now.toLocalDate()) + if (overdue) " · просрочено" else ""
+                    )
+                }
                 if (t.subject.isNotBlank()) add(t.subject)
                 if (t.note.isNotBlank()) add(t.note)
             }
@@ -583,7 +624,7 @@ private fun TaskRow(t: Task, now: LocalDateTime, onEdit: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = if (overdue) danger else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -594,7 +635,7 @@ private fun TaskRow(t: Task, now: LocalDateTime, onEdit: () -> Unit) {
                     Logic.humanLeft(t.due, now),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (overdue) danger else warning,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }

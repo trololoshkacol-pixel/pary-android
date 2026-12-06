@@ -19,16 +19,16 @@ import com.pary.app.R
 import com.pary.app.data.Lesson
 import com.pary.app.data.Logic
 import com.pary.app.data.Store
-import com.pary.app.data.taskAlarmRequestCode
 import com.pary.app.data.TelegramApi
+import com.pary.app.data.taskAlarmRequestCode
 import com.pary.app.data.taskNotificationId
-import org.json.JSONArray
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import org.json.JSONArray
 
 /** Уведомление-статус, виджет, будильник, напоминания о задачах и тихий режим. */
 object Sync {
@@ -108,14 +108,18 @@ object Sync {
                 setSound(null, null)
                 enableVibration(false)
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-            },
+            }
         )
         nm.createNotificationChannel(
-            NotificationChannel(CH_TASK, "Напоминания о задачах", NotificationManager.IMPORTANCE_HIGH).apply {
+            NotificationChannel(
+                CH_TASK,
+                "Напоминания о задачах",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
                 description = "Дедлайны и напоминания по учёбе"
                 enableVibration(true)
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-            },
+            }
         )
         nm.createNotificationChannel(
             NotificationChannel(CH_ALARM, "Будильник", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -124,12 +128,12 @@ object Sync {
                 setSound(
                     uri,
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
                 )
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 600, 400, 600)
                 setBypassDnd(true)
-            },
+            }
         )
     }
 
@@ -143,7 +147,10 @@ object Sync {
         val next = Logic.nextLesson(day, now)
 
         val target: Lesson? = cur?.takeIf { Store.attendanceFor(it, today) == null }
-            ?: day.lastOrNull { !it.end.isAfter(now.toLocalTime()) && Store.attendanceFor(it, today) == null }
+            ?: day.lastOrNull {
+                !it.end.isAfter(now.toLocalTime()) &&
+                    Store.attendanceFor(it, today) == null
+            }
 
         var title: String
         var body: String
@@ -157,9 +164,22 @@ object Sync {
             val rest = Logic.humanLeft(today.atTime(cur.end), now)
             val after = day.firstOrNull { it.start.isAfter(cur.end) }
             body = "Ещё $rest · до ${fmt(cur.end)}" +
-                if (after != null) "\nДальше в ${fmt(after.start)}: ${after.name}" else "\nЭто последняя пара"
+                if (after !=
+                    null
+                ) {
+                    "\nДальше в ${fmt(after.start)}: ${after.name}"
+                } else {
+                    "\nЭто последняя пара"
+                }
         } else if (next != null) {
-            title = if (day.firstOrNull() === next) "Первая пара в ${fmt(next.start)}" else "Перерыв до ${fmt(next.start)}"
+            title =
+                if (day.firstOrNull() ===
+                    next
+                ) {
+                    "Первая пара в ${fmt(next.start)}"
+                } else {
+                    "Перерыв до ${fmt(next.start)}"
+                }
             body = "${next.name}${if (next.room.isNotBlank()) " · ${next.room}" else ""}\nчерез " +
                 Logic.humanLeft(today.atTime(next.start), now)
         } else {
@@ -168,14 +188,18 @@ object Sync {
                 val d = today.plusDays(i.toLong())
                 Store.dayLessons(d).firstOrNull()?.let { d to it }
             }
-            title = Store.afterNote.trim().ifBlank { if (day.isEmpty()) "Сегодня пар нет" else "Пары закончились" }
+            title =
+                Store.afterNote.trim().ifBlank {
+                    if (day.isEmpty()) "Сегодня пар нет" else "Пары закончились"
+                }
             body = if (nx != null) {
                 val (d, l) = nx
                 val whenS = when (d) {
                     tomorrow -> "Завтра"
                     else -> "В ${ruDow(d)}"
                 }
-                "$whenS в ${fmt(l.start)}: ${l.name}" + if (l.room.isNotBlank()) " · ${l.room}" else ""
+                "$whenS в ${fmt(l.start)}: ${l.name}" +
+                    if (l.room.isNotBlank()) " · ${l.room}" else ""
             } else {
                 "Ближайшие дни свободны"
             }
@@ -200,7 +224,7 @@ object Sync {
                     .setContentTitle("Pary")
                     .setContentText("Учебный статус")
                     .setCategory(Notification.CATEGORY_STATUS)
-                    .build(),
+                    .build()
             )
             .setContentIntent(openApp(ctx))
         if (pct >= 0) builder.setProgress(100, pct, false)
@@ -211,7 +235,12 @@ object Sync {
         runCatching { nm.notify(ID_STATUS, builder.build()) }
     }
 
-    private fun markAction(ctx: Context, l: Lesson, date: LocalDate, present: Boolean): Notification.Action {
+    private fun markAction(
+        ctx: Context,
+        l: Lesson,
+        date: LocalDate,
+        present: Boolean
+    ): Notification.Action {
         val i = Intent(ctx, MarkReceiver::class.java)
             .setAction(if (present) "pary.MARK_P" else "pary.MARK_M")
             .putExtra("lessonId", l.id)
@@ -224,9 +253,13 @@ object Sync {
 
     /** Склонение: 1 пара, 2 пары, 5 пар. */
     private fun parasText(n: Int): String {
-        val tail = if (n % 10 == 1 && n % 100 != 11) "пара"
-        else if (n % 10 in 2..4 && n % 100 !in 12..14) "пары"
-        else "пар"
+        val tail = if (n % 10 == 1 && n % 100 != 11) {
+            "пара"
+        } else if (n % 10 in 2..4 && n % 100 !in 12..14) {
+            "пары"
+        } else {
+            "пар"
+        }
         return n.toString() + " " + tail
     }
 
@@ -272,9 +305,12 @@ object Sync {
                     head = "ЗАДАЧИ · ${openAll.size} АКТИВНЫХ"
                     title = if (open.isEmpty()) "Задач нет" else "Ближайшие дедлайны"
                     bodyLines = 5
-                    body = if (open.isEmpty()) Store.afterNote.trim().ifBlank { "Всё сделано ✓" }
-                    else open.joinToString("\n") { t ->
-                        "• " + t.title + (t.due?.let { " — " + Logic.humanLeft(it, now) } ?: "")
+                    body = if (open.isEmpty()) {
+                        Store.afterNote.trim().ifBlank { "Всё сделано ✓" }
+                    } else {
+                        open.joinToString("\n") { t ->
+                            "• " + t.title + (t.due?.let { " — " + Logic.humanLeft(it, now) } ?: "")
+                        }
                     }
                 }
                 "week" -> {
@@ -289,22 +325,52 @@ object Sync {
                         if (parts.size >= 6) break
                     }
                     bodyLines = 6
-                    body = if (parts.isEmpty()) "На ближайшие дни пар нет" else parts.joinToString("\n")
+                    body =
+                        if (parts.isEmpty()) {
+                            "На ближайшие дни пар нет"
+                        } else {
+                            parts.joinToString(
+                                "\n"
+                            )
+                        }
                 }
                 "stats" -> {
                     head = "МОЯ УЧЁБА · СТАТИСТИКА"
                     val avg = Store.avgAll()
                     val gpa = Logic.weightedGpa(Store.gradebook)
-                    val attendance = Logic.attendanceSummary(Store.attendance.values, Store.platonusAttendance)
+                    val attendance = Logic.attendanceSummary(
+                        Store.attendance.values,
+                        Store.platonusAttendance
+                    )
                     val percent = attendance.percent
-                    title = avg?.let { "Средний балл · " + String.format(java.util.Locale.US, "%.2f", it) }
-                        ?: gpa?.let { "GPA · " + String.format(java.util.Locale.US, "%.2f", it) }
-                        ?: "Оценок пока нет"
+                    title =
+                        avg?.let {
+                            "Средний балл · " +
+                                String.format(java.util.Locale.US, "%.2f", it)
+                        }
+                            ?: gpa?.let {
+                                "GPA · " + String.format(java.util.Locale.US, "%.2f", it)
+                            }
+                            ?: "Оценок пока нет"
                     bodyLines = 5
                     body = buildList {
                         add("Оценок: ${Store.grades.size}")
-                        if (gpa != null) add("Кредитный GPA: " + String.format(java.util.Locale.US, "%.2f", gpa))
-                        add("Посещаемость: " + (percent?.let { "$it% (${attendance.present}/${attendance.total})" } ?: "нет отметок"))
+                        if (gpa !=
+                            null
+                        ) {
+                            add(
+                                "Кредитный GPA: " + String.format(java.util.Locale.US, "%.2f", gpa)
+                            )
+                        }
+                        add(
+                            "Посещаемость: " +
+                                (
+                                    percent?.let {
+                                        "$it% (${attendance.present}/${attendance.total})"
+                                    }
+                                        ?: "нет отметок"
+                                    )
+                        )
                         add("Задач выполнено: ${Store.tasks.count { it.done }}/${Store.tasks.size}")
                     }.joinToString("\n")
                     if (percent != null) pct = percent
@@ -314,27 +380,39 @@ object Sync {
                     head = "ЗАМЕТКИ · ПОСЛЕДНЯЯ"
                     title = note?.subject?.takeIf { it.isNotBlank() } ?: "Быстрая заметка"
                     bodyLines = 5
-                    body = note?.text?.take(500) ?: "Пока нет заметок. Добавь первую в разделе «Учёба»."
+                    body =
+                        note?.text?.take(500)
+                            ?: "Пока нет заметок. Добавь первую в разделе «Учёба»."
                 }
                 "custom" -> {
                     head = "МОЙ ВИДЖЕТ"
                     title = "Своя карточка"
                     bodyLines = 6
-                    body = prefs.getString("body_$id", "").orEmpty().ifBlank { "Открой настройки виджета и добавь свой текст." }
+                    body =
+                        prefs.getString("body_$id", "").orEmpty().ifBlank {
+                            "Открой настройки виджета и добавь свой текст."
+                        }
                 }
                 "drafts" -> {
                     val drafts = Store.chatDrafts.takeLast(4).reversed()
                     head = "ИМПОРТ ИЗ ЧАТОВ · ${Store.chatDrafts.size}"
                     title = if (drafts.isEmpty()) "Новых заданий нет" else "Проверь задания"
                     bodyLines = 5
-                    body = if (drafts.isEmpty()) "Поделись сообщением из Telegram, WhatsApp или VK с Pary."
-                    else drafts.joinToString("\n") { "• " + it.text.take(100) }
+                    body =
+                        if (drafts.isEmpty()) {
+                            "Поделись сообщением из Telegram, WhatsApp или VK с Pary."
+                        } else {
+                            drafts.joinToString("\n") { "• " + it.text.take(100) }
+                        }
                 }
                 else -> {
                     head = "БЛИЖАЙШАЯ ПАРА · ${ruDow(today)}"
                     if (cur != null) {
                         title = cur.name
-                        val total = Duration.between(cur.start, cur.end).toSeconds().coerceAtLeast(1)
+                        val total = Duration.between(
+                            cur.start,
+                            cur.end
+                        ).toSeconds().coerceAtLeast(1)
                         val passed = Duration.between(cur.start, now).toSeconds().coerceAtLeast(0)
                         pct = (passed * 100 / total).toInt().coerceIn(0, 100)
                         body = "${fmt(cur.start)}–${fmt(cur.end)}" +
@@ -351,8 +429,16 @@ object Sync {
                             val d = today.plusDays(i.toLong())
                             Store.dayLessons(d).firstOrNull()?.let { d to it }
                         }
-                        body = if (nx != null) "${ruDow(nx.first)} в ${fmt(nx.second.start)} · ${nx.second.name}"
-                        else Store.afterNote.trim().ifBlank { "Можно отдохнуть" }
+                        body =
+                            if (nx !=
+                                null
+                            ) {
+                                "${ruDow(
+                                    nx.first
+                                )} в ${fmt(nx.second.start)} · ${nx.second.name}"
+                            } else {
+                                Store.afterNote.trim().ifBlank { "Можно отдохнуть" }
+                            }
                     }
                 }
             }
@@ -371,11 +457,19 @@ object Sync {
             val minW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 260) ?: 260
             val minH = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180) ?: 180
             val compact = minW < 220 || minH < 120
-            val rv = RemoteViews(ctx.packageName, if (compact) R.layout.widget_compact else R.layout.widget)
+            val rv =
+                RemoteViews(
+                    ctx.packageName,
+                    if (compact) R.layout.widget_compact else R.layout.widget
+                )
             rv.setTextViewText(R.id.w_head, customTitle.ifBlank { head })
             rv.setTextViewText(R.id.w_title, title)
             rv.setTextViewText(R.id.w_body, body)
-            rv.setInt(R.id.w_body, "setMaxLines", if (compact) bodyLines.coerceAtMost(2) else bodyLines.coerceAtMost(6))
+            rv.setInt(
+                R.id.w_body,
+                "setMaxLines",
+                if (compact) bodyLines.coerceAtMost(2) else bodyLines.coerceAtMost(6)
+            )
             rv.setTextColor(R.id.w_head, headColor)
             rv.setTextColor(R.id.w_title, titleColor)
             rv.setTextColor(R.id.w_body, bodyColor)
@@ -396,7 +490,10 @@ object Sync {
         val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val t = now.toLocalTime()
         val want = Store.silentMode &&
-            Logic.silentSpans(Store.dayLessons(now.toLocalDate())).any { !t.isBefore(it.first) && t.isBefore(it.second) }
+            Logic.silentSpans(Store.dayLessons(now.toLocalDate())).any {
+                !t.isBefore(it.first) &&
+                    t.isBefore(it.second)
+            }
         val on = sp.getBoolean("silenced", false)
         runCatching {
             when {
@@ -409,8 +506,13 @@ object Sync {
                 !want && on -> {
                     val prev = sp.getInt("prevF", NotificationManager.INTERRUPTION_FILTER_ALL)
                     nm.setInterruptionFilter(
-                        if (prev < NotificationManager.INTERRUPTION_FILTER_ALL) NotificationManager.INTERRUPTION_FILTER_ALL
-                        else prev,
+                        if (prev <
+                            NotificationManager.INTERRUPTION_FILTER_ALL
+                        ) {
+                            NotificationManager.INTERRUPTION_FILTER_ALL
+                        } else {
+                            prev
+                        }
                     )
                     sp.edit().putBoolean("silenced", false).apply()
                 }
@@ -431,15 +533,23 @@ object Sync {
         }.isSuccess
         if (!ok) {
             runCatching {
-                if (canExact(am)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
-                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
+                if (canExact(am)) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
+                } else {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
+                }
             }
         }
     }
 
     fun cancelPlanned(ctx: Context) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
-        val pi = PendingIntent.getBroadcast(ctx, 22, Intent(ctx, AlarmReceiver::class.java), PI_FLAGS)
+        val pi = PendingIntent.getBroadcast(
+            ctx,
+            22,
+            Intent(ctx, AlarmReceiver::class.java),
+            PI_FLAGS
+        )
         runCatching { am.cancel(pi) }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("alarmFor", "").putString("alarmMsg", "").apply()
@@ -468,7 +578,9 @@ object Sync {
             val w = d.atTime(first.start).minusMinutes(Store.prepMin.toLong())
             if (w.toLocalTime().hour < 5) continue
             if (!w.isAfter(now.plusMinutes(2))) continue
-            wake = w; lesson = first; day = d
+            wake = w
+            lesson = first
+            day = d
             break
         }
         val l = lesson
@@ -479,7 +591,9 @@ object Sync {
             planText = "Будильник не нужен — подходящих пар нет"
             return
         }
-        val msg = "Первая пара в ${fmt(l.start)} — ${l.name}" + if (l.room.isNotBlank()) " · ${l.room}" else ""
+        val msg =
+            "Первая пара в ${fmt(l.start)} — ${l.name}" +
+                if (l.room.isNotBlank()) " · ${l.room}" else ""
         sp.edit().putString("alarmFor", d0.toString()).putString("alarmMsg", msg)
             .putInt("alarmStartMin", l.start.hour * 60 + l.start.minute).apply()
         planText = "Будильник: ${ruDate(d0)} в ${fmt(w)} (пара в ${fmt(l.start)})"
@@ -518,8 +632,11 @@ object Sync {
             val pi = taskPi(ctx, code, t.id)
             val ms = at.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
             runCatching {
-                if (canExact(am)) am?.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
-                else am?.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+                if (canExact(am)) {
+                    am?.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+                } else {
+                    am?.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+                }
             }
             codes += code
         }
@@ -533,24 +650,32 @@ object Sync {
         ensureChannels(ctx)
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         val open = openApp(ctx)
-        val doneI = Intent(ctx, MarkReceiver::class.java).setAction("pary.TASK_DONE").putExtra("taskId", taskId)
-        val snoozeI = Intent(ctx, MarkReceiver::class.java).setAction("pary.TASK_SNOOZE").putExtra("taskId", taskId)
+        val doneI = Intent(
+            ctx,
+            MarkReceiver::class.java
+        ).setAction("pary.TASK_DONE").putExtra("taskId", taskId)
+        val snoozeI = Intent(
+            ctx,
+            MarkReceiver::class.java
+        ).setAction("pary.TASK_SNOOZE").putExtra("taskId", taskId)
         val b = Notification.Builder(ctx, CH_TASK)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(t.title)
             .setContentText(
                 listOfNotNull(
                     t.subject.takeIf { it.isNotBlank() },
-                    t.due?.let { "срок: ${fmt(it.toLocalTime())}, ${ruDate(it.toLocalDate())}" },
-                ).joinToString(" · "),
+                    t.due?.let { "срок: ${fmt(it.toLocalTime())}, ${ruDate(it.toLocalDate())}" }
+                ).joinToString(" · ")
             )
-            .setStyle(Notification.BigTextStyle().bigText(
-                listOfNotNull(
-                    t.subject.takeIf { it.isNotBlank() },
-                    t.due?.let { "срок: ${ruDate(it.toLocalDate())} ${fmt(it.toLocalTime())}" },
-                    t.note.takeIf { it.isNotBlank() },
-                ).joinToString("\n"),
-            ))
+            .setStyle(
+                Notification.BigTextStyle().bigText(
+                    listOfNotNull(
+                        t.subject.takeIf { it.isNotBlank() },
+                        t.due?.let { "срок: ${ruDate(it.toLocalDate())} ${fmt(it.toLocalTime())}" },
+                        t.note.takeIf { it.isNotBlank() }
+                    ).joinToString("\n")
+                )
+            )
             .setCategory(Notification.CATEGORY_REMINDER)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(
@@ -559,21 +684,23 @@ object Sync {
                     .setContentTitle("Pary")
                     .setContentText("Новое учебное напоминание")
                     .setCategory(Notification.CATEGORY_REMINDER)
-                    .build(),
+                    .build()
             )
             .setAutoCancel(true)
             .setContentIntent(open)
             .addAction(
                 Notification.Action.Builder(
-                    null, "Готово",
-                    PendingIntent.getBroadcast(ctx, 31, doneI, PI_FLAGS),
-                ).build(),
+                    null,
+                    "Готово",
+                    PendingIntent.getBroadcast(ctx, 31, doneI, PI_FLAGS)
+                ).build()
             )
             .addAction(
                 Notification.Action.Builder(
-                    null, "Отложить 15 мин",
-                    PendingIntent.getBroadcast(ctx, 32, snoozeI, PI_FLAGS),
-                ).build(),
+                    null,
+                    "Отложить 15 мин",
+                    PendingIntent.getBroadcast(ctx, 32, snoozeI, PI_FLAGS)
+                ).build()
             )
         runCatching { nm.notify(taskNotificationId(taskId), b.build()) }
     }
@@ -583,8 +710,11 @@ object Sync {
         val pi = taskPi(ctx, taskAlarmRequestCode(taskId), taskId)
         val ms = System.currentTimeMillis() + 15 * 60_000
         runCatching {
-            if (canExact(am)) am?.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
-            else am?.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+            if (canExact(am)) {
+                am?.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+            } else {
+                am?.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+            }
         }
     }
 
@@ -609,14 +739,22 @@ object Sync {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         val code = ID_DRAFT_BASE + (d.id % 50000).toInt()
         val addPi = PendingIntent.getBroadcast(
-            ctx, code + 50000,
-            Intent(ctx, MarkReceiver::class.java).setAction("pary.DRAFT_ADD").putExtra("draftId", d.id),
-            PI_FLAGS,
+            ctx,
+            code + 50000,
+            Intent(
+                ctx,
+                MarkReceiver::class.java
+            ).setAction("pary.DRAFT_ADD").putExtra("draftId", d.id),
+            PI_FLAGS
         )
         val skipPi = PendingIntent.getBroadcast(
-            ctx, code + 90000,
-            Intent(ctx, MarkReceiver::class.java).setAction("pary.DRAFT_SKIP").putExtra("draftId", d.id),
-            PI_FLAGS,
+            ctx,
+            code + 90000,
+            Intent(
+                ctx,
+                MarkReceiver::class.java
+            ).setAction("pary.DRAFT_SKIP").putExtra("draftId", d.id),
+            PI_FLAGS
         )
         val b = Notification.Builder(ctx, CH_TASK)
             .setSmallIcon(android.R.drawable.ic_dialog_email)
@@ -633,7 +771,7 @@ object Sync {
                     .setContentTitle("Pary")
                     .setContentText("Новое предложение из чата")
                     .setCategory(Notification.CATEGORY_REMINDER)
-                    .build(),
+                    .build()
             )
             .addAction(Notification.Action.Builder(null, "В задачи", addPi).build())
             .addAction(Notification.Action.Builder(null, "Не надо", skipPi).build())
@@ -661,15 +799,25 @@ object Sync {
         Store.init(ctx)
         ensureChannels(ctx)
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        val msg = if (test) "Проверка: так будет звонить будильник"
-        else ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("alarmMsg", "").orEmpty()
+        val msg = if (test) {
+            "Проверка: так будет звонить будильник"
+        } else {
+            ctx.getSharedPreferences(
+                PREFS,
+                Context.MODE_PRIVATE
+            ).getString("alarmMsg", "").orEmpty()
+        }
         val off = PendingIntent.getBroadcast(
-            ctx, 41,
-            Intent(ctx, MarkReceiver::class.java).setAction("pary.ALARM_OFF"), PI_FLAGS,
+            ctx,
+            41,
+            Intent(ctx, MarkReceiver::class.java).setAction("pary.ALARM_OFF"),
+            PI_FLAGS
         )
         val snooze = PendingIntent.getBroadcast(
-            ctx, 42,
-            Intent(ctx, MarkReceiver::class.java).setAction("pary.SNOOZE"), PI_FLAGS,
+            ctx,
+            42,
+            Intent(ctx, MarkReceiver::class.java).setAction("pary.SNOOZE"),
+            PI_FLAGS
         )
         val b = Notification.Builder(ctx, CH_ALARM)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
@@ -683,7 +831,7 @@ object Sync {
                     .setContentTitle("Pary")
                     .setContentText("Будильник")
                     .setCategory(Notification.CATEGORY_ALARM)
-                    .build(),
+                    .build()
             )
             .setTimeoutAfter(5 * 60_000L)
             .setContentIntent(off)
@@ -700,9 +848,10 @@ object Sync {
     private fun scheduleTelegramPoll(ctx: Context) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
         val pi = PendingIntent.getBroadcast(
-            ctx, 61,
+            ctx,
+            61,
             Intent(ctx, PollReceiver::class.java),
-            PI_FLAGS,
+            PI_FLAGS
         )
         if (!Store.telegramAuto || Store.telegramToken.isBlank()) {
             runCatching { am.cancel(pi) }
@@ -713,7 +862,7 @@ object Sync {
                 AlarmManager.RTC_WAKEUP,
                 System.currentTimeMillis() + 5 * 60_000,
                 15 * 60_000,
-                pi,
+                pi
             )
         }
     }
@@ -741,7 +890,7 @@ object Sync {
                         text = u.text.take(200),
                         chat = u.chatTitle,
                         pkg = "telegram_bot",
-                        due = com.pary.app.data.ChatParser.dueFrom(u.text),
+                        due = com.pary.app.data.ChatParser.dueFrom(u.text)
                     )
                     val addedDraft = Store.addChatDraft(draft, notify = false)
                     if (addedDraft) added++
@@ -752,19 +901,27 @@ object Sync {
                             checkpoint = {
                                 Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1)) &&
                                     Store.flushPersistence()
-                            },
+                            }
                         )
-                    ) return false
+                    ) {
+                        return false
+                    }
 
                     // Notifications are best-effort; the durable draft is the source of truth.
                     if (addedDraft) runCatching { notifyDraft(ctx, draft) }
                 } else {
                     if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, u.id + 1)) ||
                         !Store.flushPersistence()
-                    ) return false
+                    ) {
+                        return false
+                    }
                 }
             }
-            if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, next)) || !Store.flushPersistence()) return false
+            if (!Store.updateTelegramOffset(maxOf(Store.telegramOffset, next)) ||
+                !Store.flushPersistence()
+            ) {
+                return false
+            }
             if (added > 0) {
                 Store.updateTelegramStatus("Новых сообщений с ДЗ: $added", notify = false)
                 refresh(ctx)
@@ -792,12 +949,17 @@ object Sync {
         val next = evs.filter { it.isAfter(now) }.minOrNull() ?: now.plusHours(1)
         val ms = next.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         val pi = PendingIntent.getBroadcast(
-            ctx, 51,
-            Intent(ctx, BootReceiver::class.java).setAction("pary.TICK"), PI_FLAGS,
+            ctx,
+            51,
+            Intent(ctx, BootReceiver::class.java).setAction("pary.TICK"),
+            PI_FLAGS
         )
         runCatching {
-            if (canExact(am)) am?.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
-            else am?.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+            if (canExact(am)) {
+                am?.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+            } else {
+                am?.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+            }
         }
     }
 
@@ -816,9 +978,7 @@ object Sync {
     private fun ruDow(d: LocalDate): String =
         listOf("пн", "вт", "ср", "чт", "пт", "сб", "вс")[d.dayOfWeek.value - 1]
 
-    private fun ruDate(d: LocalDate): String =
-        "${d.dayOfMonth} " + listOf(
-            "янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек",
-        )[d.monthValue - 1]
-
+    private fun ruDate(d: LocalDate): String = "${d.dayOfMonth} " + listOf(
+        "янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"
+    )[d.monthValue - 1]
 }

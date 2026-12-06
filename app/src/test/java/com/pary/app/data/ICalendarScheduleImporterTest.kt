@@ -1,10 +1,10 @@
 package com.pary.app.data
 
+import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneId
 
 class ICalendarScheduleImporterTest {
     private val monday = LocalDate.of(2026, 9, 7)
@@ -24,9 +24,17 @@ class ICalendarScheduleImporterTest {
             END:VCALENDAR
         """.trimIndent()
 
-        val result = ICalendarScheduleImporter.parse(ics, monday, Parity.NUM, ZoneId.of("Asia/Almaty"))
+        val result = ICalendarScheduleImporter.parse(
+            ics,
+            monday,
+            Parity.NUM,
+            ZoneId.of("Asia/Almaty")
+        )
         assertEquals(2, result.lessons.size)
-        assertEquals("Высшая математика с дополнительным продолжением названия", result.lessons.first().name)
+        assertEquals(
+            "Высшая математика с дополнительным продолжением названия",
+            result.lessons.first().name
+        )
         assertEquals("Аудитория 204", result.lessons.first().room)
         assertTrue(result.lessons.all { it.parity == Parity.BOTH })
         assertTrue(result.lessons.all { it.source == "calendar" })
@@ -43,7 +51,12 @@ class ICalendarScheduleImporterTest {
             END:VEVENT
         """.trimIndent()
 
-        val result = ICalendarScheduleImporter.parse(ics, monday, Parity.NUM, ZoneId.of("Asia/Almaty"))
+        val result = ICalendarScheduleImporter.parse(
+            ics,
+            monday,
+            Parity.NUM,
+            ZoneId.of("Asia/Almaty")
+        )
         assertEquals(1, result.lessons.size)
         assertEquals(Parity.DEN, result.lessons.single().parity)
     }
@@ -64,7 +77,12 @@ class ICalendarScheduleImporterTest {
             END:VEVENT
         """.trimIndent()
 
-        val result = ICalendarScheduleImporter.parse(ics, monday, Parity.NUM, ZoneId.of("Asia/Almaty"))
+        val result = ICalendarScheduleImporter.parse(
+            ics,
+            monday,
+            Parity.NUM,
+            ZoneId.of("Asia/Almaty")
+        )
         assertTrue(result.lessons.isEmpty())
         assertEquals(2, result.skippedEvents)
         assertTrue(result.warnings.any { it.contains("Разовые события") })
@@ -81,7 +99,12 @@ class ICalendarScheduleImporterTest {
             END:VEVENT
         """.trimIndent()
 
-        val result = ICalendarScheduleImporter.parse(ics, monday, Parity.NUM, ZoneId.of("Asia/Almaty"))
+        val result = ICalendarScheduleImporter.parse(
+            ics,
+            monday,
+            Parity.NUM,
+            ZoneId.of("Asia/Almaty")
+        )
         assertEquals(1, result.lessons.size)
         assertEquals(java.time.LocalTime.of(9, 0), result.lessons.single().start)
     }
@@ -103,7 +126,12 @@ class ICalendarScheduleImporterTest {
             END:VEVENT
         """.trimIndent()
 
-        val result = ICalendarScheduleImporter.parse(ics, monday, Parity.NUM, ZoneId.of("Asia/Almaty"))
+        val result = ICalendarScheduleImporter.parse(
+            ics,
+            monday,
+            Parity.NUM,
+            ZoneId.of("Asia/Almaty")
+        )
         assertTrue(result.lessons.isEmpty())
         assertEquals(2, result.skippedEvents)
         assertTrue(result.warnings.any { it.contains("не поддерживается") })
@@ -120,7 +148,12 @@ class ICalendarScheduleImporterTest {
             END:VEVENT
         """.trimIndent()
 
-        val result = ICalendarScheduleImporter.parse(ics, monday, Parity.NUM, ZoneId.of("Asia/Almaty"))
+        val result = ICalendarScheduleImporter.parse(
+            ics,
+            monday,
+            Parity.NUM,
+            ZoneId.of("Asia/Almaty")
+        )
         assertTrue(result.lessons.isEmpty())
         assertEquals(1, result.skippedEvents)
         assertTrue(result.warnings.any { it.contains("не поддерживается") })
@@ -143,7 +176,12 @@ class ICalendarScheduleImporterTest {
             END:VEVENT
         """.trimIndent()
 
-        val result = ICalendarScheduleImporter.parse(ics, monday, Parity.NUM, ZoneId.of("Asia/Almaty"))
+        val result = ICalendarScheduleImporter.parse(
+            ics,
+            monday,
+            Parity.NUM,
+            ZoneId.of("Asia/Almaty")
+        )
         assertEquals(1, result.lessons.size)
         assertEquals(1, result.skippedEvents)
     }

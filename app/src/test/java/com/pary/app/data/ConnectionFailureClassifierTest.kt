@@ -1,12 +1,12 @@
 package com.pary.app.data
 
+import java.net.URI
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.net.URI
-import java.time.Instant
 
 class ConnectionFailureClassifierTest {
     @Test
@@ -44,7 +44,10 @@ class ConnectionFailureClassifierTest {
     fun retryAfterIsPreservedAndBackoffIsBounded() {
         val issue = ConnectionFailureClassifier.fromHttpStatus(429, retryAfterSeconds = 90)
         assertEquals(90_000L, issue.retryAfterMillis)
-        assertEquals(90_000L, ConnectionFailureClassifier.retryDelayMillis(1, issue.retryAfterMillis))
+        assertEquals(
+            90_000L,
+            ConnectionFailureClassifier.retryDelayMillis(1, issue.retryAfterMillis)
+        )
         assertEquals(300_000L, ConnectionFailureClassifier.retryDelayMillis(20))
     }
 
@@ -57,18 +60,35 @@ class ConnectionFailureClassifierTest {
 
     @Test
     fun retryAfterParsesSecondsAndHttpDates() {
-        assertEquals(90_000L, ConnectionFailureClassifier.parseRetryAfterMillis("90", Instant.EPOCH))
+        assertEquals(
+            90_000L,
+            ConnectionFailureClassifier.parseRetryAfterMillis("90", Instant.EPOCH)
+        )
         assertEquals(
             120_000L,
-            ConnectionFailureClassifier.parseRetryAfterMillis("Thu, 1 Jan 1970 00:02:00 GMT", Instant.EPOCH),
+            ConnectionFailureClassifier.parseRetryAfterMillis(
+                "Thu, 1 Jan 1970 00:02:00 GMT",
+                Instant.EPOCH
+            )
         )
-        assertEquals(0L, ConnectionFailureClassifier.parseRetryAfterMillis("Wed, 31 Dec 1969 23:59:00 GMT", Instant.EPOCH))
+        assertEquals(
+            0L,
+            ConnectionFailureClassifier.parseRetryAfterMillis(
+                "Wed, 31 Dec 1969 23:59:00 GMT",
+                Instant.EPOCH
+            )
+        )
         assertNull(ConnectionFailureClassifier.parseRetryAfterMillis("not-a-date", Instant.EPOCH))
     }
 
     @Test
     fun credentialsAndSessionsNeverRevealSecretsInToString() {
-        val credentials = ProviderCredentials(URI("https://university.example"), "student", "secret".toCharArray())
+        val credentials =
+            ProviderCredentials(
+                URI("https://university.example"),
+                "student",
+                "secret".toCharArray()
+            )
         val session = ProviderSession("platonus", "private-token", Instant.EPOCH)
         assertFalse(credentials.toString().contains("secret"))
         assertFalse(credentials.toString().contains("student"))
@@ -83,11 +103,11 @@ class ConnectionFailureClassifierTest {
             mapOf(
                 AcademicCapability.SCHEDULE to CapabilitySyncResult.Updated(12, Instant.EPOCH),
                 AcademicCapability.GRADES to CapabilitySyncResult.Unavailable(
-                    ConnectionFailureClassifier.fromHttpStatus(403),
+                    ConnectionFailureClassifier.fromHttpStatus(403)
                 ),
-                AcademicCapability.ATTENDANCE to CapabilitySyncResult.Unsupported,
+                AcademicCapability.ATTENDANCE to CapabilitySyncResult.Unsupported
             ),
-            Instant.EPOCH,
+            Instant.EPOCH
         )
         assertTrue(result.hasSuccessfulData)
         assertTrue(result.hasPartialFailure)
@@ -95,33 +115,49 @@ class ConnectionFailureClassifierTest {
 
     @Test
     fun platonusSyncDoesNotRetryPermanentAuthenticationOrAccessFailures() {
-        assertFalse(ConnectionFailureClassifier.shouldRetryPlatonusSync(
-            "Сервер запретил запрос авторизации (403).",
-        ))
-        assertFalse(ConnectionFailureClassifier.shouldRetryPlatonusSync(
-            "Вход не удался: сессия истекла или неверный логин/пароль (401).",
-        ))
-        assertFalse(ConnectionFailureClassifier.shouldRetryPlatonusSync(
-            "Неверный адрес Platonus",
-        ))
-        assertFalse(ConnectionFailureClassifier.shouldRetryPlatonusSync(
-            "Нужны логин и пароль",
-        ))
+        assertFalse(
+            ConnectionFailureClassifier.shouldRetryPlatonusSync(
+                "Сервер запретил запрос авторизации (403)."
+            )
+        )
+        assertFalse(
+            ConnectionFailureClassifier.shouldRetryPlatonusSync(
+                "Вход не удался: сессия истекла или неверный логин/пароль (401)."
+            )
+        )
+        assertFalse(
+            ConnectionFailureClassifier.shouldRetryPlatonusSync(
+                "Неверный адрес Platonus"
+            )
+        )
+        assertFalse(
+            ConnectionFailureClassifier.shouldRetryPlatonusSync(
+                "Нужны логин и пароль"
+            )
+        )
     }
 
     @Test
     fun platonusSyncRetriesTransientNetworkAndServerFailures() {
-        assertTrue(ConnectionFailureClassifier.shouldRetryPlatonusSync(
-            "Не удалось связаться с сервером: timeout",
-        ))
-        assertTrue(ConnectionFailureClassifier.shouldRetryPlatonusSync(
-            "Не удалось связаться с сервером 192.168.1.5: timeout",
-        ))
-        assertTrue(ConnectionFailureClassifier.shouldRetryPlatonusSync(
-            "Сервер учебной системы временно недоступен (503)",
-        ))
-        assertTrue(ConnectionFailureClassifier.shouldRetryPlatonusSync(
-            "Слишком много запросов (429)",
-        ))
+        assertTrue(
+            ConnectionFailureClassifier.shouldRetryPlatonusSync(
+                "Не удалось связаться с сервером: timeout"
+            )
+        )
+        assertTrue(
+            ConnectionFailureClassifier.shouldRetryPlatonusSync(
+                "Не удалось связаться с сервером 192.168.1.5: timeout"
+            )
+        )
+        assertTrue(
+            ConnectionFailureClassifier.shouldRetryPlatonusSync(
+                "Сервер учебной системы временно недоступен (503)"
+            )
+        )
+        assertTrue(
+            ConnectionFailureClassifier.shouldRetryPlatonusSync(
+                "Слишком много запросов (429)"
+            )
+        )
     }
 }

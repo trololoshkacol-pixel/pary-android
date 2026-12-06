@@ -6,7 +6,7 @@ import java.time.LocalDateTime
 data class IntelligenceReport(
     val generatedAt: LocalDateTime,
     val insights: List<StudyInsight>,
-    val plannedTasks: List<PlannedTask>,
+    val plannedTasks: List<PlannedTask>
 )
 
 /**
@@ -15,14 +15,14 @@ data class IntelligenceReport(
  */
 class ParyIntelligence(
     private val repository: IntelligenceRepository,
-    private val provider: IntelligenceProvider = RuleBasedProvider(),
+    private val provider: IntelligenceProvider = RuleBasedProvider()
 ) {
     fun analyze(now: LocalDateTime): IntelligenceReport {
         val snapshot = repository.snapshot(now)
         return IntelligenceReport(
             generatedAt = snapshot.now,
             insights = provider.analyze(snapshot),
-            plannedTasks = provider.planTasks(snapshot),
+            plannedTasks = provider.planTasks(snapshot)
         )
     }
 }

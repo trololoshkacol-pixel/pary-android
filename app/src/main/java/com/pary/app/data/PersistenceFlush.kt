@@ -4,5 +4,5 @@ package com.pary.app.data
 internal fun <T> completeAfterPersistenceFlush(
     flush: () -> Boolean,
     onSuccess: () -> T,
-    onFailure: () -> T,
+    onFailure: () -> T
 ): T = if (flush()) onSuccess() else onFailure()

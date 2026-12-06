@@ -1,19 +1,22 @@
 package com.pary.app.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
@@ -21,21 +24,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.snap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pary.app.data.FocusLogic
@@ -44,40 +43,62 @@ import com.pary.app.data.Logic
 import com.pary.app.data.Store
 import com.pary.app.data.Task
 import com.pary.app.ui.LocalExtra
-import com.pary.app.ui.ParyCard
 import com.pary.app.ui.ParyBarChart
 import com.pary.app.ui.ParyBarEntry
-import kotlinx.coroutines.delay
+import com.pary.app.ui.ParyCard
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.ceil
+import kotlinx.coroutines.delay
 
 /** Вкладка «Фокус»: таймер, нагрузка, окна между парами, риск пропусков, цель по баллу. */
 @Composable
 fun FocusScreen(modifier: Modifier = Modifier) {
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         ParyCard {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("РЕЖИМ ПРОДУКТИВНОСТИ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    "РЕЖИМ ПРОДУКТИВНОСТИ",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
                 Text("Фокус", style = MaterialTheme.typography.headlineMedium)
                 Text(
                     "Управляй временем, планируй паузы и отслеживай учебную нагрузку.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text("${Store.tasks.count { !it.done }}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                        Text("активных задач", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "${Store.tasks.count {
+                                !it.done
+                            }}",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "активных задач",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Column(Modifier.weight(1f)) {
-                        Text("${Store.lessons.size}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                        Text("пар в расписании", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "${Store.lessons.size}",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "пар в расписании",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -111,22 +132,22 @@ private fun FocusHistoryCard() {
             label = day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("ru")),
             value = day.minutes.toFloat(),
             valueLabel = label,
-            detail = if (day.sessions == 0) "" else "${day.sessions} сесс.",
+            detail = if (day.sessions == 0) "" else "${day.sessions} сесс."
         )
     }
 
     FocusCard("Фокус за 7 дней") {
         Text(
-            "${totalMinutes / 60} ч ${totalMinutes % 60} мин · ${totalSessions} сессий",
+            "${totalMinutes / 60} ч ${totalMinutes % 60} мин · $totalSessions сессий",
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.primary
         )
         Spacer(Modifier.height(8.dp))
         if (totalSessions == 0) {
             Text(
                 "Завершённые фокус-сессии появятся здесь. История сохраняется между днями и входит в резервную копию.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
             ParyBarChart(entries, modifier = Modifier.fillMaxWidth(), chartHeight = 120.dp)
@@ -181,7 +202,7 @@ private fun FocusTimerCard() {
     val animatedProgress by animateFloatAsState(
         progress,
         animationSpec = if (animationsEnabled) tween(450) else snap(),
-        label = "focus-progress",
+        label = "focus-progress"
     )
     val displayedProgress = if (animationsEnabled) animatedProgress else progress
     val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
@@ -191,19 +212,19 @@ private fun FocusTimerCard() {
         Column(
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 if (focusPhase) "ВРЕМЯ СОСРЕДОТОЧИТЬСЯ" else "МОЖНО ПЕРЕДОХНУТЬ",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.primary
             )
             androidx.compose.foundation.layout.Box(
                 modifier = Modifier
                     .size(184.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 Canvas(Modifier.fillMaxSize().padding(6.dp)) {
                     val stroke = Stroke(width = 9.dp.toPx(), cap = StrokeCap.Round)
@@ -212,18 +233,21 @@ private fun FocusTimerCard() {
                         startAngle = -90f,
                         sweepAngle = 360f,
                         useCenter = false,
-                        style = stroke,
+                        style = stroke
                     )
                     drawArc(
                         color = progressColor,
                         startAngle = -90f,
                         sweepAngle = 360f * displayedProgress,
                         useCenter = false,
-                        style = stroke,
+                        style = stroke
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(clock, style = MaterialTheme.typography.displaySmall.copy(fontSize = 39.sp))
+                    Text(
+                        clock,
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 39.sp)
+                    )
                     Text(
                         when {
                             running -> "идёт отсчёт"
@@ -231,7 +255,7 @@ private fun FocusTimerCard() {
                             else -> "готов к старту"
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -268,7 +292,10 @@ private fun FocusTimerCard() {
                             left = minutes * 60
                         },
                         modifier = Modifier.weight(1f),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            horizontal = 4.dp,
+                            vertical = 8.dp
+                        )
                     ) { Text("$minutes") }
                 }
             }
@@ -293,7 +320,7 @@ private fun FocusTimerCard() {
                     focusPhase = !focusPhase
                     left = (if (focusPhase) workMin else breakMin) * 60
                 },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             ) { Text(if (focusPhase) "Завершить фокус" else "Вернуться к учёбе") }
             OutlinedButton(
                 onClick = {
@@ -302,17 +329,16 @@ private fun FocusTimerCard() {
                     focusPhase = true
                     left = workMin * 60
                 },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             ) { Text("Новый цикл") }
         }
         Text(
             "Подходов завершено: $sessions · перерыв: $breakMin мин",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
-
 
 @Composable
 private fun DailyFocusGoalCard() {
@@ -324,30 +350,45 @@ private fun DailyFocusGoalCard() {
             Text(
                 "${done / 60} ч ${done % 60} мин",
                 style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.primary
             )
             Text(
                 " из ${goal / 60} ч ${goal % 60} мин",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 6.dp, bottom = 3.dp),
+                modifier = Modifier.padding(start = 6.dp, bottom = 3.dp)
             )
         }
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
         Text(
-            if (done >= goal) "Дневная цель выполнена · подходов: ${Store.focusTodaySessions}"
-            else "Осталось ${goal - done} мин · подходов: ${Store.focusTodaySessions}",
+            if (done >= goal) {
+                "Дневная цель выполнена · подходов: ${Store.focusTodaySessions}"
+            } else {
+                "Осталось ${goal - done} мин · подходов: ${Store.focusTodaySessions}"
+            },
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(60, 90, 120, 180).forEach { minutes ->
                 OutlinedButton(
                     onClick = { Store.updateFocusGoal(minutes) },
                     modifier = Modifier.weight(1f),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 7.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                        horizontal = 2.dp,
+                        vertical = 7.dp
+                    )
                 ) {
-                    Text("${minutes / 60} ч", color = if (goal == minutes) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        "${minutes / 60} ч",
+                        color = if (goal ==
+                            minutes
+                        ) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+                    )
                 }
             }
         }
@@ -393,7 +434,7 @@ private fun FreeWindowsCard() {
                 Text(
                     "Пар нет — день свободен.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 val windows = freeWindows(lessons).take(4)
@@ -401,7 +442,7 @@ private fun FreeWindowsCard() {
                     Text(
                         "Окон между парами нет.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
                     windows.forEachIndexed { i, w ->
@@ -416,7 +457,7 @@ private fun FreeWindowsCard() {
         Text(
             "Стрелкой показана самая важная открытая задача, которую можно закрыть в это окно.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -443,7 +484,7 @@ private fun AttendanceRiskCard() {
         Text(
             "Подряд на парах: $streak",
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.primary
         )
         if (missed.isEmpty()) {
             Text("Пропусков нет — так держать.", style = MaterialTheme.typography.bodyMedium)
@@ -455,20 +496,26 @@ private fun AttendanceRiskCard() {
                         subject.ifBlank { "Без предмета" },
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
+                        maxLines = 1
                     )
                     Text(
                         "$count из $limit",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (over) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (over) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     )
                 }
                 LinearProgressIndicator(
                     progress = { (count / limit.toFloat()).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth(),
-                    color = if (over) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.primary,
+                    color = if (over) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
                 )
             }
         }
@@ -485,19 +532,31 @@ private fun WeekLoadCard() {
         val date = today.plusDays(i.toLong())
         val minutes = Store.dayLessons(date).sumOf { it.minutes }
         val due = open.count { it.due?.toLocalDate() == date }
-        val label = if (i == 0) "Сег" else date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("ru"))
-        val valueLabel = if (minutes == 0) "—" else {
+        val label = if (i ==
+            0
+        ) {
+            "Сег"
+        } else {
+            date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("ru"))
+        }
+        val valueLabel = if (minutes == 0) {
+            "—"
+        } else {
             val hours = minutes / 60
             val remainder = minutes % 60
-            if (hours > 0 && remainder > 0) "${hours}ч${remainder}м"
-            else if (hours > 0) "${hours}ч"
-            else "${remainder}м"
+            if (hours > 0 && remainder > 0) {
+                "${hours}ч${remainder}м"
+            } else if (hours > 0) {
+                "${hours}ч"
+            } else {
+                "${remainder}м"
+            }
         }
         ParyBarEntry(
             label = label,
             value = minutes.toFloat(),
             valueLabel = valueLabel,
-            detail = if (due > 0) "${due} зад." else "",
+            detail = if (due > 0) "$due зад." else ""
         )
     }
 
@@ -505,7 +564,7 @@ private fun WeekLoadCard() {
         Text(
             "Продолжительность пар по дням. Подпись под днём показывает количество задач с дедлайном.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(10.dp))
         ParyBarChart(entries = rows, modifier = Modifier.fillMaxWidth(), chartHeight = 132.dp)
@@ -531,13 +590,13 @@ private fun GradeGoalCard() {
     FocusCard("Цель по среднему баллу") {
         Text(
             "Хочу средний: " + String.format(Locale.US, "%.1f", t),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyLarge
         )
         Slider(
             value = target,
             onValueChange = { target = it },
             valueRange = 3f..4.9f,
-            steps = 18,
+            steps = 18
         )
         if (n == 0) {
             Text("Оценок пока нет — добавь их во вкладке «Учёба».")
@@ -546,13 +605,16 @@ private fun GradeGoalCard() {
             val need = if (avg >= t) 0 else ceil((t * n - sum) / (5.0 - t)).toInt().coerceAtLeast(0)
             Text(
                 "Сейчас: " + String.format(Locale.US, "%.2f", avg) + " (оценок: $n)",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                if (need == 0) "Цель уже достигнута."
-                else "Нужно подряд: $need ${fivesWord(need)}.",
+                if (need == 0) {
+                    "Цель уже достигнута."
+                } else {
+                    "Нужно подряд: $need ${fivesWord(need)}."
+                },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }

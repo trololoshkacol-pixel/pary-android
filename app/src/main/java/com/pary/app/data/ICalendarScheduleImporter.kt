@@ -11,7 +11,7 @@ import java.time.temporal.TemporalAdjusters
 data class ICalendarImportResult(
     val lessons: List<Lesson>,
     val skippedEvents: Int,
-    val warnings: List<String>,
+    val warnings: List<String>
 ) {
     val isUsable: Boolean get() = lessons.isNotEmpty()
 }
@@ -31,14 +31,14 @@ object ICalendarScheduleImporter {
     private data class Property(
         val name: String,
         val parameters: Map<String, String>,
-        val value: String,
+        val value: String
     )
 
     fun parse(
         input: String,
         anchor: LocalDate,
         anchorParity: Parity,
-        deviceZone: ZoneId = ZoneId.systemDefault(),
+        deviceZone: ZoneId = ZoneId.systemDefault()
     ): ICalendarImportResult {
         require(input.length <= MAX_INPUT_CHARS) { "Файл календаря слишком большой." }
         val events = extractEvents(unfold(input))
@@ -50,8 +50,12 @@ object ICalendarScheduleImporter {
             val properties = event.mapNotNull(::parseProperty).groupBy { it.name }
             val startProperty = properties["DTSTART"]?.firstOrNull()
             val endProperty = properties["DTEND"]?.firstOrNull()
-            val summary = properties["SUMMARY"]?.firstOrNull()?.value?.let(::unescapeText).orEmpty().trim()
-            val location = properties["LOCATION"]?.firstOrNull()?.value?.let(::unescapeText).orEmpty().trim()
+            val summary = properties["SUMMARY"]?.firstOrNull()?.value?.let(
+                ::unescapeText
+            ).orEmpty().trim()
+            val location = properties["LOCATION"]?.firstOrNull()?.value?.let(
+                ::unescapeText
+            ).orEmpty().trim()
             val rule = properties["RRULE"]?.firstOrNull()?.value.orEmpty()
 
             val start = startProperty?.let { parseDateTime(it, deviceZone) }
@@ -65,12 +69,14 @@ object ICalendarScheduleImporter {
             if (recurrence == null) {
                 skipped++
                 if (rule.isNotBlank()) {
-                    warnings += "Правило повторения для «$summary» не поддерживается. Событие пропущено, чтобы не создавать неверное расписание."
+                    warnings +=
+                        "Правило повторения для «$summary» не поддерживается. Событие пропущено, чтобы не создавать неверное расписание."
                 }
                 continue
             }
             if (properties.containsKey("EXDATE") || properties.containsKey("RDATE")) {
-                warnings += "Для «$summary» календарь содержит исключения или дополнительные даты, которые нельзя точно представить в недельном расписании."
+                warnings +=
+                    "Для «$summary» календарь содержит исключения или дополнительные даты, которые нельзя точно представить в недельном расписании."
             }
 
             val parity = if (recurrence.interval == 2) {
@@ -88,18 +94,26 @@ object ICalendarScheduleImporter {
                     name = summary,
                     room = location,
                     quiet = true,
-                    source = "calendar",
+                    source = "calendar"
                 )
             }
         }
 
         val unique = lessons.distinctBy {
-            listOf(it.day, it.parity.key, it.start, it.end, it.name.trim().lowercase(), it.room.trim().lowercase())
+            listOf(
+                it.day,
+                it.parity.key,
+                it.start,
+                it.end,
+                it.name.trim().lowercase(),
+                it.room.trim().lowercase()
+            )
                 .joinToString("|")
         }.sortedWith(compareBy({ it.day }, { it.start }, { it.name }))
         if (events.isEmpty()) warnings += "В файле не найдено событий календаря."
         if (unique.isEmpty() && events.isNotEmpty()) {
-            warnings += "Не найдено повторяющихся еженедельных занятий. Разовые события не добавлялись в расписание."
+            warnings +=
+                "Не найдено повторяющихся еженедельных занятий. Разовые события не добавлялись в расписание."
         }
         return ICalendarImportResult(unique, skipped, warnings.distinct())
     }
@@ -110,7 +124,13 @@ object ICalendarScheduleImporter {
         if (raw.isBlank()) return null
         val fields = raw.split(';').mapNotNull { part ->
             val index = part.indexOf('=')
-            if (index <= 0) null else part.substring(0, index).uppercase() to part.substring(index + 1)
+            if (index <=
+                0
+            ) {
+                null
+            } else {
+                part.substring(0, index).uppercase() to part.substring(index + 1)
+            }
         }.toMap()
         if (fields["FREQ"]?.uppercase() != "WEEKLY") return null
         // Lesson models repeat weekly without an end date. Do not turn a finite
@@ -158,7 +178,9 @@ object ICalendarScheduleImporter {
     private fun parseDateTime(property: Property, deviceZone: ZoneId): LocalDateTime? {
         if (property.parameters["VALUE"]?.equals("DATE", ignoreCase = true) == true) return null
         val raw = property.value.trim()
-        val zone = property.parameters["TZID"]?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: deviceZone
+        val zone =
+            property.parameters["TZID"]?.let { runCatching { ZoneId.of(it) }.getOrNull() }
+                ?: deviceZone
         return runCatching {
             when {
                 raw.endsWith("Z", ignoreCase = true) -> {
@@ -185,8 +207,12 @@ object ICalendarScheduleImporter {
         val name = header.first().uppercase()
         val parameters = header.drop(1).mapNotNull { entry ->
             val index = entry.indexOf('=')
-            if (index <= 0) null else entry.substring(0, index).uppercase() to
-                entry.substring(index + 1).trim('"')
+            if (index <= 0) {
+                null
+            } else {
+                entry.substring(0, index).uppercase() to
+                    entry.substring(index + 1).trim('"')
+            }
         }.toMap()
         return Property(name, parameters, line.substring(separator + 1))
     }

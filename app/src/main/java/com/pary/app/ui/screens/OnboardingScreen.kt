@@ -42,16 +42,20 @@ fun OnboardingScreen(onDone: () -> Unit) {
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 22.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Spacer(Modifier.height(18.dp))
-        Text("Pary", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text(
+            "Pary",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
         Text("Твоя учёба — под контролем", style = MaterialTheme.typography.headlineMedium)
         Text(
             "Планируй пары, собирай домашние задания из чатов, следи за сроками и учись без хаоса. " +
                 "Профиль нужен только для приветствия и персональных подписей.",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(8.dp))
         ParyTextField(name, { name = it }, "Как тебя называть")
@@ -63,7 +67,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 onDone()
             },
             enabled = name.isNotBlank(),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text("Начать пользоваться")
         }
@@ -72,14 +76,14 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 if (name.isNotBlank()) Store.setProfile(name, group)
                 onDone()
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text("Пропустить")
         }
         Text(
             "Подключение Platonus необязательно — его можно настроить позже в разделе «Ещё».",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

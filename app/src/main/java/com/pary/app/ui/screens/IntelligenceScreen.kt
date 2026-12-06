@@ -20,10 +20,10 @@ import androidx.compose.ui.unit.sp
 import com.pary.app.data.Store
 import com.pary.app.intelligence.ParyIntelligence
 import com.pary.app.intelligence.StoreIntelligenceRepository
+import com.pary.app.ui.EmptyState
 import com.pary.app.ui.LocalExtra
 import com.pary.app.ui.ParyCard
 import com.pary.app.ui.SectionHeader
-import com.pary.app.ui.EmptyState
 import com.pary.app.ui.rememberNow
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -40,7 +40,7 @@ fun IntelligenceScreen(modifier: Modifier = Modifier) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             ParyCard {
@@ -48,7 +48,7 @@ fun IntelligenceScreen(modifier: Modifier = Modifier) {
                     "PARY INTELLIGENCE",
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(6.dp))
                 Text("Твой учебный навигатор", style = MaterialTheme.typography.headlineSmall)
@@ -56,13 +56,15 @@ fun IntelligenceScreen(modifier: Modifier = Modifier) {
                 Text(
                     "Локальный анализ задач, оценок и экзаменов. Личные заметки и учётные данные не передаются в модель или сеть.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "$openTasks активных задач · ${Store.grades.size} оценок · ${Store.exams.count { !it.passed && !it.at.isBefore(now) }} предстоящих экзаменов",
+                    "$openTasks активных задач · ${Store.grades.size} оценок · ${Store.exams.count {
+                        !it.passed && !it.at.isBefore(now)
+                    }} предстоящих экзаменов",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -75,19 +77,27 @@ fun IntelligenceScreen(modifier: Modifier = Modifier) {
                     Text(
                         "Когда появятся близкие дедлайны, экзамены или предметы с низкой средней оценкой, рекомендации отобразятся здесь.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         } else {
             items(report.insights) { insight ->
                 ParyCard {
-                    Text(insight.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        insight.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Spacer(Modifier.height(4.dp))
                     Text(insight.description, style = MaterialTheme.typography.bodyMedium)
                     insight.subject?.let {
                         Spacer(Modifier.height(6.dp))
-                        Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             }
@@ -99,7 +109,7 @@ fun IntelligenceScreen(modifier: Modifier = Modifier) {
                 EmptyState(
                     icon = Icons.Filled.CheckCircle,
                     title = "Нет открытых задач",
-                    subtitle = "Добавленные задачи появятся в персональном плане.",
+                    subtitle = "Добавленные задачи появятся в персональном плане."
                 )
             }
         } else {
@@ -108,16 +118,24 @@ fun IntelligenceScreen(modifier: Modifier = Modifier) {
                     Text(
                         planned.task.title.ifBlank { "Задача без названия" },
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                     val meta = buildList {
                         if (planned.task.subject.isNotBlank()) add(planned.task.subject)
                         add(planned.task.due?.format(formatter) ?: "Без срока")
                     }.joinToString(" · ")
                     Spacer(Modifier.height(3.dp))
-                    Text(meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        meta,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Spacer(Modifier.height(6.dp))
-                    Text(planned.reason, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.warning)
+                    Text(
+                        planned.reason,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalExtra.current.warning
+                    )
                 }
             }
         }

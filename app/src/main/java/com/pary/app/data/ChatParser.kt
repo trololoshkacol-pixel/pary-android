@@ -15,7 +15,7 @@ object ChatParser {
         "презентац", "выучить", "подготов", "задани", "задач", "упражнени",
         "курсов", "чертеж", "чертёж", "отчет", "отчёт", "параграф", "конспект",
         "защит", "коллоквиум", "зачёт", "зачет", "выступлени",
-        "выполн", "решить", "решите", "оформи",
+        "выполн", "решить", "решите", "оформи"
     )
 
     /** Эти стебли ловят лишнее («практически», «главное») — нужны формы слова. */
@@ -23,27 +23,30 @@ object ChatParser {
         Regex("""практическ(?:ая|ой|ую|ое|ие|их|ого|ому)"""),
         Regex("""глав(?:а|ы|е|у|ах|ой)(?![а-яё])"""),
         Regex("""ответ(?:ить|ьте|ил|или)?\s+на\s+вопрос"""),
-        Regex("""отправ(?:ить|ьте|ил|или|лю)\s+на\s+почту"""),
+        Regex("""отправ(?:ить|ьте|ил|или|лю)\s+на\s+почту""")
     )
 
     private val MONTHS = listOf(
         "январ" to 1, "феврал" to 2, "март" to 3, "апрел" to 4,
         "июн" to 6, "июл" to 7, "август" to 8, "сентябр" to 9, "октябр" to 10,
-        "ноябр" to 11, "декабр" to 12,
+        "ноябр" to 11, "декабр" to 12
     )
 
     /** Короткие формы: «25 ноя», «5 мар», «1 мая». */
     private val MONTH_SHORT = mapOf(
         "янв" to 1, "фев" to 2, "мар" to 3, "апр" to 4, "ма" to 5, "май" to 5,
         "мая" to 5, "июн" to 6, "июл" to 7, "авг" to 8, "сен" to 9, "сент" to 9,
-        "окт" to 10, "ноя" to 11, "дек" to 12,
+        "окт" to 10, "ноя" to 11, "дек" to 12
     )
 
     private val DOWS = listOf(
-        "понедельник" to DayOfWeek.MONDAY, "вторник" to DayOfWeek.TUESDAY,
-        "сред" to DayOfWeek.WEDNESDAY, "четверг" to DayOfWeek.THURSDAY,
-        "пятниц" to DayOfWeek.FRIDAY, "суббот" to DayOfWeek.SATURDAY,
-        "воскресен" to DayOfWeek.SUNDAY,
+        "понедельник" to DayOfWeek.MONDAY,
+        "вторник" to DayOfWeek.TUESDAY,
+        "сред" to DayOfWeek.WEDNESDAY,
+        "четверг" to DayOfWeek.THURSDAY,
+        "пятниц" to DayOfWeek.FRIDAY,
+        "суббот" to DayOfWeek.SATURDAY,
+        "воскресен" to DayOfWeek.SUNDAY
     )
 
     /** Дни недели с формами слова: «средства» больше не станет средой. */
@@ -63,13 +66,16 @@ object ChatParser {
         Regex("""следующ[а-яё]*\s+(?:недел[а-яё]*\s+)?(?:в\s+|во\s+)?($DOW_PAT)""")
 
     /** «25-го», «25 число», «к 25-му». */
-    private val RX_DAY_NUM = Regex("""(?<!\d)(\d{1,2})\s*-?\s*(?:го|е|ое|ому|му|числ[а-яё]*)(?![а-яё])""")
+    private val RX_DAY_NUM =
+        Regex("""(?<!\d)(\d{1,2})\s*-?\s*(?:го|е|ое|ому|му|числ[а-яё]*)(?![а-яё])""")
 
     /** «к концу недели», «до конца недели» — воскресенье. */
-    private val RX_END_WEEK = Regex("""(?:к|до)\s+конц[а-яё]*\s+(?:следующ[а-яё]*\s+)?недел[а-яё]*""")
+    private val RX_END_WEEK =
+        Regex("""(?:к|до)\s+конц[а-яё]*\s+(?:следующ[а-яё]*\s+)?недел[а-яё]*""")
 
     /** «в начале недели» — понедельник. */
-    private val RX_START_WEEK = Regex("""(?:в|с|к)\s+начал[а-яё]*\s+(?:следующ[а-яё]*\s+)?недел[а-яё]*""")
+    private val RX_START_WEEK =
+        Regex("""(?:в|с|к)\s+начал[а-яё]*\s+(?:следующ[а-яё]*\s+)?недел[а-яё]*""")
 
     /** «на этой неделе». */
     private val RX_THIS_WEEK = Regex("""(?:на|в)\s+эт(?:ой|у|ом)\s+недел[а-яё]*""")
@@ -84,10 +90,11 @@ object ChatParser {
     private val NUM_WORDS = mapOf(
         "один" to 1, "одну" to 1, "два" to 2, "две" to 2, "двое" to 2, "пару" to 2, "пара" to 2,
         "три" to 3, "трое" to 3, "четыре" to 4, "пять" to 5, "шесть" to 6, "семь" to 7,
-        "восемь" to 8, "девять" to 9, "десять" to 10,
+        "восемь" to 8, "девять" to 9, "десять" to 10
     )
 
-    private val RX_IN_DAYS = Regex("""через\s+(?:(\d{1,2}|[а-яё]+)\s+)?(?:дн[а-яё]*|день|сут[а-яё]*)""")
+    private val RX_IN_DAYS =
+        Regex("""через\s+(?:(\d{1,2}|[а-яё]+)\s+)?(?:дн[а-яё]*|день|сут[а-яё]*)""")
     private val RX_IN_WEEKS = Regex("""через\s+(?:(\d{1,2}|[а-яё]+)\s+)?недел[а-яё]*""")
 
     fun isHomework(text: String): Boolean {
@@ -101,7 +108,9 @@ object ChatParser {
         val t = text.lowercase()
         val today = now.toLocalDate()
 
-        Regex("""(?<!\d)(\d{1,2})[./](\d{1,2})(?:[./](\d{2}|\d{4}))?(?![./]?\d)""").find(t)?.let { m ->
+        Regex(
+            """(?<!\d)(\d{1,2})[./](\d{1,2})(?:[./](\d{2}|\d{4}))?(?![./]?\d)"""
+        ).find(t)?.let { m ->
             val d = m.groupValues[1].toIntOrNull() ?: return@let
             val mo = m.groupValues[2].toIntOrNull() ?: return@let
             if (d !in 1..31 || mo !in 1..12) return@let
@@ -133,7 +142,9 @@ object ChatParser {
         RX_DAY_NUM.find(t)?.let { m ->
             val d = m.groupValues[1].toIntOrNull() ?: return@let
             if (d !in 1..31) return@let
-            var date = runCatching { LocalDate.of(today.year, today.monthValue, d) }.getOrNull() ?: return@let
+            var date =
+                runCatching { LocalDate.of(today.year, today.monthValue, d) }.getOrNull()
+                    ?: return@let
             if (date.isBefore(today)) date = date.plusMonths(1)
             return date.atTime(DEADLINE)
         }
@@ -185,7 +196,9 @@ object ChatParser {
         Regex("""к\s+(\d{1,2})\s*(?:числ|ому|го)""").find(t)?.let { m ->
             val d = m.groupValues[1].toIntOrNull() ?: return@let
             if (d !in 1..31) return@let
-            var date = runCatching { LocalDate.of(today.year, today.monthValue, d) }.getOrNull() ?: return@let
+            var date =
+                runCatching { LocalDate.of(today.year, today.monthValue, d) }.getOrNull()
+                    ?: return@let
             if (date.isBefore(today)) date = date.plusMonths(1)
             return date.atTime(DEADLINE)
         }
@@ -213,7 +226,8 @@ object ChatParser {
     }
 
     /** Ближайший такой день строго после сегодня — прежнее поведение. */
-    private fun nextDow(today: LocalDate, dow: DayOfWeek): LocalDate = thisDow(today.plusDays(1), dow)
+    private fun nextDow(today: LocalDate, dow: DayOfWeek): LocalDate =
+        thisDow(today.plusDays(1), dow)
 
     /** День недели на следующей календарной неделе. */
     private fun nextWeekDow(today: LocalDate, dow: DayOfWeek): LocalDate =

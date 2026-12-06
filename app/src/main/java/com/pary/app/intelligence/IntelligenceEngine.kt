@@ -9,20 +9,12 @@ data class IntelligenceTask(
     val subject: String,
     val due: LocalDateTime?,
     val priority: Int,
-    val done: Boolean,
+    val done: Boolean
 )
 
-data class IntelligenceGrade(
-    val subject: String,
-    val value: Int,
-    val date: java.time.LocalDate,
-)
+data class IntelligenceGrade(val subject: String, val value: Int, val date: java.time.LocalDate)
 
-data class IntelligenceExam(
-    val subject: String,
-    val at: LocalDateTime,
-    val passed: Boolean,
-)
+data class IntelligenceExam(val subject: String, val at: LocalDateTime, val passed: Boolean)
 
 /**
  * Immutable, privacy-minimized snapshot consumed by the intelligence layer.
@@ -32,7 +24,7 @@ data class StudentContext(
     val now: LocalDateTime,
     val tasks: List<IntelligenceTask> = emptyList(),
     val grades: List<IntelligenceGrade> = emptyList(),
-    val exams: List<IntelligenceExam> = emptyList(),
+    val exams: List<IntelligenceExam> = emptyList()
 )
 
 enum class InsightKind { OVERDUE_TASKS, TASKS_DUE_TODAY, UPCOMING_EXAM, LOW_SUBJECT_AVERAGE }
@@ -42,14 +34,10 @@ data class StudyInsight(
     val title: String,
     val description: String,
     val subject: String? = null,
-    val priority: Int = 1,
+    val priority: Int = 1
 )
 
-data class PlannedTask(
-    val task: IntelligenceTask,
-    val score: Int,
-    val reason: String,
-)
+data class PlannedTask(val task: IntelligenceTask, val score: Int, val reason: String)
 
 /** Coordinates deterministic analyzers; no model or network is needed. */
 object IntelligenceEngine {
@@ -63,19 +51,23 @@ object IntelligenceEngine {
                 kind = InsightKind.OVERDUE_TASKS,
                 title = "Есть просроченные задания",
                 description = "Просрочено заданий: $overdue. Проверь сроки и обнови план.",
-                priority = 3,
+                priority = 3
             )
         }
 
         val dueToday = openTasks.count { task ->
-            task.due?.let { it.toLocalDate() == context.now.toLocalDate() && !it.isBefore(context.now) } == true
+            task.due?.let {
+                it.toLocalDate() == context.now.toLocalDate() &&
+                    !it.isBefore(context.now)
+            } ==
+                true
         }
         if (dueToday > 0) {
             insights += StudyInsight(
                 kind = InsightKind.TASKS_DUE_TODAY,
                 title = "Задания на сегодня",
                 description = "Сегодня нужно завершить заданий: $dueToday.",
-                priority = 2,
+                priority = 2
             )
         }
 
@@ -89,7 +81,7 @@ object IntelligenceEngine {
                 title = "Приближается экзамен",
                 description = "Экзамен по предмету «${nextExam.subject}»: ${nextExam.at}.",
                 subject = nextExam.subject,
-                priority = 2,
+                priority = 2
             )
         }
 

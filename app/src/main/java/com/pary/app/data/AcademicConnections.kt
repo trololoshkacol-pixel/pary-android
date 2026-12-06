@@ -5,18 +5,26 @@ import java.time.Instant
 
 /** Provider-neutral contract for university portals and learning platforms. */
 enum class AcademicCapability {
-    PROFILE, SCHEDULE, GRADES, ATTENDANCE, ASSIGNMENTS, EXAMS, TRANSCRIPT,
+    PROFILE,
+    SCHEDULE,
+    GRADES,
+    ATTENDANCE,
+    ASSIGNMENTS,
+    EXAMS,
+    TRANSCRIPT
 }
 
 enum class AcademicProviderKind {
-    PLATONUS, MOODLE, CANVAS, UNIVERSITY_PORTAL, ICALENDAR, FILE_IMPORT, MANUAL,
+    PLATONUS,
+    MOODLE,
+    CANVAS,
+    UNIVERSITY_PORTAL,
+    ICALENDAR,
+    FILE_IMPORT,
+    MANUAL
 }
 
-class ProviderCredentials(
-    val portal: URI,
-    val username: String,
-    val password: CharArray,
-) {
+class ProviderCredentials(val portal: URI, val username: String, val password: CharArray) {
     override fun toString(): String =
         "ProviderCredentials(portal=$portal, username=[redacted], password=[redacted])"
 
@@ -29,7 +37,7 @@ class ProviderCredentials(
 class ProviderSession(
     val providerId: String,
     val opaqueToken: String,
-    val expiresAt: Instant? = null,
+    val expiresAt: Instant? = null
 ) {
     override fun toString(): String =
         "ProviderSession(providerId=$providerId, token=[redacted], expiresAt=$expiresAt)"
@@ -38,7 +46,7 @@ class ProviderSession(
 data class ProviderAccount(
     val externalId: String = "",
     val displayName: String = "",
-    val groupName: String = "",
+    val groupName: String = ""
 )
 
 sealed interface ProviderUserAction {
@@ -52,7 +60,7 @@ sealed interface ProviderConnectResult {
     data class Connected(
         val session: ProviderSession,
         val account: ProviderAccount,
-        val capabilities: Set<AcademicCapability>,
+        val capabilities: Set<AcademicCapability>
     ) : ProviderConnectResult
 
     data class RequiresUserAction(val action: ProviderUserAction) : ProviderConnectResult
@@ -67,7 +75,7 @@ sealed interface CapabilitySyncResult {
 
 data class ProviderSyncResult(
     val results: Map<AcademicCapability, CapabilitySyncResult>,
-    val completedAt: Instant,
+    val completedAt: Instant
 ) {
     val hasSuccessfulData: Boolean
         get() = results.values.any { it is CapabilitySyncResult.Updated }
@@ -92,6 +100,6 @@ interface AcademicProviderAdapter {
 
     suspend fun synchronize(
         session: ProviderSession,
-        requested: Set<AcademicCapability>,
+        requested: Set<AcademicCapability>
     ): ProviderSyncResult
 }

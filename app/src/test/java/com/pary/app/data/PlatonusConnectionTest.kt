@@ -6,18 +6,21 @@ import org.junit.Test
 class PlatonusConnectionTest {
     @Test
     fun domainWithoutSchemeGetsSecureOrigin() {
-        assertEquals("https://platonus.example.edu", normalizePlatonusBaseUrl("platonus.example.edu"))
+        assertEquals(
+            "https://platonus.example.edu",
+            normalizePlatonusBaseUrl("platonus.example.edu")
+        )
     }
 
     @Test
     fun webLoginPathAndFragmentAreReducedToApiOrigin() {
         assertEquals(
             "https://platonus.example.edu",
-            normalizePlatonusBaseUrl("https://platonus.example.edu/#/login"),
+            normalizePlatonusBaseUrl("https://platonus.example.edu/#/login")
         )
         assertEquals(
             "https://platonus.example.edu:8443",
-            normalizePlatonusBaseUrl("http://platonus.example.edu:8443/login"),
+            normalizePlatonusBaseUrl("http://platonus.example.edu:8443/login")
         )
     }
 
@@ -44,7 +47,10 @@ class PlatonusConnectionTest {
         assertEquals(true, isValidAttendancePayload("""{"journalRecords":[]}"""))
         assertEquals(true, isValidAttendancePayload("""{"attendanceList":[]}"""))
         assertEquals(true, isValidAttendancePayload("""[]"""))
-        assertEquals(true, isValidAttendancePayload("""[{"status":"present","date":"2026-12-06"}]"""))
+        assertEquals(
+            true,
+            isValidAttendancePayload("""[{"status":"present","date":"2026-12-06"}]""")
+        )
         assertEquals(false, isValidAttendancePayload(""))
         assertEquals(false, isValidAttendancePayload("<html>login expired</html>"))
         assertEquals(false, isValidAttendancePayload("""{"records":"""))
@@ -58,10 +64,10 @@ class PlatonusConnectionTest {
     fun taskParserRejectsPartialArraysAndAcceptsCompleteEmptySnapshots() {
         val client = Platonus("https://platonus.example.edu", "login", "password")
         val valid = client.parseTaskArray(
-            org.json.JSONArray("""[{"taskName":"Эссе","subjectName":"Английский"}]"""),
+            org.json.JSONArray("""[{"taskName":"Эссе","subjectName":"Английский"}]""")
         )
         val partial = client.parseTaskArray(
-            org.json.JSONArray("""[{"taskName":"Эссе"},null,{"taskName":"Тест"}]"""),
+            org.json.JSONArray("""[{"taskName":"Эссе"},null,{"taskName":"Тест"}]""")
         )
         val empty = client.parseTaskArray(org.json.JSONArray())
 
@@ -74,13 +80,13 @@ class PlatonusConnectionTest {
     fun journalParserRejectsPartialArraysAndAcceptsCompleteEmptySnapshots() {
         val client = Platonus("https://platonus.example.edu", "login", "password")
         val valid = client.parseJournalArray(
-            org.json.JSONArray("""[{"subjectName":"Математика","subjectID":17}]"""),
+            org.json.JSONArray("""[{"subjectName":"Математика","subjectID":17}]""")
         )
         val partial = client.parseJournalArray(
-            org.json.JSONArray("""[{"subjectName":"Математика"},null]"""),
+            org.json.JSONArray("""[{"subjectName":"Математика"},null]""")
         )
         val missingName = client.parseJournalArray(
-            org.json.JSONArray("""[{"subjectName":""}]"""),
+            org.json.JSONArray("""[{"subjectName":""}]""")
         )
         val empty = client.parseJournalArray(org.json.JSONArray())
 
@@ -94,15 +100,15 @@ class PlatonusConnectionTest {
     fun completeSnapshotMergeRequiresEveryTermToSucceed() {
         val merged = combineCompleteSnapshots(
             Platonus.Result<List<String>>(value = listOf("first")),
-            Platonus.Result<List<String>>(value = listOf("second")),
+            Platonus.Result<List<String>>(value = listOf("second"))
         )
         val failed = combineCompleteSnapshots(
             Platonus.Result(value = listOf("first")),
-            Platonus.Result<List<String>>(error = "403"),
+            Platonus.Result<List<String>>(error = "403")
         )
         val emptySuccess = combineCompleteSnapshots(
             Platonus.Result<List<String>>(value = emptyList()),
-            Platonus.Result(value = emptyList()),
+            Platonus.Result(value = emptyList())
         )
 
         assertEquals(listOf("first", "second"), merged)
@@ -121,7 +127,7 @@ class PlatonusConnectionTest {
             attendance = null,
             gpa = "",
             name = "Студент",
-            group = "ИС-24",
+            group = "ИС-24"
         )
 
         assertEquals(true, profileOnly.hasUsableData)
@@ -138,7 +144,7 @@ class PlatonusConnectionTest {
             attendance = null,
             gpa = "",
             name = "",
-            group = "",
+            group = ""
         )
 
         assertEquals(null, emptyTasks.usableTasks)
@@ -156,7 +162,7 @@ class PlatonusConnectionTest {
             attendance = null,
             gpa = "",
             name = "Студент",
-            group = "ИС-24",
+            group = "ИС-24"
         )
 
         assertEquals(true, profileOnly.hasUsableData)
@@ -174,7 +180,7 @@ class PlatonusConnectionTest {
             attendance = null,
             gpa = "",
             name = "",
-            group = "",
+            group = ""
         )
 
         assertEquals(false, failed.hasUsableData)

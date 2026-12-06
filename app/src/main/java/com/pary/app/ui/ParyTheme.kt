@@ -27,7 +27,7 @@ data class ExtraColors(
     val accentSoft: Color,
     val isLight: Boolean,
     val heroEnd: Color,
-    val animationsEnabled: Boolean,
+    val animationsEnabled: Boolean
 )
 
 val LocalExtra = staticCompositionLocalOf {
@@ -39,26 +39,68 @@ val LocalExtra = staticCompositionLocalOf {
         accentSoft = Color(0x1FE53935),
         isLight = false,
         heroEnd = Color(0xFF252729),
-        animationsEnabled = true,
+        animationsEnabled = true
     )
 }
 
 private val ParyTypography = Typography(
-    displayLarge = TextStyle(fontSize = 36.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.1).sp, lineHeight = 42.sp),
-    displayMedium = TextStyle(fontSize = 32.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.8).sp, lineHeight = 38.sp),
-    displaySmall = TextStyle(fontSize = 29.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.7).sp, lineHeight = 35.sp),
-    headlineLarge = TextStyle(fontSize = 27.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.65).sp, lineHeight = 33.sp),
-    headlineMedium = TextStyle(fontSize = 23.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.45).sp, lineHeight = 29.sp),
-    headlineSmall = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.25).sp, lineHeight = 26.sp),
-    titleLarge = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp),
+    displayLarge = TextStyle(
+        fontSize = 36.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-1.1).sp,
+        lineHeight = 42.sp
+    ),
+    displayMedium = TextStyle(
+        fontSize = 32.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.8).sp,
+        lineHeight = 38.sp
+    ),
+    displaySmall = TextStyle(
+        fontSize = 29.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.7).sp,
+        lineHeight = 35.sp
+    ),
+    headlineLarge = TextStyle(
+        fontSize = 27.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.65).sp,
+        lineHeight = 33.sp
+    ),
+    headlineMedium = TextStyle(
+        fontSize = 23.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.45).sp,
+        lineHeight = 29.sp
+    ),
+    headlineSmall = TextStyle(
+        fontSize = 20.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.25).sp,
+        lineHeight = 26.sp
+    ),
+    titleLarge = TextStyle(
+        fontSize = 18.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.15).sp
+    ),
     titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
     titleSmall = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium),
     bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp),
     bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
     bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 17.sp),
     labelLarge = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-    labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
-    labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.25.sp),
+    labelMedium = TextStyle(
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 0.1.sp
+    ),
+    labelSmall = TextStyle(
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 0.25.sp
+    )
 )
 
 private val ParyShapes = Shapes(
@@ -66,24 +108,36 @@ private val ParyShapes = Shapes(
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(12.dp),
     large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(20.dp)
 )
 
 @Composable
-fun ParyTheme(theme: String, accentIndex: Int, animationsEnabled: Boolean = true, content: @Composable () -> Unit) {
+fun ParyTheme(
+    theme: String,
+    accentIndex: Int,
+    animationsEnabled: Boolean = true,
+    content: @Composable () -> Unit
+) {
     val isLight = theme == "light"
     val amoled = theme == "amoled"
     val accent = Color(AccentHex[accentIndex.coerceIn(0, AccentHex.lastIndex)])
-    val accentDark = if (isLight) accent else if (accentIndex == 0) {
+    val accentDark = if (isLight) {
+        accent
+    } else if (accentIndex == 0) {
         Color(0xFFF04444)
     } else {
         accent.copy(
             red = (accent.red * 0.82f).coerceIn(0f, 1f),
             green = (accent.green * 0.82f).coerceIn(0f, 1f),
-            blue = (accent.blue * 0.82f).coerceIn(0f, 1f),
+            blue = (accent.blue * 0.82f).coerceIn(0f, 1f)
         )
     }
-    val accentInk = accent.copy(red = accent.red * 0.52f, green = accent.green * 0.52f, blue = accent.blue * 0.52f)
+    val accentInk = accent.copy(
+        red = accent.red * 0.52f,
+        green = accent.green * 0.52f,
+        blue =
+        accent.blue * 0.52f
+    )
 
     val scheme = if (isLight) {
         lightColorScheme(
@@ -107,7 +161,7 @@ fun ParyTheme(theme: String, accentIndex: Int, animationsEnabled: Boolean = true
             error = Color(0xFFD94343),
             onError = Color.White,
             errorContainer = Color(0xFFFFE8E6),
-            onErrorContainer = Color(0xFF7D211D),
+            onErrorContainer = Color(0xFF7D211D)
         )
     } else {
         val background = if (amoled) Color.Black else Color(0xFF171819)
@@ -134,7 +188,7 @@ fun ParyTheme(theme: String, accentIndex: Int, animationsEnabled: Boolean = true
             error = Color(0xFFF04444),
             onError = Color.White,
             errorContainer = Color(0xFF492321),
-            onErrorContainer = Color(0xFFFFDAD7),
+            onErrorContainer = Color(0xFFFFDAD7)
         )
     }
 
@@ -146,10 +200,15 @@ fun ParyTheme(theme: String, accentIndex: Int, animationsEnabled: Boolean = true
         accentSoft = scheme.primary.copy(alpha = if (isLight) 0.11f else 0.19f),
         isLight = isLight,
         heroEnd = scheme.surface,
-        animationsEnabled = animationsEnabled,
+        animationsEnabled = animationsEnabled
     )
 
     CompositionLocalProvider(LocalExtra provides extra) {
-        MaterialTheme(colorScheme = scheme, typography = ParyTypography, shapes = ParyShapes, content = content)
+        MaterialTheme(
+            colorScheme = scheme,
+            typography = ParyTypography,
+            shapes = ParyShapes,
+            content = content
+        )
     }
 }

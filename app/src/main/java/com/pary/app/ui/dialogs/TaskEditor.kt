@@ -45,7 +45,7 @@ fun TaskEditorDialog(
     subjects: List<String>,
     onDismiss: () -> Unit,
     onSave: (Task) -> Unit,
-    onDelete: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null
 ) {
     val ctx = LocalContext.current
     var title by remember { mutableStateOf(initial?.title ?: "") }
@@ -62,22 +62,35 @@ fun TaskEditorDialog(
         DatePickerDialog(
             ctx,
             { _, y, m, d -> dueDate = LocalDate.of(y, m + 1, d) },
-            dueDate.year, dueDate.monthValue - 1, dueDate.dayOfMonth,
+            dueDate.year,
+            dueDate.monthValue - 1,
+            dueDate.dayOfMonth
         ).show()
     }
 
     fun pickTime() {
-        TimePickerDialog(ctx, { _, h, m -> dueTime = LocalTime.of(h, m) }, dueTime.hour, dueTime.minute, true).show()
+        TimePickerDialog(ctx, { _, h, m ->
+            dueTime = LocalTime.of(h, m)
+        }, dueTime.hour, dueTime.minute, true).show()
     }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                Text(if (initial == null) "Новая задача" else "Задача", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    if (initial ==
+                        null
+                    ) {
+                        "Новая задача"
+                    } else {
+                        "Задача"
+                    },
+                    style = MaterialTheme.typography.titleLarge
+                )
                 Spacer(Modifier.height(14.dp))
                 ParyTextField(title, { title = it }, "Что нужно сделать")
                 Spacer(Modifier.height(10.dp))
@@ -87,29 +100,36 @@ fun TaskEditorDialog(
                     ChoiceRow(
                         (subjects).take(8),
                         selected = subjects.indexOf(subject),
-                        onSelect = { subject = subjects[it] },
+                        onSelect = { subject = subjects[it] }
                     )
                 }
                 Spacer(Modifier.height(14.dp))
-                Text("Срок", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Срок",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         Text(
                             "Дата",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             if (hasDue) Ru.dateShort(dueDate) else "без срока",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.clickable { hasDue = true; pickDate() },
+                            modifier = Modifier.clickable {
+                                hasDue = true
+                                pickDate()
+                            }
                         )
                     }
                     if (hasDue) {
@@ -122,31 +142,52 @@ fun TaskEditorDialog(
                         "Убрать срок",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable { hasDue = false },
+                        modifier = Modifier.clickable { hasDue = false }
                     )
                 }
                 Spacer(Modifier.height(14.dp))
-                Text("Важность", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Важность",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(6.dp))
-                ChoiceRow(listOf("Неважно", "Обычно", "Важно"), priority, onSelect = { priority = it })
+                ChoiceRow(listOf("Неважно", "Обычно", "Важно"), priority, onSelect = {
+                    priority = it
+                })
                 Spacer(Modifier.height(14.dp))
-                Text("Напомнить", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Напомнить",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(6.dp))
                 ChoiceRow(
                     listOf("В момент", "За 15 мин", "За час", "За 3 ч", "За день"),
                     when (remind) {
-                        0 -> 0; 15 -> 1; 60 -> 2; 180 -> 3; else -> 4
+                        0 -> 0
+                        15 -> 1
+                        60 -> 2
+                        180 -> 3
+                        else -> 4
                     },
-                    onSelect = { remind = listOf(0, 15, 60, 180, 1440)[it] },
+                    onSelect = { remind = listOf(0, 15, 60, 180, 1440)[it] }
                 )
                 Spacer(Modifier.height(10.dp))
                 ParyTextField(note, { note = it }, "Заметка (необязательно)", singleLine = false)
                 if (error.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(error, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.danger)
+                    Text(
+                        error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalExtra.current.danger
+                    )
                 }
                 Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     TextButton(onClick = onDismiss) { Text("Отмена") }
                     Spacer(Modifier.weight(1f))
                     if (onDelete != null) {
@@ -160,23 +201,36 @@ fun TaskEditorDialog(
                         color = MaterialTheme.colorScheme.onPrimary,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
-                            .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)
+                            .background(
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.shapes.small
+                            )
                             .clickable {
-                                if (title.isBlank()) error = "Назови задачу"
-                                else onSave(
-                                    Task(
-                                        id = initial?.id ?: newId(),
-                                        title = title.trim(),
-                                        subject = subject.trim(),
-                                        due = if (hasDue) LocalDateTime.of(dueDate, dueTime) else null,
-                                        priority = priority,
-                                        done = initial?.done ?: false,
-                                        remindMin = remind,
-                                        note = note.trim(),
-                                    ),
-                                )
+                                if (title.isBlank()) {
+                                    error = "Назови задачу"
+                                } else {
+                                    onSave(
+                                        Task(
+                                            id = initial?.id ?: newId(),
+                                            title = title.trim(),
+                                            subject = subject.trim(),
+                                            due = if (hasDue) {
+                                                LocalDateTime.of(
+                                                    dueDate,
+                                                    dueTime
+                                                )
+                                            } else {
+                                                null
+                                            },
+                                            priority = priority,
+                                            done = initial?.done ?: false,
+                                            remindMin = remind,
+                                            note = note.trim()
+                                        )
+                                    )
+                                }
                             }
-                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                            .padding(horizontal = 18.dp, vertical = 10.dp)
                     )
                 }
             }

@@ -45,7 +45,7 @@ fun LessonEditorDialog(
     parityDefault: Parity = Parity.BOTH,
     onDismiss: () -> Unit,
     onSave: (Lesson) -> Unit,
-    onDelete: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null
 ) {
     val ctx = LocalContext.current
     var name by remember { mutableStateOf(initial?.name ?: "") }
@@ -59,23 +59,25 @@ fun LessonEditorDialog(
     var error by remember { mutableStateOf("") }
 
     fun pick(cur: LocalTime, set: (LocalTime) -> Unit) {
-        TimePickerDialog(ctx, { _, h, m -> set(LocalTime.of(h, m)) }, cur.hour, cur.minute, true).show()
+        TimePickerDialog(ctx, { _, h, m ->
+            set(LocalTime.of(h, m))
+        }, cur.hour, cur.minute, true).show()
     }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
+                    .padding(20.dp)
             ) {
                 Text(
                     if (initial == null) "Новая пара" else "Изменить пару",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleLarge
                 )
                 val known = remember {
                     Store.lessons.map { it.name to it }.distinctBy { it.first }.take(6)
@@ -85,12 +87,12 @@ fun LessonEditorDialog(
                     Text(
                         "Недавние",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(6.dp))
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         known.forEach { (n, l) ->
                             Text(
@@ -105,7 +107,7 @@ fun LessonEditorDialog(
                                         if (room.isBlank()) room = l.room
                                         if (teacher.isBlank()) teacher = l.teacher
                                     }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
                     }
@@ -118,16 +120,38 @@ fun LessonEditorDialog(
                     ParyTextField(teacher, { teacher = it }, "Преподаватель", Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(14.dp))
-                Text("День недели", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "День недели",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(6.dp))
-                ChoiceRow(listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"), day, onSelect = { day = it })
+                ChoiceRow(listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"), day, onSelect = {
+                    day =
+                        it
+                })
                 Spacer(Modifier.height(14.dp))
-                Text("Неделя", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Неделя",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(6.dp))
                 ChoiceRow(
                     listOf("Каждую", "Числитель", "Знаменатель"),
-                    when (parity) { Parity.BOTH -> 0; Parity.NUM -> 1; Parity.DEN -> 2 },
-                    onSelect = { parity = when (it) { 1 -> Parity.NUM; 2 -> Parity.DEN; else -> Parity.BOTH } },
+                    when (parity) {
+                        Parity.BOTH -> 0
+                        Parity.NUM -> 1
+                        Parity.DEN -> 2
+                    },
+                    onSelect = {
+                        parity =
+                            when (it) {
+                                1 -> Parity.NUM
+                                2 -> Parity.DEN
+                                else -> Parity.BOTH
+                            }
+                    }
                 )
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -141,17 +165,24 @@ fun LessonEditorDialog(
                         Text(
                             "Выключать звук телефона на этой паре",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Switch(checked = quiet, onCheckedChange = { quiet = it })
                 }
                 if (error.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(error, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.danger)
+                    Text(
+                        error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalExtra.current.danger
+                    )
                 }
                 Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     TextButton(onClick = onDismiss) { Text("Отмена") }
                     Spacer(Modifier.weight(1f))
                     if (onDelete != null) {
@@ -162,7 +193,7 @@ fun LessonEditorDialog(
                     Surface(
                         shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 4.dp),
+                        modifier = Modifier.padding(start = 4.dp)
                     ) {
                         Text(
                             "Сохранить",
@@ -173,7 +204,9 @@ fun LessonEditorDialog(
                                     val n = name.trim()
                                     when {
                                         n.isEmpty() -> error = "Укажи название пары"
-                                        !end.isAfter(start) -> error = "Конец должен быть позже начала"
+                                        !end.isAfter(start) ->
+                                            error =
+                                                "Конец должен быть позже начала"
                                         else -> onSave(
                                             Lesson(
                                                 id = initial?.id ?: com.pary.app.data.newId(),
@@ -184,12 +217,12 @@ fun LessonEditorDialog(
                                                 name = n,
                                                 room = room.trim(),
                                                 teacher = teacher.trim(),
-                                                quiet = quiet,
-                                            ),
+                                                quiet = quiet
+                                            )
                                         )
                                     }
                                 }
-                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                                .padding(horizontal = 18.dp, vertical = 10.dp)
                         )
                     }
                 }

@@ -47,7 +47,7 @@ private fun DialogFrame(title: String, onDismiss: () -> Unit, content: @Composab
         Surface(
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
                 Text(title, style = MaterialTheme.typography.titleLarge)
@@ -63,12 +63,12 @@ private fun SaveRow(
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
     saveLabel: String = "Сохранить",
-    onSave: () -> Unit,
+    onSave: () -> Unit
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
     ) {
         TextButton(onClick = onDismiss) { Text("Отмена") }
         Spacer(Modifier.weight(1f))
@@ -83,17 +83,13 @@ private fun SaveRow(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)
                 .clickable(onClick = onSave)
-                .padding(horizontal = 18.dp, vertical = 10.dp),
+                .padding(horizontal = 18.dp, vertical = 10.dp)
         )
     }
 }
 
 @Composable
-fun GradeEditorDialog(
-    subjects: List<String>,
-    onDismiss: () -> Unit,
-    onSave: (Grade) -> Unit,
-) {
+fun GradeEditorDialog(subjects: List<String>, onDismiss: () -> Unit, onSave: (Grade) -> Unit) {
     var subject by remember { mutableStateOf(subjects.firstOrNull() ?: "") }
     var value by remember { mutableStateOf(5) }
     var note by remember { mutableStateOf("") }
@@ -105,10 +101,17 @@ fun GradeEditorDialog(
         ParyTextField(subject, { subject = it }, "Предмет")
         if (subjects.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            ChoiceRow(subjects.take(8), subjects.indexOf(subject), onSelect = { subject = subjects[it] })
+            ChoiceRow(subjects.take(8), subjects.indexOf(subject), onSelect = {
+                subject =
+                    subjects[it]
+            })
         }
         Spacer(Modifier.height(14.dp))
-        Text("Оценка", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "Оценка",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.height(6.dp))
         ChoiceRow(listOf("2", "3", "4", "5"), value - 2, onSelect = { value = it + 2 })
         Spacer(Modifier.height(14.dp))
@@ -120,20 +123,37 @@ fun GradeEditorDialog(
                 DatePickerDialog(
                     ctx,
                     { _, y, m, d -> date = LocalDate.of(y, m + 1, d) },
-                    date.year, date.monthValue - 1, date.dayOfMonth,
+                    date.year,
+                    date.monthValue - 1,
+                    date.dayOfMonth
                 ).show()
-            },
+            }
         )
         Spacer(Modifier.height(10.dp))
         ParyTextField(note, { note = it }, "Комментарий (необязательно)")
         if (error.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            Text(error, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.danger)
+            Text(
+                error,
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalExtra.current.danger
+            )
         }
         Spacer(Modifier.height(14.dp))
         SaveRow(onDismiss = onDismiss, onSave = {
-            if (subject.isBlank()) error = "Укажи предмет"
-            else onSave(Grade(id = newId(), subject = subject.trim(), value = value, date = date, note = note.trim()))
+            if (subject.isBlank()) {
+                error = "Укажи предмет"
+            } else {
+                onSave(
+                    Grade(
+                        id = newId(),
+                        subject = subject.trim(),
+                        value = value,
+                        date = date,
+                        note = note.trim()
+                    )
+                )
+            }
         })
     }
 }
@@ -144,11 +164,13 @@ fun ExamEditorDialog(
     initial: Exam? = null,
     onDismiss: () -> Unit,
     onSave: (Exam) -> Unit,
-    onDelete: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null
 ) {
     var subject by remember { mutableStateOf(initial?.subject ?: subjects.firstOrNull() ?: "") }
     var room by remember { mutableStateOf(initial?.room ?: "") }
-    var date by remember { mutableStateOf(initial?.at?.toLocalDate() ?: LocalDate.now().plusDays(7)) }
+    var date by remember {
+        mutableStateOf(initial?.at?.toLocalDate() ?: LocalDate.now().plusDays(7))
+    }
     var time by remember { mutableStateOf(initial?.at?.toLocalTime() ?: LocalTime.of(9, 0)) }
     var note by remember { mutableStateOf(initial?.note ?: "") }
     var passed by remember { mutableStateOf(initial?.passed ?: false) }
@@ -159,7 +181,10 @@ fun ExamEditorDialog(
         ParyTextField(subject, { subject = it }, "Предмет")
         if (subjects.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            ChoiceRow(subjects.take(8), subjects.indexOf(subject), onSelect = { subject = subjects[it] })
+            ChoiceRow(subjects.take(8), subjects.indexOf(subject), onSelect = {
+                subject =
+                    subjects[it]
+            })
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -171,16 +196,24 @@ fun ExamEditorDialog(
                         DatePickerDialog(
                             ctx,
                             { _, y, m, d -> date = LocalDate.of(y, m + 1, d) },
-                            date.year, date.monthValue - 1, date.dayOfMonth,
+                            date.year,
+                            date.monthValue - 1,
+                            date.dayOfMonth
                         ).show()
                     }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
-                Text("Дата", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Дата",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Text(Ru.dateShort(date), style = MaterialTheme.typography.titleMedium)
             }
             TimeField("Время", time, Modifier.weight(1f)) {
-                TimePickerDialog(ctx, { _, h, m -> time = LocalTime.of(h, m) }, time.hour, time.minute, true).show()
+                TimePickerDialog(ctx, { _, h, m ->
+                    time = LocalTime.of(h, m)
+                }, time.hour, time.minute, true).show()
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -194,38 +227,41 @@ fun ExamEditorDialog(
                 Text(
                     "Можно снять галочку, если передумал",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             androidx.compose.material3.Switch(checked = passed, onCheckedChange = { passed = it })
         }
         if (error.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            Text(error, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.danger)
+            Text(
+                error,
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalExtra.current.danger
+            )
         }
         Spacer(Modifier.height(14.dp))
         SaveRow(onDismiss = onDismiss, onDelete = onDelete, onSave = {
-            if (subject.isBlank()) error = "Укажи предмет"
-            else onSave(
-                Exam(
-                    id = initial?.id ?: newId(),
-                    subject = subject.trim(),
-                    at = LocalDateTime.of(date, time),
-                    room = room.trim(),
-                    note = note.trim(),
-                    passed = passed,
-                ),
-            )
+            if (subject.isBlank()) {
+                error = "Укажи предмет"
+            } else {
+                onSave(
+                    Exam(
+                        id = initial?.id ?: newId(),
+                        subject = subject.trim(),
+                        at = LocalDateTime.of(date, time),
+                        room = room.trim(),
+                        note = note.trim(),
+                        passed = passed
+                    )
+                )
+            }
         })
     }
 }
 
 @Composable
-fun NoteEditorDialog(
-    subjects: List<String>,
-    onDismiss: () -> Unit,
-    onSave: (Note) -> Unit,
-) {
+fun NoteEditorDialog(subjects: List<String>, onDismiss: () -> Unit, onSave: (Note) -> Unit) {
     var subject by remember { mutableStateOf("") }
     var text by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
@@ -234,29 +270,38 @@ fun NoteEditorDialog(
         ParyTextField(subject, { subject = it }, "Предмет (необязательно)")
         if (subjects.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            ChoiceRow(subjects.take(8), subjects.indexOf(subject), onSelect = { subject = subjects[it] })
+            ChoiceRow(subjects.take(8), subjects.indexOf(subject), onSelect = {
+                subject =
+                    subjects[it]
+            })
         }
         Spacer(Modifier.height(10.dp))
         ParyTextField(text, { text = it }, "Текст заметки", singleLine = false)
         if (error.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            Text(error, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.danger)
+            Text(
+                error,
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalExtra.current.danger
+            )
         }
         Spacer(Modifier.height(14.dp))
         SaveRow(onDismiss = onDismiss, onSave = {
-            if (text.isBlank()) error = "Пустая заметка"
-            else onSave(Note(id = newId(), subject = subject.trim(), text = text.trim()))
+            if (text.isBlank()) {
+                error = "Пустая заметка"
+            } else {
+                onSave(Note(id = newId(), subject = subject.trim(), text = text.trim()))
+            }
         })
     }
 }
-
 
 @Composable
 fun GradebookSubjectDialog(
     initial: com.pary.app.data.GradebookSubject? = null,
     onDismiss: () -> Unit,
     onSave: (com.pary.app.data.GradebookSubject) -> Unit,
-    onDelete: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null
 ) {
     var subject by remember { mutableStateOf(initial?.subject ?: "") }
     var credits by remember { mutableStateOf((initial?.credits ?: 3).toString()) }
@@ -269,7 +314,11 @@ fun GradebookSubjectDialog(
         Spacer(Modifier.height(10.dp))
         ParyTextField(credits, { credits = it.filter(Char::isDigit).take(2) }, "Кредиты ECTS")
         Spacer(Modifier.height(12.dp))
-        Text("Вес компонентов · сумма должна быть 100%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "Вес компонентов · сумма должна быть 100%",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.height(8.dp))
         ParyTextField(r1, { r1 = it.filter(Char::isDigit).take(3) }, "Рубежный контроль 1 · %")
         Spacer(Modifier.height(8.dp))
@@ -277,10 +326,24 @@ fun GradebookSubjectDialog(
         Spacer(Modifier.height(8.dp))
         ParyTextField(exam, { exam = it.filter(Char::isDigit).take(3) }, "Экзамен · %")
         val total = (r1.toIntOrNull() ?: 0) + (r2.toIntOrNull() ?: 0) + (exam.toIntOrNull() ?: 0)
-        Text("Итого: $total%", style = MaterialTheme.typography.labelSmall, color = if (total == 100) MaterialTheme.colorScheme.primary else LocalExtra.current.warning)
+        Text(
+            "Итого: $total%",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (total ==
+                100
+            ) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                LocalExtra.current.warning
+            }
+        )
         if (error.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
-            Text(error, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.danger)
+            Text(
+                error,
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalExtra.current.danger
+            )
         }
         Spacer(Modifier.height(14.dp))
         SaveRow(onDismiss = onDismiss, onDelete = onDelete, onSave = {
@@ -291,13 +354,23 @@ fun GradebookSubjectDialog(
             when {
                 subject.isBlank() -> error = "Укажи название дисциплины"
                 c == null || c !in 1..30 -> error = "Количество кредитов: от 1 до 30"
-                w1 == null || w2 == null || we == null || listOf(w1, w2, we).any { it !in 0..100 } -> error = "Проверь веса компонентов"
+                w1 == null ||
+                    w2 == null ||
+                    we == null ||
+                    listOf(w1, w2, we).any {
+                        it !in 0..100
+                    } ->
+                    error =
+                        "Проверь веса компонентов"
                 w1 + w2 + we != 100 -> error = "Сумма весов должна быть ровно 100%"
                 else -> onSave(
                     (initial ?: com.pary.app.data.GradebookSubject()).copy(
-                        subject = subject.trim(), credits = c,
-                        rating1Weight = w1, rating2Weight = w2, examWeight = we,
-                    ),
+                        subject = subject.trim(),
+                        credits = c,
+                        rating1Weight = w1,
+                        rating2Weight = w2,
+                        examWeight = we
+                    )
                 )
             }
         })
@@ -308,11 +381,17 @@ fun GradebookSubjectDialog(
 fun AssessmentEditorDialog(
     initial: com.pary.app.data.AssessmentRecord? = null,
     onDismiss: () -> Unit,
-    onSave: (com.pary.app.data.AssessmentRecord) -> Unit,
+    onSave: (com.pary.app.data.AssessmentRecord) -> Unit
 ) {
     val context = LocalContext.current
     val kinds = com.pary.app.data.AssessmentKind.entries
-    var kindIndex by remember(initial?.id) { mutableStateOf(kinds.indexOf(initial?.kind ?: kinds.first()).coerceAtLeast(0)) }
+    var kindIndex by remember(initial?.id) {
+        mutableStateOf(
+            kinds.indexOf(
+                initial?.kind ?: kinds.first()
+            ).coerceAtLeast(0)
+        )
+    }
     var title by remember(initial?.id) { mutableStateOf(initial?.title.orEmpty()) }
     var score by remember(initial?.id) { mutableStateOf(initial?.score?.toString().orEmpty()) }
     var maxScore by remember(initial?.id) { mutableStateOf(initial?.maxScore?.toString() ?: "100") }
@@ -320,15 +399,25 @@ fun AssessmentEditorDialog(
     var date by remember(initial?.id) { mutableStateOf(initial?.date ?: LocalDate.now()) }
     var error by remember { mutableStateOf("") }
     DialogFrame(if (initial == null) "Добавить баллы" else "Изменить баллы", onDismiss) {
-        Text("Компонент", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "Компонент",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.height(6.dp))
         ChoiceRow(kinds.map { it.label }, kindIndex, onSelect = { kindIndex = it })
         Spacer(Modifier.height(10.dp))
         ParyTextField(title, { title = it }, "Название работы (например, тест №1)")
         Spacer(Modifier.height(8.dp))
-        ParyTextField(score, { score = it.replace(',', '.').filter { c -> c.isDigit() || c == '.' }.take(8) }, "Набранные баллы")
+        ParyTextField(score, {
+            score =
+                it.replace(',', '.').filter { c -> c.isDigit() || c == '.' }.take(8)
+        }, "Набранные баллы")
         Spacer(Modifier.height(8.dp))
-        ParyTextField(maxScore, { maxScore = it.replace(',', '.').filter { c -> c.isDigit() || c == '.' }.take(8) }, "Максимум баллов")
+        ParyTextField(maxScore, {
+            maxScore =
+                it.replace(',', '.').filter { c -> c.isDigit() || c == '.' }.take(8)
+        }, "Максимум баллов")
         Spacer(Modifier.height(8.dp))
         Text(
             "Дата: ${Ru.date(date)}",
@@ -340,32 +429,41 @@ fun AssessmentEditorDialog(
                         { _, year, month, day -> date = LocalDate.of(year, month + 1, day) },
                         date.year,
                         date.monthValue - 1,
-                        date.dayOfMonth,
+                        date.dayOfMonth
                     ).show()
                 }
                 .padding(vertical = 8.dp),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.primary
         )
         ParyTextField(note, { note = it }, "Комментарий (необязательно)")
         if (error.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
-            Text(error, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.danger)
+            Text(
+                error,
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalExtra.current.danger
+            )
         }
         Spacer(Modifier.height(14.dp))
         SaveRow(onDismiss = onDismiss, onSave = {
             val value = score.toDoubleOrNull()
             val max = maxScore.toDoubleOrNull()
             when {
-                value == null || max == null || max <= 0.0 -> error = "Введи корректные баллы и максимум"
+                value == null || max == null || max <= 0.0 ->
+                    error =
+                        "Введи корректные баллы и максимум"
                 value < 0.0 || value > max -> error = "Баллы должны быть от 0 до максимума"
                 else -> onSave(
                     com.pary.app.data.AssessmentRecord(
                         id = initial?.id ?: com.pary.app.data.newId(),
                         kind = kinds[kindIndex],
                         title = title.trim().ifBlank { kinds[kindIndex].label },
-                        score = value, maxScore = max, date = date, note = note.trim(),
-                    ),
+                        score = value,
+                        maxScore = max,
+                        date = date,
+                        note = note.trim()
+                    )
                 )
             }
         })

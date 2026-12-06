@@ -1,20 +1,20 @@
 package com.pary.app
 
-import com.pary.app.data.Logic
 import com.pary.app.data.Lesson
+import com.pary.app.data.Logic
 import com.pary.app.data.Parity
+import com.pary.app.data.Secure
 import com.pary.app.data.Task
 import com.pary.app.data.TaskBucket
-import com.pary.app.data.Secure
-import com.pary.app.ui.screens.freeWindows
 import com.pary.app.data.taskAlarmRequestCode
 import com.pary.app.data.taskNotificationId
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Test
+import com.pary.app.ui.screens.freeWindows
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Test
 
 class LogicTest {
 
@@ -29,10 +29,34 @@ class LogicTest {
     @Test
     fun freeWindowsDoNotAppearInsideOverlappingLessons() {
         val lessons = listOf(
-            Lesson(id = 1L, name = "Длинная пара", day = 0, start = LocalTime.of(9, 0), end = LocalTime.of(12, 0)),
-            Lesson(id = 2L, name = "Вложенная пара", day = 0, start = LocalTime.of(10, 0), end = LocalTime.of(10, 30)),
-            Lesson(id = 3L, name = "Ещё одна пара", day = 0, start = LocalTime.of(11, 0), end = LocalTime.of(11, 30)),
-            Lesson(id = 4L, name = "После", day = 0, start = LocalTime.of(13, 0), end = LocalTime.of(14, 0)),
+            Lesson(
+                id = 1L,
+                name = "Длинная пара",
+                day = 0,
+                start = LocalTime.of(9, 0),
+                end = LocalTime.of(12, 0)
+            ),
+            Lesson(
+                id = 2L,
+                name = "Вложенная пара",
+                day = 0,
+                start = LocalTime.of(10, 0),
+                end = LocalTime.of(10, 30)
+            ),
+            Lesson(
+                id = 3L,
+                name = "Ещё одна пара",
+                day = 0,
+                start = LocalTime.of(11, 0),
+                end = LocalTime.of(11, 30)
+            ),
+            Lesson(
+                id = 4L,
+                name = "После",
+                day = 0,
+                start = LocalTime.of(13, 0),
+                end = LocalTime.of(14, 0)
+            )
         )
 
         assertEquals(1, freeWindows(lessons).size)
@@ -70,10 +94,34 @@ class LogicTest {
     @Test
     fun lessonsAreFilteredByDayAndParity() {
         val lessons = listOf(
-            Lesson(day = 0, parity = Parity.BOTH, start = LocalTime.of(15, 5), end = LocalTime.of(16, 50), name = "ИКТ"),
-            Lesson(day = 0, parity = Parity.NUM, start = LocalTime.of(13, 10), end = LocalTime.of(14, 55), name = "Физ-ра"),
-            Lesson(day = 0, parity = Parity.DEN, start = LocalTime.of(17, 0), end = LocalTime.of(18, 45), name = "Матан"),
-            Lesson(day = 1, parity = Parity.BOTH, start = LocalTime.of(9, 0), end = LocalTime.of(10, 45), name = "Сети"),
+            Lesson(
+                day = 0,
+                parity = Parity.BOTH,
+                start = LocalTime.of(15, 5),
+                end = LocalTime.of(16, 50),
+                name = "ИКТ"
+            ),
+            Lesson(
+                day = 0,
+                parity = Parity.NUM,
+                start = LocalTime.of(13, 10),
+                end = LocalTime.of(14, 55),
+                name = "Физ-ра"
+            ),
+            Lesson(
+                day = 0,
+                parity = Parity.DEN,
+                start = LocalTime.of(17, 0),
+                end = LocalTime.of(18, 45),
+                name = "Матан"
+            ),
+            Lesson(
+                day = 1,
+                parity = Parity.BOTH,
+                start = LocalTime.of(9, 0),
+                end = LocalTime.of(10, 45),
+                name = "Сети"
+            )
         )
         val monday = anchor
         val numDay = Logic.lessonsOn(lessons, monday, Parity.NUM)
@@ -88,7 +136,7 @@ class LogicTest {
             Lesson(day = 0, start = LocalTime.of(9, 0), end = LocalTime.of(10, 30)),
             Lesson(day = 0, start = LocalTime.of(10, 40), end = LocalTime.of(12, 10)),
             Lesson(day = 0, start = LocalTime.of(13, 0), end = LocalTime.of(14, 30)),
-            Lesson(day = 0, start = LocalTime.of(15, 0), end = LocalTime.of(16, 30), quiet = false),
+            Lesson(day = 0, start = LocalTime.of(15, 0), end = LocalTime.of(16, 30), quiet = false)
         )
         val spans = Logic.silentSpans(lessons)
         assertEquals(2, spans.size)
@@ -122,11 +170,11 @@ class LogicTest {
     fun attendanceSummaryCombinesSourcesAndManualMarksTakePrecedence() {
         val imported = listOf(
             com.pary.app.data.PlatonusAttendance("2026-12-06@09:00", "Математика", true, "present"),
-            com.pary.app.data.PlatonusAttendance("2026-12-06@11:00", "Математика", false, "absent"),
+            com.pary.app.data.PlatonusAttendance("2026-12-06@11:00", "Математика", false, "absent")
         )
         val manual = listOf(
             com.pary.app.data.Att("2026-12-06@09:00", false, "Математика"),
-            com.pary.app.data.Att("2026-12-06@13:00", true, "Физика"),
+            com.pary.app.data.Att("2026-12-06@13:00", true, "Физика")
         )
 
         val summary = Logic.attendanceSummary(manual, imported)
@@ -152,7 +200,7 @@ class LogicTest {
             com.pary.app.data.Att(key = "2026-11-20@09:00", present = true, subject = "Math"),
             com.pary.app.data.Att(key = "2026-11-20@11:00", present = false, subject = "Math"),
             com.pary.app.data.Att(key = "2026-11-22@10:00", present = true, subject = "History"),
-            com.pary.app.data.Att(key = "bad-key", present = false),
+            com.pary.app.data.Att(key = "bad-key", present = false)
         )
         val trend = Logic.attendanceTrend(records, start, 3)
         assertEquals(3, trend.size)
@@ -161,7 +209,10 @@ class LogicTest {
         assertEquals(50.0, trend[0].attendancePercent ?: 0.0, 0.001)
         assertEquals(0, trend[1].total)
         assertEquals(1, trend[2].present)
-        assertEquals(emptyList<com.pary.app.data.AttendanceDayStats>(), Logic.attendanceTrend(records, start, 0))
+        assertEquals(
+            emptyList<com.pary.app.data.AttendanceDayStats>(),
+            Logic.attendanceTrend(records, start, 0)
+        )
     }
 
     @Test
@@ -172,6 +223,7 @@ class LogicTest {
         assertEquals("1 ч 30 мин", Logic.humanLeft(now.plusMinutes(90), now))
         assertEquals("2 д", Logic.humanLeft(now.plusDays(2), now))
     }
+
     @Test
     fun focusTimerRemainingTimeUsesDeadlineRatherThanTickCount() {
         assertEquals(25, Logic.timerRemainingSeconds(25_000L, 0L))
@@ -194,16 +246,20 @@ class LogicTest {
             room = "101",
             teacher = "Иванов",
             quiet = false,
-            source = "platonus",
+            source = "platonus"
         )
         val refreshed = previous.copy(
             id = 99L,
             room = "204",
-            quiet = true,
+            quiet = true
         )
         val manual = Lesson(id = 7L, name = "Физика", source = "manual")
 
-        val result = Logic.mergeImportedLessons(listOf(previous, manual), listOf(refreshed), "platonus")
+        val result = Logic.mergeImportedLessons(
+            listOf(previous, manual),
+            listOf(refreshed),
+            "platonus"
+        )
 
         assertEquals(2, result.size)
         assertEquals(42L, result.first { it.source == "platonus" }.id)
@@ -221,7 +277,7 @@ class LogicTest {
             end = LocalTime.of(10, 0),
             name = "Математика",
             room = "101",
-            source = "manual",
+            source = "manual"
         )
         val imported = manual.copy(id = 6L, room = "204", source = "platonus")
 
@@ -240,7 +296,7 @@ class LogicTest {
             teacher = "Петров",
             start = LocalTime.of(9, 0),
             quiet = false,
-            source = "platonus",
+            source = "platonus"
         )
         val refreshed = previous.copy(id = 22L, start = LocalTime.of(10, 0), quiet = true)
 
@@ -253,11 +309,39 @@ class LogicTest {
 
     @Test
     fun importedLessonDoesNotGuessAcrossAmbiguousSameTeacherClasses() {
-        val first = Lesson(id = 1L, name = "Физика", teacher = "Петров", start = LocalTime.of(9, 0), quiet = false, source = "platonus")
-        val second = Lesson(id = 2L, name = "Физика", teacher = "Петров", start = LocalTime.of(11, 0), quiet = true, source = "platonus")
-        val refreshed = Lesson(id = 3L, name = "Физика", teacher = "Петров", start = LocalTime.of(13, 0), quiet = true, source = "platonus")
+        val first =
+            Lesson(
+                id = 1L,
+                name = "Физика",
+                teacher = "Петров",
+                start = LocalTime.of(9, 0),
+                quiet = false,
+                source = "platonus"
+            )
+        val second =
+            Lesson(
+                id = 2L,
+                name = "Физика",
+                teacher = "Петров",
+                start = LocalTime.of(11, 0),
+                quiet = true,
+                source = "platonus"
+            )
+        val refreshed =
+            Lesson(
+                id = 3L,
+                name = "Физика",
+                teacher = "Петров",
+                start = LocalTime.of(13, 0),
+                quiet = true,
+                source = "platonus"
+            )
 
-        val result = Logic.mergeImportedLessons(listOf(first, second), listOf(refreshed), "platonus")
+        val result = Logic.mergeImportedLessons(
+            listOf(first, second),
+            listOf(refreshed),
+            "platonus"
+        )
 
         assertEquals(3L, result.single().id)
         assertEquals(true, result.single().quiet)
@@ -275,7 +359,7 @@ class LogicTest {
             done = true,
             remindMin = 15,
             note = "Моя заметка",
-            source = "platonus",
+            source = "platonus"
         )
         val refreshed = Task(
             id = 99L,
@@ -286,7 +370,7 @@ class LogicTest {
             done = false,
             remindMin = 60,
             note = "Описание с портала",
-            source = "platonus",
+            source = "platonus"
         )
 
         val result = Logic.mergeImportedTasks(listOf(previous), listOf(refreshed), "platonus")
@@ -302,12 +386,17 @@ class LogicTest {
 
     @Test
     fun partialPlatonusTaskRefreshKeepsUnmatchedTasksAndManualTasks() {
-        val first = Task(id = 1L, title = "Эссе", subject = "Английский", source = "platonus", done = true)
+        val first =
+            Task(id = 1L, title = "Эссе", subject = "Английский", source = "platonus", done = true)
         val second = Task(id = 2L, title = "Тест", subject = "Математика", source = "platonus")
         val manual = Task(id = 3L, title = "Лабораторная", subject = "Физика", source = "manual")
         val refreshed = Task(id = 10L, title = "Эссе", subject = "Английский", source = "platonus")
 
-        val result = Logic.mergeImportedTasks(listOf(first, second, manual), listOf(refreshed), "platonus")
+        val result = Logic.mergeImportedTasks(
+            listOf(first, second, manual),
+            listOf(refreshed),
+            "platonus"
+        )
 
         assertEquals(setOf(1L, 2L, 3L), result.map { it.id }.toSet())
         assertEquals(true, result.first { it.id == 1L }.done)
@@ -316,9 +405,31 @@ class LogicTest {
 
     @Test
     fun platonusTaskRefreshDoesNotGuessWhenDuplicateTitlesHaveChangedDeadlines() {
-        val first = Task(id = 1L, title = "Тест", subject = "Математика", due = LocalDateTime.of(2026, 12, 10, 12, 0), done = true, source = "platonus")
-        val second = Task(id = 2L, title = "Тест", subject = "Математика", due = LocalDateTime.of(2026, 12, 11, 12, 0), source = "platonus")
-        val refreshed = Task(id = 3L, title = "Тест", subject = "Математика", due = LocalDateTime.of(2026, 12, 12, 12, 0), source = "platonus")
+        val first =
+            Task(
+                id = 1L,
+                title = "Тест",
+                subject = "Математика",
+                due = LocalDateTime.of(2026, 12, 10, 12, 0),
+                done = true,
+                source = "platonus"
+            )
+        val second =
+            Task(
+                id = 2L,
+                title = "Тест",
+                subject = "Математика",
+                due = LocalDateTime.of(2026, 12, 11, 12, 0),
+                source = "platonus"
+            )
+        val refreshed =
+            Task(
+                id = 3L,
+                title = "Тест",
+                subject = "Математика",
+                due = LocalDateTime.of(2026, 12, 12, 12, 0),
+                source = "platonus"
+            )
 
         val result = Logic.mergeImportedTasks(listOf(first, second), listOf(refreshed), "platonus")
 
@@ -342,15 +453,15 @@ class LogicTest {
         val lessons = listOf(
             Lesson(start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), quiet = true),
             Lesson(start = LocalTime.of(10, 10), end = LocalTime.of(10, 30), quiet = false),
-            Lesson(start = LocalTime.of(10, 40), end = LocalTime.of(11, 30), quiet = true),
+            Lesson(start = LocalTime.of(10, 40), end = LocalTime.of(11, 30), quiet = true)
         )
 
         assertEquals(
             listOf(
                 LocalTime.of(9, 0) to LocalTime.of(10, 0),
-                LocalTime.of(10, 40) to LocalTime.of(11, 30),
+                LocalTime.of(10, 40) to LocalTime.of(11, 30)
             ),
-            Logic.silentSpans(lessons),
+            Logic.silentSpans(lessons)
         )
     }
 
@@ -359,11 +470,14 @@ class LogicTest {
         val lessons = listOf(
             Lesson(start = LocalTime.of(9, 0), end = LocalTime.of(10, 30), quiet = true),
             Lesson(start = LocalTime.of(10, 0), end = LocalTime.of(11, 0), quiet = false),
-            Lesson(start = LocalTime.of(11, 10), end = LocalTime.of(12, 0), quiet = true),
+            Lesson(start = LocalTime.of(11, 10), end = LocalTime.of(12, 0), quiet = true)
         )
         assertEquals(
-            listOf(LocalTime.of(9, 0) to LocalTime.of(10, 0), LocalTime.of(11, 10) to LocalTime.of(12, 0)),
-            Logic.silentSpans(lessons),
+            listOf(
+                LocalTime.of(9, 0) to LocalTime.of(10, 0),
+                LocalTime.of(11, 10) to LocalTime.of(12, 0)
+            ),
+            Logic.silentSpans(lessons)
         )
     }
 
@@ -371,16 +485,19 @@ class LogicTest {
     fun nonQuietLessonStartingBeforeQuietLessonClipsTheOverlap() {
         val lessons = listOf(
             Lesson(start = LocalTime.of(9, 0), end = LocalTime.of(10, 30), quiet = false),
-            Lesson(start = LocalTime.of(9, 30), end = LocalTime.of(11, 0), quiet = true),
+            Lesson(start = LocalTime.of(9, 30), end = LocalTime.of(11, 0), quiet = true)
         )
-        assertEquals(listOf(LocalTime.of(10, 30) to LocalTime.of(11, 0)), Logic.silentSpans(lessons))
+        assertEquals(
+            listOf(LocalTime.of(10, 30) to LocalTime.of(11, 0)),
+            Logic.silentSpans(lessons)
+        )
     }
 
     @Test
     fun overlappingQuietLessonsKeepTheLatestEnd() {
         val lessons = listOf(
             Lesson(start = LocalTime.of(9, 0), end = LocalTime.of(12, 0), quiet = true),
-            Lesson(start = LocalTime.of(10, 0), end = LocalTime.of(11, 0), quiet = true),
+            Lesson(start = LocalTime.of(10, 0), end = LocalTime.of(11, 0), quiet = true)
         )
         assertEquals(listOf(LocalTime.of(9, 0) to LocalTime.of(12, 0)), Logic.silentSpans(lessons))
     }
@@ -389,8 +506,10 @@ class LogicTest {
     fun currentLessonFindsEarliestMatchingLessonEvenWhenInputIsUnsorted() {
         val now = LocalDateTime.of(2026, 11, 23, 10, 15)
         val later = Lesson(start = LocalTime.of(11, 0), end = LocalTime.of(12, 30), name = "Позже")
-        val current = Lesson(start = LocalTime.of(10, 0), end = LocalTime.of(11, 30), name = "Сейчас")
-        val earlierEnded = Lesson(start = LocalTime.of(8, 0), end = LocalTime.of(9, 30), name = "Раньше")
+        val current =
+            Lesson(start = LocalTime.of(10, 0), end = LocalTime.of(11, 30), name = "Сейчас")
+        val earlierEnded =
+            Lesson(start = LocalTime.of(8, 0), end = LocalTime.of(9, 30), name = "Раньше")
 
         assertEquals("Сейчас", Logic.currentLesson(listOf(later, earlierEnded, current), now)?.name)
     }
@@ -399,8 +518,10 @@ class LogicTest {
     fun nextLessonFindsNearestFutureLessonEvenWhenInputIsUnsorted() {
         val now = LocalDateTime.of(2026, 11, 23, 10, 15)
         val far = Lesson(start = LocalTime.of(14, 0), end = LocalTime.of(15, 30), name = "Далеко")
-        val nearest = Lesson(start = LocalTime.of(11, 0), end = LocalTime.of(12, 30), name = "Ближайшая")
-        val ended = Lesson(start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), name = "Закончилась")
+        val nearest =
+            Lesson(start = LocalTime.of(11, 0), end = LocalTime.of(12, 30), name = "Ближайшая")
+        val ended =
+            Lesson(start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), name = "Закончилась")
 
         assertEquals("Ближайшая", Logic.nextLesson(listOf(far, ended, nearest), now)?.name)
     }
@@ -416,18 +537,25 @@ class LogicTest {
         assertEquals(null, Logic.nextLesson(listOf(lesson), atEnd))
     }
 
-
-
     @Test
     fun gradebookUsesWeightedR1R2AndExamScores() {
         val subject = com.pary.app.data.GradebookSubject(
             subject = "Математика",
             credits = 5,
             records = listOf(
-                com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING1, score = 80.0),
-                com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING2, score = 90.0),
-                com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.EXAM, score = 70.0),
-            ),
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.RATING1,
+                    score = 80.0
+                ),
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.RATING2,
+                    score = 90.0
+                ),
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.EXAM,
+                    score = 70.0
+                )
+            )
         )
         assertEquals(79.0, Logic.gradebookFinal(subject) ?: 0.0, 0.001)
     }
@@ -436,9 +564,15 @@ class LogicTest {
     fun gradebookCurrentShowsProvisionalAverageUntilExamIsEntered() {
         val subject = com.pary.app.data.GradebookSubject(
             records = listOf(
-                com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING1, score = 80.0),
-                com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING2, score = 90.0),
-            ),
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.RATING1,
+                    score = 80.0
+                ),
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.RATING2,
+                    score = 90.0
+                )
+            )
         )
         assertEquals(85.0, Logic.gradebookCurrent(subject) ?: 0.0, 0.001)
         assertEquals(null, Logic.gradebookFinal(subject))
@@ -447,21 +581,45 @@ class LogicTest {
     @Test
     fun requiredExamScoreAndCreditWeightedGpaAreCorrect() {
         val first = com.pary.app.data.GradebookSubject(
-            subject = "Математика", credits = 5,
+            subject = "Математика",
+            credits = 5,
             records = listOf(
-                com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING1, score = 80.0),
-                com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING2, score = 90.0),
-            ),
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.RATING1,
+                    score = 80.0
+                ),
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.RATING2,
+                    score = 90.0
+                )
+            )
         )
         assertEquals(85.0, Logic.requiredExamPercent(first, 85.0) ?: 0.0, 0.001)
-        val completed = first.copy(records = first.records + com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.EXAM, score = 70.0))
+        val completed = first.copy(
+            records =
+            first.records +
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.EXAM,
+                    score = 70.0
+                )
+        )
         val second = com.pary.app.data.GradebookSubject(
-            subject = "История", credits = 2,
+            subject = "История",
+            credits = 2,
             records = listOf(
-                com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING1, score = 95.0),
-                com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING2, score = 95.0),
-                com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.EXAM, score = 95.0),
-            ),
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.RATING1,
+                    score = 95.0
+                ),
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.RATING2,
+                    score = 95.0
+                ),
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.EXAM,
+                    score = 95.0
+                )
+            )
         )
         assertEquals(3.05, Logic.weightedGpa(listOf(completed, second)) ?: 0.0, 0.001)
     }
@@ -469,10 +627,22 @@ class LogicTest {
     @Test
     fun assessmentAverageUsesTotalEarnedOverTotalPossiblePoints() {
         val records = listOf(
-            com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING1, score = 8.0, maxScore = 10.0),
-            com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING1, score = 18.0, maxScore = 20.0),
+            com.pary.app.data.AssessmentRecord(
+                kind = com.pary.app.data.AssessmentKind.RATING1,
+                score = 8.0,
+                maxScore = 10.0
+            ),
+            com.pary.app.data.AssessmentRecord(
+                kind = com.pary.app.data.AssessmentKind.RATING1,
+                score = 18.0,
+                maxScore = 20.0
+            )
         )
-        assertEquals(86.6667, Logic.assessmentAverage(records, com.pary.app.data.AssessmentKind.RATING1) ?: 0.0, 0.001)
+        assertEquals(
+            86.6667,
+            Logic.assessmentAverage(records, com.pary.app.data.AssessmentKind.RATING1) ?: 0.0,
+            0.001
+        )
     }
 
     @Test
@@ -482,10 +652,19 @@ class LogicTest {
             rating2Weight = 30,
             examWeight = 30,
             records = listOf(
-                com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING1, score = 80.0),
-                com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING2, score = 80.0),
-                com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.EXAM, score = 80.0),
-            ),
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.RATING1,
+                    score = 80.0
+                ),
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.RATING2,
+                    score = 80.0
+                ),
+                com.pary.app.data.AssessmentRecord(
+                    kind = com.pary.app.data.AssessmentKind.EXAM,
+                    score = 80.0
+                )
+            )
         )
         assertEquals(null, Logic.gradebookFinal(subject))
         assertEquals(null, Logic.requiredExamPercent(subject, 80.0))
@@ -502,7 +681,7 @@ class LogicTest {
                 credits = credits,
                 records = com.pary.app.data.AssessmentKind.entries.map { kind ->
                     com.pary.app.data.AssessmentRecord(kind = kind, score = score, date = date)
-                },
+                }
             )
 
         val first = completedSubject("Математика", 3, 80.0, firstDate)
@@ -514,14 +693,14 @@ class LogicTest {
                 com.pary.app.data.AssessmentRecord(
                     kind = com.pary.app.data.AssessmentKind.RATING1,
                     score = 100.0,
-                    date = firstDate,
+                    date = firstDate
                 ),
                 com.pary.app.data.AssessmentRecord(
                     kind = com.pary.app.data.AssessmentKind.RATING2,
                     score = 100.0,
-                    date = firstDate,
-                ),
-            ),
+                    date = firstDate
+                )
+            )
         )
 
         val trend = Logic.gradebookGpaTrend(listOf(first, second, unfinished), finalDate, 3)
@@ -535,21 +714,24 @@ class LogicTest {
         assertEquals(4, trend[2].credits)
         val expectedWeightedGpa = (
             Logic.letterGrade(80.0).second * 3 + Logic.letterGrade(95.0).second
-        ) / 4.0
+            ) / 4.0
         assertEquals(expectedWeightedGpa, trend[2].gpa ?: -1.0, 0.001)
-        assertEquals(emptyList<com.pary.app.data.GpaTrendPoint>(), Logic.gradebookGpaTrend(listOf(first), finalDate, 0))
+        assertEquals(
+            emptyList<com.pary.app.data.GpaTrendPoint>(),
+            Logic.gradebookGpaTrend(listOf(first), finalDate, 0)
+        )
     }
 
     @Test
     fun importedAssessmentScoresAreClampedToTheirMaximum() {
         val aboveMaximum = com.pary.app.data.AssessmentRecord.from(
-            org.json.JSONObject().put("kind", "r1").put("score", 50.0).put("max", 20.0),
+            org.json.JSONObject().put("kind", "r1").put("score", 50.0).put("max", 20.0)
         )
         val negative = com.pary.app.data.AssessmentRecord.from(
-            org.json.JSONObject().put("kind", "r1").put("score", -5.0).put("max", 20.0),
+            org.json.JSONObject().put("kind", "r1").put("score", -5.0).put("max", 20.0)
         )
         val invalidMaximum = com.pary.app.data.AssessmentRecord.from(
-            org.json.JSONObject().put("kind", "r1").put("score", 50.0).put("max", 0.0),
+            org.json.JSONObject().put("kind", "r1").put("score", 50.0).put("max", 0.0)
         )
 
         assertEquals(20.0, aboveMaximum.score, 0.001)
@@ -562,13 +744,21 @@ class LogicTest {
     @Test
     fun importedOutOfRangeRecordCannotInflateAssessmentAverage() {
         val records = listOf(
-            com.pary.app.data.AssessmentRecord(kind = com.pary.app.data.AssessmentKind.RATING1, score = 18.0, maxScore = 20.0),
-            com.pary.app.data.AssessmentRecord.from(
-                org.json.JSONObject().put("kind", "r1").put("score", 50.0).put("max", 20.0),
+            com.pary.app.data.AssessmentRecord(
+                kind = com.pary.app.data.AssessmentKind.RATING1,
+                score = 18.0,
+                maxScore = 20.0
             ),
+            com.pary.app.data.AssessmentRecord.from(
+                org.json.JSONObject().put("kind", "r1").put("score", 50.0).put("max", 20.0)
+            )
         )
 
-        assertEquals(95.0, Logic.assessmentAverage(records, com.pary.app.data.AssessmentKind.RATING1) ?: 0.0, 0.001)
+        assertEquals(
+            95.0,
+            Logic.assessmentAverage(records, com.pary.app.data.AssessmentKind.RATING1) ?: 0.0,
+            0.001
+        )
     }
 
     @Test
@@ -577,6 +767,7 @@ class LogicTest {
         assertEquals(90.0, record.percent, 0.001)
         assertEquals("A-", Logic.letterGrade(92.0).first)
     }
+
     @Test
     fun backupCodecRoundTripsAllAcademicSectionsIncludingPlatonusData() {
         val backup = com.pary.app.data.StoreBackup(
@@ -591,10 +782,10 @@ class LogicTest {
                         com.pary.app.data.AssessmentRecord(
                             kind = com.pary.app.data.AssessmentKind.RATING1,
                             score = 18.0,
-                            maxScore = 20.0,
-                        ),
-                    ),
-                ),
+                            maxScore = 20.0
+                        )
+                    )
+                )
             ),
             exams = listOf(com.pary.app.data.Exam(subject = "История")),
             notes = listOf(com.pary.app.data.Note(subject = "Физика", text = "Формулы")),
@@ -603,30 +794,30 @@ class LogicTest {
                 com.pary.app.data.FocusSession(
                     id = 123L,
                     completedAt = LocalDateTime.of(2026, 12, 1, 12, 0),
-                    minutes = 25,
-                ),
+                    minutes = 25
+                )
             ),
             journal = listOf(
                 com.pary.app.data.JournalSubject(
                     name = "Математика",
                     total = "87",
                     exams = listOf(com.pary.app.data.JournalExam("Экзамен", "20.12.2026", "90")),
-                    remoteId = "subject-42",
-                ),
+                    remoteId = "subject-42"
+                )
             ),
             platonusAttendance = listOf(
                 com.pary.app.data.PlatonusAttendance(
                     key = "2026-12-01@09:00",
                     subject = "Математика",
                     present = false,
-                    status = "Н",
-                ),
+                    status = "Н"
+                )
             ),
-            journalAt = 1_796_123_456_000L,
+            journalAt = 1_796_123_456_000L
         )
 
         val restored = com.pary.app.data.StoreBackupCodec.decode(
-            com.pary.app.data.StoreBackupCodec.encode(backup),
+            com.pary.app.data.StoreBackupCodec.encode(backup)
         )
 
         assertEquals(backup, restored)
@@ -635,10 +826,10 @@ class LogicTest {
     @Test
     fun backupCodecSupportsVersionSixBackupsAndLegacyPayloadsWithoutVersion() {
         val versionSix = com.pary.app.data.StoreBackupCodec.decode(
-            """{"version":6,"grades":[]}""",
+            """{"version":6,"grades":[]}"""
         )
         val legacy = com.pary.app.data.StoreBackupCodec.decode(
-            """{"grades":[]}""",
+            """{"grades":[]}"""
         )
 
         assertEquals(emptyList<com.pary.app.data.Grade>(), versionSix?.grades)
@@ -650,19 +841,19 @@ class LogicTest {
     fun backupCodecRejectsFutureAndMalformedVersions() {
         assertEquals(
             null,
-            com.pary.app.data.StoreBackupCodec.decode("""{"version":8,"grades":[]}"""),
+            com.pary.app.data.StoreBackupCodec.decode("""{"version":8,"grades":[]}""")
         )
         assertEquals(
             null,
-            com.pary.app.data.StoreBackupCodec.decode("""{"version":"7","grades":[]}"""),
+            com.pary.app.data.StoreBackupCodec.decode("""{"version":"7","grades":[]}""")
         )
         assertEquals(
             null,
-            com.pary.app.data.StoreBackupCodec.decode("""{"version":7.5,"grades":[]}"""),
+            com.pary.app.data.StoreBackupCodec.decode("""{"version":7.5,"grades":[]}""")
         )
         assertEquals(
             null,
-            com.pary.app.data.StoreBackupCodec.decode("""{"version":0,"grades":[]}"""),
+            com.pary.app.data.StoreBackupCodec.decode("""{"version":0,"grades":[]}""")
         )
     }
 
@@ -677,7 +868,9 @@ class LogicTest {
 
     @Test
     fun backupCodecRejectsMalformedPresentSectionsInsteadOfClearingData() {
-        assertEquals(null, com.pary.app.data.StoreBackupCodec.decode("""{"journal":"not-an-array"}"""))
+        assertEquals(
+            null,
+            com.pary.app.data.StoreBackupCodec.decode("""{"journal":"not-an-array"}""")
+        )
     }
-
 }

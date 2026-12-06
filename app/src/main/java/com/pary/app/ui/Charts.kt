@@ -27,7 +27,7 @@ data class ParyBarEntry(
     val label: String,
     val value: Float,
     val valueLabel: String,
-    val detail: String = "",
+    val detail: String = ""
 )
 
 /**
@@ -38,14 +38,14 @@ data class ParyBarEntry(
 fun ParyBarChart(
     entries: List<ParyBarEntry>,
     modifier: Modifier = Modifier,
-    chartHeight: Dp = 124.dp,
+    chartHeight: Dp = 124.dp
 ) {
     if (entries.isEmpty()) {
         Text(
             "Пока недостаточно данных для графика.",
             modifier = modifier,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         return
     }
@@ -62,7 +62,7 @@ fun ParyBarChart(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(chartHeight)
-                .semantics { contentDescription = "Столбчатый график. $description" },
+                .semantics { contentDescription = "Столбчатый график. $description" }
         ) {
             val top = 6.dp.toPx()
             val bottom = 3.dp.toPx()
@@ -76,12 +76,14 @@ fun ParyBarChart(
                     start = Offset(0f, y),
                     end = Offset(size.width, y),
                     strokeWidth = gridStroke,
-                    cap = StrokeCap.Round,
+                    cap = StrokeCap.Round
                 )
             }
 
             val gap = 9.dp.toPx()
-            val barWidth = ((size.width - gap * (entries.size + 1)) / entries.size).coerceAtLeast(3.dp.toPx())
+            val barWidth = ((size.width - gap * (entries.size + 1)) / entries.size).coerceAtLeast(
+                3.dp.toPx()
+            )
             entries.forEachIndexed { index, entry ->
                 val fraction = (entry.value.coerceAtLeast(0f) / maxValue).coerceIn(0f, 1f)
                 val barHeight = plotHeight * fraction
@@ -91,7 +93,7 @@ fun ParyBarChart(
                         color = barColor,
                         topLeft = Offset(x, top + plotHeight - barHeight),
                         size = Size(barWidth, barHeight),
-                        cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
+                        cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
                     )
                 }
             }
@@ -101,13 +103,13 @@ fun ParyBarChart(
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = Alignment.Top
         ) {
             entries.forEach { entry ->
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
                     Text(
                         entry.valueLabel,
@@ -115,7 +117,7 @@ fun ParyBarChart(
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
-                        textAlign = TextAlign.Center,
+                        textAlign = TextAlign.Center
                     )
                     Text(
                         entry.label,
@@ -123,7 +125,7 @@ fun ParyBarChart(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
-                        textAlign = TextAlign.Center,
+                        textAlign = TextAlign.Center
                     )
                     if (entry.detail.isNotBlank()) {
                         Text(
@@ -132,7 +134,7 @@ fun ParyBarChart(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Clip,
-                            textAlign = TextAlign.Center,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }

@@ -15,7 +15,11 @@ class BootReceiver : BroadcastReceiver() {
 }
 
 class WidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(ctx: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+    override fun onUpdate(
+        ctx: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
         Sync.refreshAsync(ctx)
     }
 
@@ -43,7 +47,7 @@ class PollReceiver : BroadcastReceiver() {
         androidx.work.WorkManager.getInstance(ctx.applicationContext).enqueueUniqueWork(
             TelegramPollWorker.UNIQUE_WORK_NAME,
             androidx.work.ExistingWorkPolicy.KEEP,
-            request,
+            request
         )
     }
 }
@@ -69,7 +73,9 @@ class MarkReceiver : BroadcastReceiver() {
 
             "pary.TASK_DONE" -> {
                 val id = intent.getLongExtra("taskId", -1L)
-                Store.tasks.firstOrNull { it.id == id }?.let { Store.updateTask(it.copy(done = true)) }
+                Store.tasks.firstOrNull {
+                    it.id == id
+                }?.let { Store.updateTask(it.copy(done = true)) }
                 Sync.cancelTaskNotification(ctx, id)
                 Sync.rescheduleTasks(ctx)
                 Sync.refreshAsync(ctx)

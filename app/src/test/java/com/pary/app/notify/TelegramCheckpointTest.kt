@@ -10,8 +10,14 @@ class TelegramCheckpointTest {
     fun draftFlushCompletesBeforeOffsetCheckpoint() {
         val events = mutableListOf<String>()
         val result = checkpointAfterDraftFlush(
-            flushDrafts = { events += "flush"; true },
-            checkpoint = { events += "checkpoint"; true },
+            flushDrafts = {
+                events += "flush"
+                true
+            },
+            checkpoint = {
+                events += "checkpoint"
+                true
+            }
         )
         assertTrue(result)
         assertEquals(listOf("flush", "checkpoint"), events)
@@ -22,7 +28,10 @@ class TelegramCheckpointTest {
         var checkpointCalled = false
         val result = checkpointAfterDraftFlush(
             flushDrafts = { false },
-            checkpoint = { checkpointCalled = true; true },
+            checkpoint = {
+                checkpointCalled = true
+                true
+            }
         )
         assertFalse(result)
         assertFalse(checkpointCalled)

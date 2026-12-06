@@ -40,24 +40,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pary.app.data.AssessmentKind
 import com.pary.app.data.AssessmentRecord
-import com.pary.app.data.GradebookSubject
 import com.pary.app.data.Exam
+import com.pary.app.data.GradebookSubject
 import com.pary.app.data.JournalSubject
 import com.pary.app.data.Logic
 import com.pary.app.data.Store
 import com.pary.app.ui.ChoiceRow
 import com.pary.app.ui.EmptyState
 import com.pary.app.ui.LocalExtra
-import com.pary.app.ui.ParyCard
 import com.pary.app.ui.ParyBarChart
 import com.pary.app.ui.ParyBarEntry
+import com.pary.app.ui.ParyCard
 import com.pary.app.ui.Ru
 import com.pary.app.ui.SectionHeader
 import com.pary.app.ui.ThinProgress
 import com.pary.app.ui.dialogs.AssessmentEditorDialog
-import com.pary.app.ui.dialogs.GradebookSubjectDialog
 import com.pary.app.ui.dialogs.ExamEditorDialog
 import com.pary.app.ui.dialogs.GradeEditorDialog
+import com.pary.app.ui.dialogs.GradebookSubjectDialog
 import com.pary.app.ui.dialogs.NoteEditorDialog
 import com.pary.app.ui.rememberNow
 
@@ -72,13 +72,18 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
     var showGradebookSubject by remember { mutableStateOf(false) }
     var editingGradebookSubject by remember { mutableStateOf<GradebookSubject?>(null) }
     var assessmentFor by remember { mutableStateOf<GradebookSubject?>(null) }
-    var editingAssessment by remember { mutableStateOf<Pair<GradebookSubject, AssessmentRecord>?>(null) }
-    val attendanceSummary = Logic.attendanceSummary(Store.attendance.values, Store.platonusAttendance)
+    var editingAssessment by remember {
+        mutableStateOf<Pair<GradebookSubject, AssessmentRecord>?>(null)
+    }
+    val attendanceSummary = Logic.attendanceSummary(
+        Store.attendance.values,
+        Store.platonusAttendance
+    )
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             val accent = MaterialTheme.colorScheme.primary
@@ -104,16 +109,21 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
                     .background(MaterialTheme.colorScheme.surface)
                     .border(1.dp, MaterialTheme.colorScheme.outline, cardShape)
                     .padding(17.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("ТВОЙ ПРОГРЕСС", style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold)
+                        Text(
+                            "ТВОЙ ПРОГРЕСС",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accent,
+                            fontWeight = FontWeight.Bold
+                        )
                         Text("Учёба", style = MaterialTheme.typography.headlineMedium)
                         Text(
                             "Успеваемость, экзамены и личная статистика",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (section == 0 || section == 1 || section == 3 || section == 5) {
@@ -130,9 +140,13 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
                                         5 -> showGradebookSubject = true
                                     }
                                 },
-                            contentAlignment = Alignment.Center,
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Filled.Add, contentDescription = "Добавить", tint = MaterialTheme.colorScheme.onPrimary)
+                            Icon(
+                                Icons.Filled.Add,
+                                contentDescription = "Добавить",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
                         }
                     }
                 }
@@ -142,12 +156,20 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
                             summaryMetric.first ?: "—",
                             style = MaterialTheme.typography.headlineSmall,
                             color = accent,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Bold
                         )
-                        Text(summaryMetric.second, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            summaryMetric.second,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("$sectionCount", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "$sectionCount",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
                         Text(
                             when (section) {
                                 0 -> "оценок"
@@ -157,7 +179,7 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
                                 else -> "предметов"
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -168,7 +190,7 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
             ChoiceRow(
                 listOf("Оценки", "Экзамены", "Посещения", "Заметки", "Платонус", "Мои баллы"),
                 section,
-                onSelect = { section = it },
+                onSelect = { section = it }
             )
         }
 
@@ -185,7 +207,9 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
                 onAddAssessment = { assessmentFor = it },
                 onEditSubject = { editingGradebookSubject = it },
                 onEditAssessment = { subject, record -> editingAssessment = subject to record },
-                onDeleteAssessment = { subject, record -> Store.deleteAssessment(subject.id, record.id) },
+                onDeleteAssessment = { subject, record ->
+                    Store.deleteAssessment(subject.id, record.id)
+                }
             )
         }
     }
@@ -194,14 +218,20 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
         GradeEditorDialog(
             Store.subjectNames(),
             onDismiss = { gradeFor = false },
-            onSave = { Store.addGrade(it); gradeFor = false },
+            onSave = {
+                Store.addGrade(it)
+                gradeFor = false
+            }
         )
     }
     if (examFor) {
         ExamEditorDialog(
             Store.subjectNames(),
             onDismiss = { examFor = false },
-            onSave = { Store.addExam(it); examFor = false },
+            onSave = {
+                Store.addExam(it)
+                examFor = false
+            }
         )
     }
     editingExam?.let { e ->
@@ -209,52 +239,78 @@ fun StudyScreen(modifier: Modifier = Modifier, initialSection: Int = 0) {
             Store.subjectNames(),
             initial = e,
             onDismiss = { editingExam = null },
-            onSave = { Store.updateExam(it); editingExam = null },
-            onDelete = { Store.deleteExam(e.id); editingExam = null },
+            onSave = {
+                Store.updateExam(it)
+                editingExam = null
+            },
+            onDelete = {
+                Store.deleteExam(e.id)
+                editingExam = null
+            }
         )
     }
     if (showGradebookSubject) {
         GradebookSubjectDialog(
             onDismiss = { showGradebookSubject = false },
-            onSave = { Store.addGradebookSubject(it); showGradebookSubject = false },
+            onSave = {
+                Store.addGradebookSubject(it)
+                showGradebookSubject = false
+            }
         )
     }
     editingGradebookSubject?.let { subject ->
         GradebookSubjectDialog(
             initial = subject,
             onDismiss = { editingGradebookSubject = null },
-            onSave = { Store.updateGradebookSubject(it); editingGradebookSubject = null },
-            onDelete = { Store.deleteGradebookSubject(subject.id); editingGradebookSubject = null },
+            onSave = {
+                Store.updateGradebookSubject(it)
+                editingGradebookSubject = null
+            },
+            onDelete = {
+                Store.deleteGradebookSubject(subject.id)
+                editingGradebookSubject = null
+            }
         )
     }
     assessmentFor?.let { subject ->
         AssessmentEditorDialog(
             onDismiss = { assessmentFor = null },
-            onSave = { Store.addAssessment(subject.id, it); assessmentFor = null },
+            onSave = {
+                Store.addAssessment(subject.id, it)
+                assessmentFor = null
+            }
         )
     }
     editingAssessment?.let { (subject, record) ->
         AssessmentEditorDialog(
             initial = record,
             onDismiss = { editingAssessment = null },
-            onSave = { Store.updateAssessment(subject.id, it); editingAssessment = null },
+            onSave = {
+                Store.updateAssessment(subject.id, it)
+                editingAssessment = null
+            }
         )
     }
     if (noteFor) {
         NoteEditorDialog(
             Store.subjectNames(),
             onDismiss = { noteFor = false },
-            onSave = { Store.addNote(it); noteFor = false },
+            onSave = {
+                Store.addNote(it)
+                noteFor = false
+            }
         )
     }
 }
-
 
 @Composable
 private fun WeeklyStudySummary(now: java.time.LocalDateTime) {
     val context = LocalContext.current
     val from = now.toLocalDate().minusDays(6)
-    val recentGrades = Store.grades.filter { !it.date.isBefore(from) && !it.date.isAfter(now.toLocalDate()) }
+    val recentGrades = Store.grades.filter {
+        !it.date.isBefore(from) &&
+            !it.date.isAfter(now.toLocalDate())
+    }
     val recentAttendance = Store.attendance.values.filter { a ->
         val date = a.date
         date != null && !date.isBefore(from) && !date.isAfter(now.toLocalDate())
@@ -267,21 +323,51 @@ private fun WeeklyStudySummary(now: java.time.LocalDateTime) {
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("${recentGrades.size}", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                Text("оценок", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "${recentGrades.size}",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    "оценок",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Column(Modifier.weight(1f)) {
-                Text(average?.let { String.format("%.2f", it) } ?: "—", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                Text("средний балл", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    average?.let {
+                        String.format("%.2f", it)
+                    } ?: "—",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    "средний балл",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Column(Modifier.weight(1f)) {
-                Text(if (recentAttendance.isEmpty()) "—" else "${present * 100 / recentAttendance.size}%", style = MaterialTheme.typography.headlineSmall, color = LocalExtra.current.success)
-                Text("посещаемость", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (recentAttendance.isEmpty()) "—" else "${present * 100 / recentAttendance.size}%",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = LocalExtra.current.success
+                )
+                Text(
+                    "посещаемость",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         if (recentAttendance.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
-            Text("Отметки: был $present · пропустил $missed", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Отметки: был $present · пропустил $missed",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         Spacer(Modifier.height(8.dp))
         Text(
@@ -292,19 +378,27 @@ private fun WeeklyStudySummary(now: java.time.LocalDateTime) {
                 val report = buildString {
                     append("Pary · итоги за 7 дней\n")
                     append("Оценок: ${recentGrades.size}\n")
-                    append("Средний балл: ${average?.let { String.format("%.2f", it) } ?: "нет данных"}\n")
-                    append("Посещаемость: ${if (recentAttendance.isEmpty()) "нет данных" else "${present * 100 / recentAttendance.size}%"}\n")
+                    append(
+                        "Средний балл: ${average?.let {
+                            String.format("%.2f", it)
+                        } ?: "нет данных"}\n"
+                    )
+                    append(
+                        "Посещаемость: ${if (recentAttendance.isEmpty()) "нет данных" else "${present * 100 / recentAttendance.size}%"}\n"
+                    )
                     append("Был: $present · пропустил: $missed")
                 }
                 runCatching {
                     context.startActivity(
                         Intent.createChooser(
-                            Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report),
-                            "Поделиться итогом",
-                        ),
+                            Intent(
+                                Intent.ACTION_SEND
+                            ).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report),
+                            "Поделиться итогом"
+                        )
                     )
                 }
-            },
+            }
         )
     }
 }
@@ -317,14 +411,19 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradesSection() {
                 Text(
                     avg?.let { String.format("%.2f", it) } ?: "—",
                     style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "средний балл · ${Store.grades.size} ${Ru.plural(Store.grades.size, "оценка", "оценки", "оценок")}",
+                    "средний балл · ${Store.grades.size} ${Ru.plural(
+                        Store.grades.size,
+                        "оценка",
+                        "оценки",
+                        "оценок"
+                    )}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 6.dp),
+                    modifier = Modifier.padding(bottom = 6.dp)
                 )
             }
             Spacer(Modifier.height(10.dp))
@@ -333,7 +432,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradesSection() {
             Text(
                 "До «отлично» осталось " + ("%.2f".format(5.0 - (avg ?: 5.0))) + " балла",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -348,7 +447,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradesSection() {
                 Text(
                     "Средний балл по каждому предмету",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(12.dp))
                 chartSubjects.forEachIndexed { index, entry ->
@@ -359,13 +458,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradesSection() {
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 String.format("%.1f", entry.value),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = colorForAvg(entry.value),
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                         ThinProgress((entry.value / 5.0).toFloat().coerceIn(0f, 1f), height = 7)
@@ -377,7 +476,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradesSection() {
                     Text(
                         "Показаны 6 предметов с наивысшим средним баллом",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -390,7 +489,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradesSection() {
                 EmptyState(
                     Icons.Filled.Add,
                     "Оценок пока нет",
-                    "Добавляй оценки — приложение само посчитает средний балл по предметам.",
+                    "Добавляй оценки — приложение само посчитает средний балл по предметам."
                 )
             }
         }
@@ -406,7 +505,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradesSection() {
                         .clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.surface)
                         .padding(horizontal = 14.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -414,18 +513,18 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradesSection() {
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             list.sortedBy { it.date }.joinToString("  ") { it.value.toString() },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Text(
                         String.format("%.1f", avg),
                         style = MaterialTheme.typography.titleMedium,
-                        color = colorForAvg(avg),
+                        color = colorForAvg(avg)
                     )
                 }
             }
@@ -435,7 +534,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradesSection() {
 
 private fun androidx.compose.foundation.lazy.LazyListScope.examsSection(
     now: java.time.LocalDateTime,
-    onEdit: (Exam) -> Unit,
+    onEdit: (Exam) -> Unit
 ) {
     val upcoming = Store.exams.filterNot { it.passed }.sortedBy { it.at }
     if (upcoming.isEmpty()) {
@@ -444,14 +543,17 @@ private fun androidx.compose.foundation.lazy.LazyListScope.examsSection(
                 EmptyState(
                     Icons.Filled.Add,
                     "Экзаменов нет",
-                    "Добавь даты экзаменов — приложение покажет, сколько дней осталось.",
+                    "Добавь даты экзаменов — приложение покажет, сколько дней осталось."
                 )
             }
         }
     }
     for (e in upcoming) {
         item(key = "e_${e.id}") {
-            val days = java.time.temporal.ChronoUnit.DAYS.between(now.toLocalDate(), e.at.toLocalDate())
+            val days = java.time.temporal.ChronoUnit.DAYS.between(
+                now.toLocalDate(),
+                e.at.toLocalDate()
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -459,15 +561,19 @@ private fun androidx.compose.foundation.lazy.LazyListScope.examsSection(
                     .background(MaterialTheme.colorScheme.surface)
                     .clickable { onEdit(e) }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(e.subject, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Text(
+                        e.subject,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
                     Text(
                         "${Ru.date(e.at.toLocalDate())} · ${Ru.time(e.at.toLocalTime())}" +
                             if (e.room.isNotBlank()) " · ${e.room}" else "",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Text(
@@ -483,7 +589,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.examsSection(
                         days <= 3 -> LocalExtra.current.warning
                         else -> MaterialTheme.colorScheme.primary
                     },
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -497,7 +603,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.examsSection(
                     Text(
                         "${e.subject} · ${Ru.dateShort(e.at.toLocalDate())}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -516,26 +622,62 @@ private fun androidx.compose.foundation.lazy.LazyListScope.attendanceSection() {
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column {
-                    Text("$present", style = MaterialTheme.typography.headlineSmall, color = LocalExtra.current.success)
-                    Text("присутствовал", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "$present",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = LocalExtra.current.success
+                    )
+                    Text(
+                        "присутствовал",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Column {
-                    Text("$missed", style = MaterialTheme.typography.headlineSmall, color = if (missed > 0) LocalExtra.current.danger else MaterialTheme.colorScheme.primary)
-                    Text("пропусков", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "$missed",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = if (missed >
+                            0
+                        ) {
+                            LocalExtra.current.danger
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        }
+                    )
+                    Text(
+                        "пропусков",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Column {
-                    Text(if (imported.isEmpty()) "—" else "${present * 100 / imported.size}%", style = MaterialTheme.typography.headlineSmall)
-                    Text("посещаемость", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        if (imported.isEmpty()) "—" else "${present * 100 / imported.size}%",
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    Text(
+                        "посещаемость",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             if (imported.isEmpty()) {
-                Text("Platonus пока не отдал записи посещаемости для доступных предметов.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Platonus пока не отдал записи посещаемости для доступных предметов.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             } else {
                 imported.sortedByDescending { it.key }.take(8).forEach { record ->
                     Text(
-                        "${record.key.replace("@", " · ")}  ${if (record.present) "Был" else "Пропуск"} · ${record.subject}",
+                        "${record.key.replace(
+                            "@",
+                            " · "
+                        )}  ${if (record.present) "Был" else "Пропуск"} · ${record.subject}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (record.present) LocalExtra.current.success else LocalExtra.current.danger,
+                        color = if (record.present) LocalExtra.current.success else LocalExtra.current.danger
                     )
                 }
             }
@@ -548,16 +690,20 @@ private fun androidx.compose.foundation.lazy.LazyListScope.attendanceSection() {
         ParyCard {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "${total}",
+                    "$total",
                     style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Column(Modifier.padding(top = 6.dp)) {
-                    Text("отметок всего", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "отметок всего",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Text(
                         "был: $present · пропусков: $missed",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -568,7 +714,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.attendanceSection() {
                 Text(
                     "Посещаемость ${present * 100 / total}%",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -581,7 +727,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.attendanceSection() {
                 label = day.date.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM")),
                 value = (day.attendancePercent ?: 0.0).toFloat(),
                 valueLabel = "${(day.attendancePercent ?: 0.0).toInt()}%",
-                detail = "был ${day.present} · пропуск ${day.missed}",
+                detail = "был ${day.present} · пропуск ${day.missed}"
             )
         }
         ParyCard {
@@ -591,13 +737,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.attendanceSection() {
                 Text(
                     "График появится после первых отметок посещаемости за последние семь дней.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 Text(
                     "Доля посещённых пар по дням · ${chartEntries.size} дней с отметками",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
                 ParyBarChart(chartEntries, chartHeight = 112.dp)
@@ -610,7 +756,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.attendanceSection() {
                 EmptyState(
                     Icons.Filled.Add,
                     "Нет отметок",
-                    "Нажми на пару в разделе «Сегодня», чтобы отметить: был или пропустил.",
+                    "Нажми на пару в разделе «Сегодня», чтобы отметить: был или пропустил."
                 )
             }
         }
@@ -626,7 +772,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.attendanceSection() {
                         .padding(vertical = 2.dp)
                         .clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                        .padding(horizontal = 14.dp, vertical = 11.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -634,13 +780,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.attendanceSection() {
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier.weight(1f),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             "$missed/${Store.missLimit}",
                             style = MaterialTheme.typography.labelLarge,
                             color = if (over) LocalExtra.current.danger else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                     Spacer(Modifier.height(6.dp))
@@ -649,7 +795,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.attendanceSection() {
                         "был ${v.first} · пропустил $missed",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }
@@ -664,7 +810,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notesSection() {
                 EmptyState(
                     Icons.Filled.Add,
                     "Заметок нет",
-                    "Короткие мысли, формулы и «не забыть» по предметам.",
+                    "Короткие мысли, формулы и «не забыть» по предметам."
                 )
             }
         }
@@ -677,21 +823,21 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notesSection() {
                     .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surface)
                     .clickable { Store.deleteNote(n.id) }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 if (n.subject.isNotBlank()) {
                     Text(
                         n.subject,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Bold
                     )
                 }
                 Text(n.text, style = MaterialTheme.typography.bodyMedium)
                 Text(
                     Ru.date(n.at.toLocalDate()),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -702,7 +848,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notesSection() {
                 "Нажми на заметку, чтобы удалить",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, top = 6.dp),
+                modifier = Modifier.padding(start = 4.dp, top = 6.dp)
             )
         }
     }
@@ -742,7 +888,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalSection() {
                 EmptyState(
                     Icons.Filled.Star,
                     "Журнал ещё не загружен",
-                    "Открой «Ещё» → Платонус → «Оценки из журнала», чтобы подтянуть предметы и баллы.",
+                    "Открой «Ещё» → Платонус → «Оценки из журнала», чтобы подтянуть предметы и баллы."
                 )
             }
         }
@@ -751,20 +897,30 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalSection() {
     // Предметы с итогом — сверху, дальше по алфавиту.
 
     item {
-        val openPlatonusTasks = Store.openTasks().filter { it.source == "platonus" && it.due != null }
+        val openPlatonusTasks = Store.openTasks().filter {
+            it.source == "platonus" && it.due != null
+        }
         val overdueTasks = openPlatonusTasks.filter { it.due!!.isBefore(nowDateTime()) }
-        val urgentTasks = openPlatonusTasks.filter { !it.due!!.isBefore(nowDateTime()) && it.due!!.isBefore(nowDateTime().plusDays(4)) }
-        val pending = list.sumOf { subject -> subject.exams.count { exam ->
-            val mark = exam.mark.toDoubleOrNull()
-            mark == null || mark <= 0.0
-        } }
+        val urgentTasks = openPlatonusTasks.filter {
+            !it.due!!.isBefore(nowDateTime()) &&
+                it.due!!.isBefore(nowDateTime().plusDays(4))
+        }
+        val pending = list.sumOf { subject ->
+            subject.exams.count { exam ->
+                val mark = exam.mark.toDoubleOrNull()
+                mark == null || mark <= 0.0
+            }
+        }
         val weak = list.mapNotNull { subject -> markOf(subject)?.let { subject to it } }
             .filter { it.second < 3.5f }
             .sortedBy { it.second }
         val upcoming = list.flatMap { subject ->
             subject.exams.mapNotNull { exam ->
                 val date = runCatching {
-                    java.time.LocalDate.parse(exam.date, java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+                    java.time.LocalDate.parse(
+                        exam.date,
+                        java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")
+                    )
                 }.getOrNull()
                 date?.takeIf { !it.isBefore(java.time.LocalDate.now()) }?.let { subject.name to it }
             }
@@ -774,56 +930,122 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalSection() {
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text(Store.platonusGpa.ifBlank { "—" }, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                    Text("GPA из профиля", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        Store.platonusGpa.ifBlank {
+                            "—"
+                        },
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        "GPA из профиля",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("$pending", style = MaterialTheme.typography.headlineSmall, color = if (pending > 0) LocalExtra.current.warning else LocalExtra.current.success)
-                    Text("ожидают оценки", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "$pending",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = if (pending >
+                            0
+                        ) {
+                            LocalExtra.current.warning
+                        } else {
+                            LocalExtra.current.success
+                        }
+                    )
+                    Text(
+                        "ожидают оценки",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             if (Store.platonusName.isNotBlank() || Store.platonusGroup.isNotBlank()) {
                 Text(
-                    listOf(Store.platonusName, Store.platonusGroup).filter { it.isNotBlank() }.joinToString(" · "),
+                    listOf(Store.platonusName, Store.platonusGroup).filter {
+                        it.isNotBlank()
+                    }.joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (overdueTasks.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Text("Просроченные задания: ${overdueTasks.size}", style = MaterialTheme.typography.labelMedium, color = LocalExtra.current.danger)
-                overdueTasks.take(3).forEach { Text("• ${it.title} · ${it.subject}", style = MaterialTheme.typography.bodySmall) }
+                Text(
+                    "Просроченные задания: ${overdueTasks.size}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = LocalExtra.current.danger
+                )
+                overdueTasks.take(3).forEach {
+                    Text(
+                        "• ${it.title} · ${it.subject}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
             if (urgentTasks.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Text("Скоро дедлайн", style = MaterialTheme.typography.labelMedium, color = LocalExtra.current.warning)
+                Text(
+                    "Скоро дедлайн",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = LocalExtra.current.warning
+                )
                 urgentTasks.sortedBy { it.due }.take(3).forEach { task ->
-                    Text("• ${task.title} · ${task.due!!.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm"))}", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "• ${task.title} · ${task.due!!.format(
+                            java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm")
+                        )}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
             if (weak.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Text("Нужно подтянуть", style = MaterialTheme.typography.labelMedium, color = LocalExtra.current.warning)
+                Text(
+                    "Нужно подтянуть",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = LocalExtra.current.warning
+                )
                 weak.take(3).forEach { (subject, mark) ->
-                    Text("• ${subject.name}: ${formatMark(mark)} — удели предмету дополнительное время", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "• ${subject.name}: ${formatMark(
+                            mark
+                        )} — удели предмету дополнительное время",
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
             if (upcoming.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Text("Ближайшие контрольные", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    "Ближайшие контрольные",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
                 upcoming.forEach { (subject, date) ->
-                    Text("• $subject — ${date.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM"))}", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "• $subject — ${date.format(
+                            java.time.format.DateTimeFormatter.ofPattern("dd.MM")
+                        )}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
             if (pending == 0 && weak.isEmpty() && upcoming.isEmpty()) {
-                Text("По текущему журналу срочных проблем не видно.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "По текущему журналу срочных проблем не видно.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
 
     val sorted = list.sortedWith(
         compareByDescending<JournalSubject> { markOf(it) != null }
-            .thenBy { it.name.lowercase() },
+            .thenBy { it.name.lowercase() }
     )
     item {
         val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -835,7 +1057,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalSection() {
             Text(
                 "Предметов: ${list.size} · с итогом: $withMark",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (Store.journalAt > 0) {
                 val whenText = runCatching {
@@ -844,9 +1066,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalSection() {
                         .format(java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm"))
                 }.getOrDefault("")
                 Text(
-                    "обновлено $whenText" + if (!avg.isNaN()) " · средний " + String.format("%.2f", avg) else "",
+                    "обновлено $whenText" +
+                        if (!avg.isNaN()) " · средний " + String.format("%.2f", avg) else "",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -858,7 +1081,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalSection() {
                         .background(MaterialTheme.colorScheme.primaryContainer)
                         .clickable {
                             val sb = StringBuilder("Журнал Платонуса\n")
-                            if (!avg.isNaN()) sb.append("Средний: ").append(String.format("%.2f", avg)).append("\n")
+                            if (!avg.isNaN()) {
+                                sb.append(
+                                    "Средний: "
+                                ).append(String.format("%.2f", avg)).append("\n")
+                            }
                             sorted.forEach { j ->
                                 sb.append("• ").append(j.name).append(" — ")
                                     .append(markOf(j)?.let { formatMark(it) } ?: "нет оценки")
@@ -869,13 +1096,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalSection() {
                                     android.content.Intent.createChooser(
                                         android.content.Intent(android.content.Intent.ACTION_SEND)
                                             .setType("text/plain")
-                                            .putExtra(android.content.Intent.EXTRA_TEXT, sb.toString()),
-                                        "Оценки",
-                                    ),
+                                            .putExtra(
+                                                android.content.Intent.EXTRA_TEXT,
+                                                sb.toString()
+                                            ),
+                                        "Оценки"
+                                    )
                                 )
                             }
                         }
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
                 )
             }
         }
@@ -896,14 +1126,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalSection() {
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                    .padding(horizontal = 14.dp, vertical = 11.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier
                             .size(width = 4.dp, height = 26.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(subjectColor),
+                            .background(subjectColor)
                     )
                     Spacer(Modifier.width(9.dp))
                     Text(
@@ -912,7 +1142,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalSection() {
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.weight(1f),
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.width(8.dp))
                     if (total != null) {
@@ -920,13 +1150,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalSection() {
                             formatMark(total),
                             style = MaterialTheme.typography.titleMedium,
                             color = color,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Bold
                         )
                     } else {
                         Text(
                             "нет оценки",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -940,7 +1170,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalSection() {
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 s.exams.forEach { e ->
@@ -954,7 +1184,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalSection() {
                     Text(
                         parts.joinToString(" · "),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -962,30 +1192,58 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalSection() {
     }
 }
 
-
 private fun androidx.compose.foundation.lazy.LazyListScope.gradebookSection(
     onAddAssessment: (GradebookSubject) -> Unit,
     onEditSubject: (GradebookSubject) -> Unit,
     onEditAssessment: (GradebookSubject, AssessmentRecord) -> Unit,
-    onDeleteAssessment: (GradebookSubject, AssessmentRecord) -> Unit,
+    onDeleteAssessment: (GradebookSubject, AssessmentRecord) -> Unit
 ) {
     val subjects = Store.gradebook
     val gpa = Logic.weightedGpa(subjects)
     item {
         ParyCard {
-            Text("КРЕДИТНЫЙ ЖУРНАЛ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text(
+                "КРЕДИТНЫЙ ЖУРНАЛ",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(gpa?.let { String.format("%.2f", it) } ?: "—", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Text("GPA по завершённым предметам", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        gpa?.let {
+                            String.format("%.2f", it)
+                        } ?: "—",
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "GPA по завершённым предметам",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("${subjects.sumOf { it.credits }}", style = MaterialTheme.typography.headlineSmall)
-                    Text("кредитов", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "${subjects.sumOf {
+                            it.credits
+                        }}",
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    Text(
+                        "кредитов",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
-            Text("Стандартная модель 30 / 30 / 40. Веса и шкалу можно адаптировать под правила твоего университета.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Стандартная модель 30 / 30 / 40. Веса и шкалу можно адаптировать под правила твоего университета.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
     item {
@@ -996,7 +1254,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradebookSection(
                     label = Ru.dateShort(point.date),
                     value = value.toFloat(),
                     valueLabel = String.format(java.util.Locale.US, "%.2f", value),
-                    detail = "${point.completedSubjects} предм. · ${point.credits} ECTS",
+                    detail = "${point.completedSubjects} предм. · ${point.credits} ECTS"
                 )
             }
         }
@@ -1006,14 +1264,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradebookSection(
             Text(
                 "Расчёт по датам оценок. Учитываются только завершённые предметы и записи не позднее даты точки.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(8.dp))
             if (entries.isEmpty()) {
                 Text(
                     "История появится после того, как в журнале будет завершён хотя бы один предмет.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 ParyBarChart(entries, modifier = Modifier.fillMaxWidth(), chartHeight = 120.dp)
@@ -1023,7 +1281,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradebookSection(
     if (subjects.isEmpty()) {
         item {
             ParyCard {
-                EmptyState(Icons.Filled.Add, "Журнал пока пуст", "Добавь дисциплину, укажи кредиты и вноси баллы за рубежки и экзамен. Данные сохраняются на устройстве.")
+                EmptyState(
+                    Icons.Filled.Add,
+                    "Журнал пока пуст",
+                    "Добавь дисциплину, укажи кредиты и вноси баллы за рубежки и экзамен. Данные сохраняются на устройстве."
+                )
             }
         }
     }
@@ -1037,18 +1299,35 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradebookSection(
             ParyCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).clickable { onEditSubject(subject) }) {
-                        Text(subject.subject, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("${subject.credits} ECTS · веса ${subject.rating1Weight}/${subject.rating2Weight}/${subject.examWeight}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            subject.subject,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "${subject.credits} ECTS · веса ${subject.rating1Weight}/${subject.rating2Weight}/${subject.examWeight}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(final?.let { String.format("%.1f", it) } ?: current?.let { String.format("%.1f", it) } ?: "—", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text(
+                            final?.let { String.format("%.1f", it) }
+                                ?: current?.let { String.format("%.1f", it) }
+                                ?: "—",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
                         Text(
                             if (final != null) {
                                 val grade = Logic.letterGrade(final)
                                 "${grade.first} · GPA ${String.format("%.2f", grade.second)} · итог"
-                            } else "предварительно · по внесённым компонентам",
+                            } else {
+                                "предварительно · по внесённым компонентам"
+                            },
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -1056,14 +1335,32 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradebookSection(
                 listOf(
                     Triple("РК 1", r1, subject.rating1Weight),
                     Triple("РК 2", r2, subject.rating2Weight),
-                    Triple("Экзамен", exam, subject.examWeight),
+                    Triple("Экзамен", exam, subject.examWeight)
                 ).forEach { (label, value, weight) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, modifier = Modifier.width(74.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        ThinProgress(((value ?: 0.0) / 100.0).toFloat(), modifier = Modifier.weight(1f))
+                        Text(
+                            label,
+                            modifier = Modifier.width(74.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        ThinProgress(
+                            ((value ?: 0.0) / 100.0).toFloat(),
+                            modifier = Modifier.weight(1f)
+                        )
                         Spacer(Modifier.width(8.dp))
-                        Text(value?.let { "${it.toInt()}%" } ?: "—", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(" · ${weight}%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            value?.let {
+                                "${it.toInt()}%"
+                            } ?: "—",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            " · $weight%",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Spacer(Modifier.height(5.dp))
                 }
@@ -1071,25 +1368,74 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradebookSection(
                     Spacer(Modifier.height(4.dp))
                     subject.records.sortedByDescending { it.date }.forEach { record ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).clickable { onEditAssessment(subject, record) }) {
-                                Text(record.title, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${record.kind.label} · ${Ru.dateShort(record.date)} · нажми для изменения", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Column(
+                                Modifier.weight(1f).clickable {
+                                    onEditAssessment(subject, record)
+                                }
+                            ) {
+                                Text(
+                                    record.title,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    "${record.kind.label} · ${Ru.dateShort(
+                                        record.date
+                                    )} · нажми для изменения",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                            Text("${formatMark(record.score)}/${formatMark(record.maxScore)}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
-                            Text("×", color = LocalExtra.current.danger, modifier = Modifier.padding(start = 12.dp).clickable { onDeleteAssessment(subject, record) })
+                            Text(
+                                "${formatMark(record.score)}/${formatMark(record.maxScore)}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                "×",
+                                color = LocalExtra.current.danger,
+                                modifier = Modifier.padding(start = 12.dp).clickable {
+                                    onDeleteAssessment(subject, record)
+                                }
+                            )
                         }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("＋ Добавить баллы", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onAddAssessment(subject) })
+                Text(
+                    "＋ Добавить баллы",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable {
+                        onAddAssessment(subject)
+                    }
+                )
                 if (final == null && r1 != null && r2 != null) {
                     val needed = Logic.requiredExamPercent(subject, 70.0)
                     if (needed != null) {
                         Text(
-                            if (needed <= 100.0) "Для итоговых 70% на экзамене нужно: ${String.format("%.1f", needed)}%"
-                            else "Цель 70% недостижима: даже для неё нужно ${String.format("%.1f", needed)}% на экзамене",
+                            if (needed <=
+                                100.0
+                            ) {
+                                "Для итоговых 70% на экзамене нужно: ${String.format(
+                                    "%.1f",
+                                    needed
+                                )}%"
+                            } else {
+                                "Цель 70% недостижима: даже для неё нужно ${String.format(
+                                    "%.1f",
+                                    needed
+                                )}% на экзамене"
+                            },
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (needed <= 100.0) MaterialTheme.colorScheme.onSurfaceVariant else LocalExtra.current.warning,
+                            color = if (needed <=
+                                100.0
+                            ) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                LocalExtra.current.warning
+                            }
                         )
                     }
                 }
@@ -1097,4 +1443,3 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradebookSection(
         }
     }
 }
-
