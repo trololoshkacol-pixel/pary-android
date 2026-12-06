@@ -146,6 +146,16 @@ class LogicTest {
         assertEquals("2 д", Logic.humanLeft(now.plusDays(2), now))
     }
     @Test
+    fun focusTimerRemainingTimeUsesDeadlineRatherThanTickCount() {
+        assertEquals(25, Logic.timerRemainingSeconds(25_000L, 0L))
+        assertEquals(10, Logic.timerRemainingSeconds(25_000L, 15_001L))
+        assertEquals(1, Logic.timerRemainingSeconds(25_000L, 24_001L))
+        assertEquals(0, Logic.timerRemainingSeconds(25_000L, 25_000L))
+        assertEquals(0, Logic.timerRemainingSeconds(25_000L, 26_000L))
+        assertEquals(0, Logic.timerRemainingSeconds(0L, 0L))
+    }
+
+    @Test
     fun importedLessonRefreshPreservesQuietSettingAndStableId() {
         val previous = Lesson(
             id = 42L,
