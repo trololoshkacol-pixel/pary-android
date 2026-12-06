@@ -54,6 +54,68 @@ data class Lesson(
     fun keyOn(date: LocalDate): String = "${date}@${start}"
 }
 
+data class Task(
+    val id: Long = newId(),
+    val title: String = "",
+    val subject: String = "",
+    val due: LocalDateTime? = null,
+    /** 0 — низкий, 1 — обычный, 2 — важное. */
+    val priority: Int = 1,
+    val done: Boolean = false,
+    val remindMin: Int = 60,
+    val note: String = "",
+    val source: String = "manual",
+) {
+    fun remindAt(): LocalDateTime? = due?.minusMinutes(remindMin.toLong())
+}
+
+data class Grade(
+    val id: Long = newId(),
+    val subject: String = "",
+    val value: Int = 5,
+    val date: LocalDate = LocalDate.now(),
+    val note: String = "",
+)
+
+data class Exam(
+    val id: Long = newId(),
+    val subject: String = "",
+    val at: LocalDateTime = LocalDateTime.now(),
+    val room: String = "",
+    val note: String = "",
+    val passed: Boolean = false,
+)
+
+data class Note(
+    val id: Long = newId(),
+    val subject: String = "",
+    val text: String = "",
+    val at: LocalDateTime = LocalDateTime.now(),
+)
+
+/** A completed focus interval, retained for weekly productivity history. */
+data class FocusSession(
+    val id: Long = newId(),
+    val completedAt: LocalDateTime = LocalDateTime.now(),
+    val minutes: Int = 25,
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("id", id).put("at", completedAt.toString()).put("minutes", minutes)
+
+    companion object {
+        fun from(o: JSONObject): FocusSession? {
+            val completedAt = runCatching { LocalDateTime.parse(o.optString("at")) }.getOrNull() ?: return null
+            val minutes = o.optInt("minutes", 0)
+            if (minutes !in 1..240) return null
+            return FocusSession(
+                id = o.optLong("id", newId()),
+                completedAt = completedAt,
+                minutes = minutes,
+            )
+        }
+    }
+}
+
 // ---------- JSON ----------
 
 fun Lesson.toJson(): JSONObject = JSONObject()
@@ -173,7 +235,6 @@ data class JournalSubject(
         )
     }
 }
-
 
 // ---------- черновики задач из чатов ----------
 
