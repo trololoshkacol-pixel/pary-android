@@ -29,6 +29,26 @@ class PlatonusConnectionTest {
     }
 
     @Test
+    fun completeSnapshotMergeRequiresEveryTermToSucceed() {
+        val merged = combineCompleteSnapshots(
+            Platonus.Result<List<String>>(value = listOf("first")),
+            Platonus.Result<List<String>>(value = listOf("second")),
+        )
+        val failed = combineCompleteSnapshots(
+            Platonus.Result(value = listOf("first")),
+            Platonus.Result<List<String>>(error = "403"),
+        )
+        val emptySuccess = combineCompleteSnapshots(
+            Platonus.Result<List<String>>(value = emptyList()),
+            Platonus.Result(value = emptyList()),
+        )
+
+        assertEquals(listOf("first", "second"), merged)
+        assertEquals(null, failed)
+        assertEquals(emptyList<String>(), emptySuccess)
+    }
+
+    @Test
     fun fullSyncKeepsProfileOnlyResultsAsUsableData() {
         val profileOnly = PlatonusFullSync.Out(
             message = "Авторизация успешна · Профиль загружен",
