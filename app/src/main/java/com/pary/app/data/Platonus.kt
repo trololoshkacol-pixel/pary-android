@@ -580,10 +580,11 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                 } ?: keys.firstOrNull { it.equals("status", true) }
                 val rawStatus = statusKey?.let { textValue(entry.opt(it)) }.orEmpty().trim()
                 if (rawStatus.isBlank()) continue
-                val normalized = rawStatus.lowercase()
-                val absent = normalized in setOf("н", "нб", "n", "absent", "absence", "missed", "пропуск", "неявка", "false", "0")
-                val present = normalized in setOf("п", "б", "y", "yes", "present", "visited", "посетил", "явка", "true", "1")
-                if (!absent && !present) continue
+                val present = parseAttendancePresence(rawStatus)
+                if (present == null) {
+                    complete = false
+                    continue
+                }
                 val rawDate = pickFrag(entry, "lessonDate", "visitDate", "date", "day")
                 val dateText = formatJournalDate(rawDate)
                 val date = runCatching { java.time.LocalDate.parse(dateText, java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) }.getOrNull()
@@ -873,6 +874,17 @@ object PlatonusGrades {
     }
 }
 
+
+/** Unknown non-empty statuses make a snapshot incomplete rather than silently dropping rows. */
+internal fun parseAttendancePresence(rawStatus: String): Boolean? {
+    val normalized = rawStatus.trim().lowercase()
+    if (normalized.isEmpty()) return null
+    return when (normalized) {
+        "н", "нб", "n", "absent", "absence", "missed", "пропуск", "неявка", "false", "0" -> false
+        "п", "б", "y", "yes", "present", "visited", "посетил", "явка", "true", "1" -> true
+        else -> null
+    }
+}
 
 /**
  * Accept only attendance-shaped JSON. A syntactically valid error object such as
