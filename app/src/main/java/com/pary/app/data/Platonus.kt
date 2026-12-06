@@ -568,7 +568,7 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                 continue
             }
             val response = journalRecords(year, term, id).value
-            if (response == null || !isValidJsonPayload(response)) {
+            if (response == null || !isValidAttendancePayload(response)) {
                 complete = false
                 continue
             }
@@ -874,12 +874,51 @@ object PlatonusGrades {
 }
 
 
-/** True only for a complete JSON object/array response, not an HTML error page. */
-internal fun isValidJsonPayload(raw: String): Boolean {
+/**
+ * Accept only attendance-shaped JSON. A syntactically valid error object such as
+ * {"error":"access denied"} must not be mistaken for an empty attendance snapshot.
+ */
+internal fun isValidAttendancePayload(raw: String): Boolean {
     val value = raw.trim()
     if (value.isEmpty()) return false
-    return runCatching { JSONObject(value) }.isSuccess ||
-        runCatching { JSONArray(value) }.isSuccess
+    val rootArray = runCatching { JSONArray(value) }.getOrNull()
+    if (rootArray != null) return attendanceArrayIsValid(rootArray)
+    val rootObject = runCatching { JSONObject(value) }.getOrNull() ?: return false
+    return attendanceObjectIsValid(rootObject)
+}
+
+private val attendanceContainerKeys = setOf(
+    "data", "result", "records", "record", "attendance", "visits", "visit",
+    "journal", "items", "list",
+)
+
+private fun attendanceArrayIsValid(array: JSONArray): Boolean {
+    for (index in 0 until array.length()) {
+        val item = array.optJSONObject(index) ?: return false
+        if (!attendanceObjectIsValid(item)) return false
+    }
+    return true
+}
+
+private fun attendanceObjectIsValid(item: JSONObject): Boolean {
+    val keys = item.keys().asSequence().toList()
+    val hasStatus = keys.any { key ->
+        key.equals("status", true) ||
+            listOf("attendance", "presence", "visit", "absence").any { key.contains(it, true) }
+    }
+    val hasDate = keys.any { key ->
+        listOf("lessonDate", "visitDate", "date", "day").any { key.contains(it, true) }
+    }
+    if (hasStatus && hasDate) return true
+
+    for (key in keys) {
+        if (key.lowercase() !in attendanceContainerKeys) continue
+        when (val nested = item.opt(key)) {
+            is JSONObject -> if (attendanceObjectIsValid(nested)) return true
+            is JSONArray -> if (attendanceArrayIsValid(nested)) return true
+        }
+    }
+    return false
 }
 
 /** Combine provider snapshots only when every requested partition succeeded. */
