@@ -29,6 +29,15 @@ class PlatonusConnectionTest {
     }
 
     @Test
+    fun attendancePayloadValidationRejectsHtmlAndMalformedJson() {
+        assertEquals(true, isValidJsonPayload("""{"records":[]}"""))
+        assertEquals(true, isValidJsonPayload("""[]"""))
+        assertEquals(false, isValidJsonPayload(""))
+        assertEquals(false, isValidJsonPayload("<html>login expired</html>"))
+        assertEquals(false, isValidJsonPayload("""{"records":"""))
+    }
+
+    @Test
     fun taskParserRejectsPartialArraysAndAcceptsCompleteEmptySnapshots() {
         val client = Platonus("https://platonus.example.edu", "login", "password")
         val valid = client.parseTaskArray(
