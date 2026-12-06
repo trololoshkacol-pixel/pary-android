@@ -352,13 +352,26 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradesSection() {
                 )
             }
             Spacer(Modifier.height(10.dp))
-            ThinProgress(((avg ?: 0.0) / 5.0).toFloat())
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "До «отлично» осталось " + ("%.2f".format(5.0 - (avg ?: 5.0))) + " балла",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (avg != null) {
+                ThinProgress((avg / 5.0).toFloat().coerceIn(0f, 1f))
+                Spacer(Modifier.height(6.dp))
+                val remaining = (5.0 - avg).coerceAtLeast(0.0)
+                Text(
+                    if (remaining > 0.0) {
+                        "До среднего 5,00 осталось ${"%.2f".format(remaining)} балла"
+                    } else {
+                        "Средний балл достиг 5,00"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    "Добавь первую оценку, чтобы увидеть прогресс",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 
@@ -366,7 +379,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradesSection() {
         item(key = "grade_subject_chart") {
             val chartSubjects = Store.grades.groupBy { it.subject }
                 .mapValues { (_, grades) -> Logic.average(grades.map { it.value }) ?: 0.0 }
-                .entries.sortedByDescending { it.value }.take(6)
+                .entries.sortedBy { it.value }.take(6)
             ParyCard {
                 Text("Успеваемость по предметам", style = MaterialTheme.typography.titleSmall)
                 Text(
@@ -399,7 +412,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradesSection() {
                 if (Store.grades.size > 6) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Показаны 6 предметов с наивысшим средним баллом",
+                        "Показаны 6 предметов с самым низким средним баллом",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
