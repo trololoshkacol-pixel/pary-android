@@ -20,7 +20,7 @@ class PlatonusSyncWorker(context: Context, params: WorkerParameters) : Worker(co
         if (login.isBlank() || password.isBlank()) return Result.success()
         val out = runCatching { PlatonusFullSync.fetch(url, login, password) }
             .getOrElse { return Result.retry() }
-        if (out.lessons == null && out.subjects == null && out.tasks == null && out.attendance == null && out.gpa.isBlank()) {
+        if (!out.hasUsableData) {
             Store.updatePlatonusStatus(out.message)
             return completeAfterPersistenceFlush(
                 flush = { Store.flushPersistence() },
