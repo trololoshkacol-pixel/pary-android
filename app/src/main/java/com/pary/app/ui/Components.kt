@@ -135,7 +135,7 @@ fun Chip(
             .background(bg)
             .border(1.dp, if (selected) MaterialTheme.colorScheme.primary else scheme.outline, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .padding(horizontal = if (small) 12.dp else 16.dp, vertical = if (small) 6.dp else 9.dp),
         contentAlignment = Alignment.Center,
     ) {
