@@ -146,6 +146,69 @@ class LogicTest {
         assertEquals("2 д", Logic.humanLeft(now.plusDays(2), now))
     }
     @Test
+    fun platonusTaskRefreshPreservesLocalProgressAndReminderSettings() {
+        val due = LocalDateTime.of(2026, 12, 10, 23, 59)
+        val previous = Task(
+            id = 42L,
+            title = "Эссе",
+            subject = "Английский",
+            due = due,
+            priority = 2,
+            done = true,
+            remindMin = 15,
+            note = "Моя заметка",
+            source = "platonus",
+        )
+        val refreshed = Task(
+            id = 99L,
+            title = "Эссе",
+            subject = "Английский",
+            due = due,
+            priority = 1,
+            done = false,
+            remindMin = 60,
+            note = "Описание с портала",
+            source = "platonus",
+        )
+
+        val result = Logic.mergeImportedTasks(listOf(previous), listOf(refreshed), "platonus")
+
+        assertEquals(1, result.size)
+        assertEquals(42L, result.single().id)
+        assertEquals(true, result.single().done)
+        assertEquals(2, result.single().priority)
+        assertEquals(15, result.single().remindMin)
+        assertEquals("Моя заметка", result.single().note)
+        assertEquals("Эссе", result.single().title)
+    }
+
+    @Test
+    fun partialPlatonusTaskRefreshKeepsUnmatchedTasksAndManualTasks() {
+        val first = Task(id = 1L, title = "Эссе", subject = "Английский", source = "platonus", done = true)
+        val second = Task(id = 2L, title = "Тест", subject = "Математика", source = "platonus")
+        val manual = Task(id = 3L, title = "Лабораторная", subject = "Физика", source = "manual")
+        val refreshed = Task(id = 10L, title = "Эссе", subject = "Английский", source = "platonus")
+
+        val result = Logic.mergeImportedTasks(listOf(first, second, manual), listOf(refreshed), "platonus")
+
+        assertEquals(setOf(1L, 2L, 3L), result.map { it.id }.toSet())
+        assertEquals(true, result.first { it.id == 1L }.done)
+        assertEquals("manual", result.first { it.id == 3L }.source)
+    }
+
+    @Test
+    fun platonusTaskRefreshDoesNotGuessWhenDuplicateTitlesHaveChangedDeadlines() {
+        val first = Task(id = 1L, title = "Тест", subject = "Математика", due = LocalDateTime.of(2026, 12, 10, 12, 0), done = true, source = "platonus")
+        val second = Task(id = 2L, title = "Тест", subject = "Математика", due = LocalDateTime.of(2026, 12, 11, 12, 0), source = "platonus")
+        val refreshed = Task(id = 3L, title = "Тест", subject = "Математика", due = LocalDateTime.of(2026, 12, 12, 12, 0), source = "platonus")
+
+        val result = Logic.mergeImportedTasks(listOf(first, second), listOf(refreshed), "platonus")
+
+        assertEquals(setOf(1L, 2L, 3L), result.map { it.id }.toSet())
+        assertEquals(true, result.first { it.id == 1L }.done)
+    }
+
+    @Test
     fun taskAlarmAndNotificationIdsDoNotRepeatEveryMillionOrBillionMilliseconds() {
         val firstId = 1_700_000_000_000L
         val secondId = firstId + 1_000_000L

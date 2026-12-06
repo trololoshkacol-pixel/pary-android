@@ -407,7 +407,7 @@ object Store {
     }
 
     fun replacePlatonusTasks(list: List<Task>) {
-        tasks = tasks.filterNot { it.source == "platonus" } + list
+        tasks = Logic.mergeImportedTasks(tasks, list, "platonus")
         persist()
     }
 
