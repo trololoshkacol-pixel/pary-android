@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.sp
 import com.pary.app.data.Lesson
 import com.pary.app.data.Parity
 import com.pary.app.data.Store
-import com.pary.app.ui.ChoiceRow
 import com.pary.app.ui.LocalExtra
 import com.pary.app.ui.ParyCard
 import com.pary.app.ui.Ru
