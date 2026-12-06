@@ -151,6 +151,62 @@ object Logic {
         )
     }
 
+    /**
+     * Refreshes provider-owned task fields while retaining local progress and identity.
+     * Missing provider rows are kept because absence is not explicit deletion evidence.
+     */
+    fun mergeImportedTasks(existing: List<Task>, incoming: List<Task>, source: String): List<Task> {
+        val previous = existing.filter { it.source == source }
+        val refreshedInput = incoming.distinctBy(::taskIdentityKey)
+        val previousByIdentity = previous.groupBy(::taskIdentityKey)
+        val previousByTitle = previous.groupBy(::taskTitleSubjectKey)
+        val incomingByTitle = refreshedInput.groupBy(::taskTitleSubjectKey)
+        val matchedIds = mutableSetOf<Long>()
+
+        val refreshed = refreshedInput.map { task ->
+            val exactCandidates = previousByIdentity[taskIdentityKey(task)].orEmpty()
+                .filterNot { it.id in matchedIds }
+            val previousTask = when {
+                exactCandidates.size == 1 -> exactCandidates.single()
+                exactCandidates.isNotEmpty() -> null
+                previousByTitle[taskTitleSubjectKey(task)].orEmpty().size == 1 &&
+                    incomingByTitle[taskTitleSubjectKey(task)].orEmpty().size == 1 ->
+                    previousByTitle[taskTitleSubjectKey(task)]?.singleOrNull()
+                        ?.takeIf { it.id !in matchedIds }
+                else -> null
+            }
+
+            if (previousTask == null) {
+                task.copy(source = source)
+            } else {
+                matchedIds += previousTask.id
+                task.copy(
+                    id = previousTask.id,
+                    priority = previousTask.priority,
+                    done = previousTask.done,
+                    remindMin = previousTask.remindMin,
+                    note = previousTask.note.ifBlank { task.note },
+                    source = source,
+                )
+            }
+        }
+
+        val retainedUnmatched = previous.filterNot { it.id in matchedIds }
+        val otherTasks = existing.filterNot { it.source == source }
+        return otherTasks + refreshed + retainedUnmatched
+    }
+
+    private fun taskIdentityKey(task: Task): String = listOf(
+        task.title.trim().lowercase(),
+        task.subject.trim().lowercase(),
+        task.due?.toString().orEmpty(),
+    ).joinToString("|")
+
+    private fun taskTitleSubjectKey(task: Task): String = listOf(
+        task.title.trim().lowercase(),
+        task.subject.trim().lowercase(),
+    ).joinToString("|")
+
     fun humanLeft(target: LocalDateTime, now: LocalDateTime): String {
         val mins = Duration.between(now, target).toMinutes()
         if (mins <= 0) return "сейчас"
