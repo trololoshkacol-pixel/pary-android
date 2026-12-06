@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pary.app.data.FocusLogic
 import com.pary.app.data.Lesson
+import com.pary.app.data.Logic
 import com.pary.app.data.Store
 import com.pary.app.data.Task
 import com.pary.app.ui.LocalExtra
@@ -148,24 +149,28 @@ private fun FocusTimerCard() {
     var workMin by rememberSaveable { mutableStateOf(25) }
     var focusPhase by rememberSaveable { mutableStateOf(true) }
     var left by rememberSaveable { mutableStateOf(25 * 60) }
-    var running by remember { mutableStateOf(false) }
+    var running by rememberSaveable { mutableStateOf(false) }
+    var deadlineAt by rememberSaveable { mutableStateOf(0L) }
     var sessions by rememberSaveable { mutableStateOf(0) }
     val breakMin = if (workMin >= 50) 10 else 5
     val total = (if (focusPhase) workMin else breakMin) * 60
 
-    LaunchedEffect(running) {
-        while (running) {
-            delay(1000L)
-            left -= 1
-            if (left <= 0) {
+    LaunchedEffect(running, deadlineAt) {
+        while (running && deadlineAt > 0L) {
+            val remaining = Logic.timerRemainingSeconds(deadlineAt, System.currentTimeMillis())
+            left = remaining
+            if (remaining == 0) {
                 running = false
+                deadlineAt = 0L
                 if (focusPhase) {
                     sessions += 1
                     Store.recordFocusSession(workMin)
                 }
                 focusPhase = !focusPhase
                 left = (if (focusPhase) workMin else breakMin) * 60
+                break
             }
+            delay(250L)
         }
     }
 
@@ -233,11 +238,21 @@ private fun FocusTimerCard() {
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = { running = !running }) {
+            Button(onClick = {
+                if (running) {
+                    left = Logic.timerRemainingSeconds(deadlineAt, System.currentTimeMillis())
+                    running = false
+                    deadlineAt = 0L
+                } else {
+                    deadlineAt = System.currentTimeMillis() + left.coerceAtLeast(0) * 1000L
+                    running = true
+                }
+            }) {
                 Text(if (running) "Пауза" else "Старт")
             }
             OutlinedButton(onClick = {
                 running = false
+                deadlineAt = 0L
                 left = total
             }) { Text("Сброс") }
         }
@@ -248,6 +263,8 @@ private fun FocusTimerCard() {
                         onClick = {
                             workMin = minutes
                             focusPhase = true
+                            running = false
+                            deadlineAt = 0L
                             left = minutes * 60
                         },
                         modifier = Modifier.weight(1f),
@@ -259,9 +276,15 @@ private fun FocusTimerCard() {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(
                 onClick = {
+                    val remaining = if (running) {
+                        Logic.timerRemainingSeconds(deadlineAt, System.currentTimeMillis())
+                    } else {
+                        left
+                    }
                     running = false
+                    deadlineAt = 0L
                     if (focusPhase) {
-                        val elapsedMin = ((workMin * 60 - left) / 60).coerceAtLeast(0)
+                        val elapsedMin = ((workMin * 60 - remaining) / 60).coerceAtLeast(0)
                         if (elapsedMin > 0) {
                             sessions += 1
                             Store.recordFocusSession(elapsedMin)
@@ -275,6 +298,7 @@ private fun FocusTimerCard() {
             OutlinedButton(
                 onClick = {
                     running = false
+                    deadlineAt = 0L
                     focusPhase = true
                     left = workMin * 60
                 },
