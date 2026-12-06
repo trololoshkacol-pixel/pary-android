@@ -925,7 +925,10 @@ private fun attendanceObjectIsValid(item: JSONObject): Boolean {
     if (hasStatus && hasDate) return true
 
     for (key in keys) {
-        if (key.lowercase() !in attendanceContainerKeys) continue
+        val normalizedKey = key.lowercase()
+        val isContainer = normalizedKey in attendanceContainerKeys ||
+            listOf("record", "attendance", "visit", "journal").any(normalizedKey::contains)
+        if (!isContainer) continue
         when (val nested = item.opt(key)) {
             is JSONObject -> if (attendanceObjectIsValid(nested)) return true
             is JSONArray -> if (attendanceArrayIsValid(nested)) return true
