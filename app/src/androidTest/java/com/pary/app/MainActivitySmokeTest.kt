@@ -1,6 +1,7 @@
 package com.pary.app
 
 import android.Manifest
+import android.content.Context
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -22,6 +23,10 @@ class MainActivitySmokeTest {
     @Test
     fun mainActivityStartsAndCanEnterTheMainWorkspace() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val targetContext = instrumentation.targetContext
+        // Each run must exercise first launch even if an emulator image is reused.
+        targetContext.getSharedPreferences("pary_onboard", Context.MODE_PRIVATE).edit().clear().commit()
+        targetContext.getSharedPreferences("pary", Context.MODE_PRIVATE).edit().clear().commit()
         val device = UiDevice.getInstance(instrumentation)
 
         ActivityScenario.launch(MainActivity::class.java).use {
