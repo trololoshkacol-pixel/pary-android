@@ -94,10 +94,12 @@ object Logic {
         return result.filter { it.first.isBefore(it.second) }
     }
 
-    fun currentLesson(day: List<Lesson>, now: LocalDateTime): Lesson? =
-        day.asSequence()
-            .sortedBy { it.start }
-            .firstOrNull { !it.start.isAfter(now.toLocalTime()) && now.toLocalTime().isBefore(it.end) }
+    fun currentLesson(day: List<Lesson>, now: LocalDateTime): Lesson? {
+        val time = now.toLocalTime()
+        return day.asSequence()
+            .filter { !it.start.isAfter(time) && time.isBefore(it.end) }
+            .minByOrNull { it.start }
+    }
 
     fun nextLesson(day: List<Lesson>, now: LocalDateTime): Lesson? =
         day.asSequence()
@@ -122,16 +124,34 @@ object Logic {
      * Combines manual and Platonus attendance. If the same lesson exists in both sources,
      * the user's manual mark takes precedence.
      */
+    /**
+     * Merges manual and imported attendance by lesson identity.
+     * A manual mark always overrides the matching Platonus record.
+     */
+    fun combinedAttendance(
+        manual: Collection<Att>,
+        imported: Collection<PlatonusAttendance>,
+    ): List<Att> {
+        val byLesson = linkedMapOf<Pair<String, String>, Att>()
+        imported.forEach { record ->
+            byLesson[record.key to record.subject] = Att(
+                key = record.key,
+                present = record.present,
+                subject = record.subject,
+            )
+        }
+        manual.forEach { record -> byLesson[record.key to record.subject] = record }
+        return byLesson.values.toList()
+    }
+
     fun attendanceSummary(
         manual: Collection<Att>,
         imported: Collection<PlatonusAttendance>,
     ): AttendanceSummaryStats {
-        val byLesson = linkedMapOf<Pair<String, String>, Boolean>()
-        imported.forEach { byLesson[it.key to it.subject] = it.present }
-        manual.forEach { byLesson[it.key to it.subject] = it.present }
+        val records = combinedAttendance(manual, imported)
         return AttendanceSummaryStats(
-            present = byLesson.values.count { it },
-            missed = byLesson.values.count { !it },
+            present = records.count { it.present },
+            missed = records.count { !it.present },
         )
     }
 

@@ -138,6 +138,26 @@ class LogicTest {
     }
 
     @Test
+    fun combinedAttendanceDeduplicatesSourcesAndManualMarkWins() {
+        val imported = listOf(
+            com.pary.app.data.PlatonusAttendance("2026-12-06@09:00", "Математика", true, "present"),
+            com.pary.app.data.PlatonusAttendance("2026-12-06@11:00", "Математика", false, "absent"),
+        )
+        val manual = listOf(
+            com.pary.app.data.Att("2026-12-06@09:00", false, "Математика"),
+            com.pary.app.data.Att("2026-12-06@13:00", true, "Физика"),
+        )
+
+        val combined = Logic.combinedAttendance(manual, imported)
+
+        assertEquals(3, combined.size)
+        assertEquals(false, combined.single { it.key == "2026-12-06@09:00" }.present)
+        assertEquals(true, combined.single { it.key == "2026-12-06@13:00" }.present)
+        assertEquals(1, combined.count { it.present })
+        assertEquals(2, combined.count { !it.present })
+    }
+
+    @Test
     fun attendanceSummaryHasNoPercentageWhenThereAreNoRecords() {
         val summary = Logic.attendanceSummary(emptyList(), emptyList())
 

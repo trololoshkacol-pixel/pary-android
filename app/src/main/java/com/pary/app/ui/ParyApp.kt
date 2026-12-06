@@ -1,7 +1,6 @@
 package com.pary.app.ui
 
 import android.content.Context
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.snap
@@ -161,11 +160,11 @@ private fun MoreWorkspace(
     Column(modifier = modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(
-                "ПРОФИЛЬ И ИНСТРУМЕНТЫ",
+                "ЕЩЁ · НАСТРОЙКИ И ИНСТРУМЕНТЫ",
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
                 color = MaterialTheme.colorScheme.primary,
             )
-            ChoiceRow(listOf("Профиль", "Задачи", "Фокус", "Интеллект"), section, onSelect = onSectionChange)
+            ChoiceRow(listOf("Настройки", "Задачи", "Фокус", "Помощник"), section, onSelect = onSectionChange)
         }
         Box(Modifier.weight(1f)) {
             when (section) {
@@ -188,21 +187,19 @@ private fun MainShell(initialTab: Int, initialMoreSection: Int = 0) {
         TabItem("Расписание", Icons.Filled.DateRange),
         TabItem("Оценки", Icons.Filled.Star),
         TabItem("Посещения", Icons.Filled.CheckCircle),
-        TabItem("Профиль", Icons.Filled.Person),
+        TabItem("Ещё", Icons.Filled.Person),
     )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = { ParyDock(tabs = tabs, selected = tab, onSelect = { tab = it }) },
     ) { pad ->
-        Crossfade(
-            targetState = tab,
-            animationSpec = tween(if (Store.animations) 210 else 0),
-            label = "swiss_screen_transition",
-        ) { t ->
-            tabStateHolder.SaveableStateProvider(t) {
+        // Render only the selected destination. Crossfade kept two complete,
+        // stateful screens alive during every tab change and caused avoidable frame work.
+        Box(Modifier.fillMaxSize()) {
+            tabStateHolder.SaveableStateProvider(tab) {
                 val contentModifier = Modifier.fillMaxSize().padding(pad)
-                when (t) {
+                when (tab) {
                     0 -> TodayScreen(
                         contentModifier,
                         onOpenTasks = { moreSection = 1; tab = 4 },

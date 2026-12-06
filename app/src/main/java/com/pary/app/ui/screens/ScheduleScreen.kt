@@ -39,10 +39,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pary.app.data.Lesson
 import com.pary.app.data.Parity
 import com.pary.app.data.Store
-import com.pary.app.ui.ChoiceRow
 import com.pary.app.ui.LocalExtra
 import com.pary.app.ui.ParyCard
 import com.pary.app.ui.Ru
@@ -64,10 +64,10 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
     val liveParity = Store.parityToday()
     val all = Store.lessons
     val dayItems = remember(all, parity) {
-        (0..6).associateWith { d ->
-            all.filter { it.day == d && (it.parity == Parity.BOTH || it.parity == parity) }
-                .sortedWith(compareBy({ it.start }, { it.end }))
-        }
+        all.asSequence()
+            .filter { it.parity == Parity.BOTH || it.parity == parity }
+            .groupBy { it.day }
+            .mapValues { (_, lessons) -> lessons.sortedWith(compareBy({ it.start }, { it.end })) }
     }
 
     LazyColumn(
@@ -83,19 +83,19 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(shape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f), shape)
                     .padding(17.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("ТВОЯ УЧЕБНАЯ НЕДЕЛЯ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Text("Расписание", style = MaterialTheme.typography.headlineMedium)
+                        Text("PARY  /  УЧЕБНЫЙ ПЛАН", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                        Text("Расписание", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Text(
-                            "${if (parity == Parity.NUM) "Числитель" else "Знаменатель"} · ${weekLessons.size} занятий",
+                            "${if (parity == Parity.NUM) "Числитель" else "Знаменатель"} · ${weekLessons.size} занятий на неделе",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
                         )
                     }
                     Box(
@@ -111,16 +111,16 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text("${todayLessons.size}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Text("сегодня", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${todayLessons.size}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                        Text("сегодня", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text("${weekLessons.size}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text("за неделю", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${weekLessons.size}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                        Text("за неделю", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text("${weekLessons.map { it.name }.distinct().size}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text("предметов", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${weekLessons.map { it.name }.distinct().size}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                        Text("предметов", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f))
                     }
                 }
             }
@@ -170,13 +170,9 @@ fun ScheduleScreen(modifier: Modifier = Modifier) {
         }
 
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionHeader("Сетка", modifier = Modifier.weight(1f))
-            }
-            ChoiceRow(
-                listOf("Числитель", "Знаменатель"),
-                view,
-                onSelect = { view = it },
+            SectionHeader(
+                "Пары по дням",
+                "${dayItems.values.sumOf { it.size }} занятий",
             )
         }
 
