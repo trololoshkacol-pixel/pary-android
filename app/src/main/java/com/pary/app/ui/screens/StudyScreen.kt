@@ -322,12 +322,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradesSection() {
             }
             Spacer(Modifier.height(10.dp))
             ThinProgress(((avg ?: 0.0) / 5.0).toFloat())
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "До «отлично» осталось " + ("%.2f".format(5.0 - (avg ?: 5.0))) + " балла",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (avg != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "До «отлично» осталось " + ("%.2f".format(5.0 - avg)) + " балла",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 
@@ -1075,19 +1077,36 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gradebookSection(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text("＋ Добавить баллы", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onAddAssessment(subject) })
-                if (final == null && r1 != null && r2 != null) {
-                    val needed = Logic.requiredExamPercent(subject, 70.0)
-                    if (needed != null) {
+                if (final == null) {
+                    val weightsTotal = subject.rating1Weight + subject.rating2Weight + subject.examWeight
+                    if (weightsTotal != 100) {
                         Text(
-                            if (needed <= 100.0) "Для итоговых 70% на экзамене нужно: ${String.format("%.1f", needed)}%"
-                            else "Цель 70% недостижима: даже для неё нужно ${String.format("%.1f", needed)}% на экзамене",
+                            "Сумма весов $weightsTotal% вместо 100%: итог не рассчитан. Открой настройки предмета.",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (needed <= 100.0) MaterialTheme.colorScheme.onSurfaceVariant else LocalExtra.current.warning,
+                            color = LocalExtra.current.warning,
                         )
+                    } else {
+                        // Цели берём из буквенной шкалы, чтобы не дублировать пороги.
+                        val targets = listOf(90.0, 80.0, 70.0).mapNotNull { target ->
+                            Logic.requiredExamPercent(subject, target)?.let { needed -> target to needed }
+                        }
+                        if (targets.isNotEmpty()) {
+                            Text(
+                                targets.joinToString("\n") { (target, needed) ->
+                                    val label = "${Logic.letterGrade(target).first} (${target.toInt()}%)"
+                                    when {
+                                        needed <= 0.0 -> "$label: уже обеспечено"
+                                        needed <= 100.0 -> "$label: на экзамене нужно ${String.format("%.1f", needed)}%"
+                                        else -> "$label: недостижимо (нужно ${String.format("%.1f", needed)}%)"
+                                    }
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
         }
     }
 }
-
