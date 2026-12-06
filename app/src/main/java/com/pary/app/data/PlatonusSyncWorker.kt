@@ -33,7 +33,7 @@ class PlatonusSyncWorker(context: Context, params: WorkerParameters) : Worker(co
         }
         out.lessons?.let { Store.replaceImported(it) }
         out.subjects?.let { Store.updateJournal(it) }
-        out.tasks?.let { Store.replacePlatonusTasks(it) }
+        out.usableTasks?.let { Store.replacePlatonusTasks(it) }
         out.attendance?.let { Store.replacePlatonusAttendance(it) }
         Store.updatePlatonusProfile(out.gpa, out.name, out.group)
         Store.updatePlatonusStatus(out.message)

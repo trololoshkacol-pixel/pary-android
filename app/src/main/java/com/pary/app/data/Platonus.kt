@@ -859,9 +859,13 @@ object PlatonusFullSync {
         val group: String,
         val scheduleError: String = "",
     ) {
+        /** Empty task responses are not deletion evidence; retain the last-known-good tasks. */
+        val usableTasks: List<Task>?
+            get() = tasks?.takeIf { it.isNotEmpty() }
+
         /** Profile-only success is still useful and must not be discarded as a total sync failure. */
         val hasUsableData: Boolean
-            get() = lessons != null || subjects != null || tasks != null || attendance != null ||
+            get() = lessons != null || subjects != null || usableTasks != null || attendance != null ||
                 gpa.isNotBlank() || name.isNotBlank() || group.isNotBlank()
     }
 
