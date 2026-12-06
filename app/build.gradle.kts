@@ -29,6 +29,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         applicationId = "com.pary.app"
         minSdk = 29
         targetSdk = 34
