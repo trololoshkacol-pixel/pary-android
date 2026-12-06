@@ -41,6 +41,8 @@ class PlatonusConnectionTest {
     fun attendancePayloadValidationRequiresAttendanceSchemaNotJustValidJson() {
         assertEquals(true, isValidAttendancePayload("""{"records":[]}"""))
         assertEquals(true, isValidAttendancePayload("""{"data":{"records":[]}}"""))
+        assertEquals(true, isValidAttendancePayload("""{"journalRecords":[]}"""))
+        assertEquals(true, isValidAttendancePayload("""{"attendanceList":[]}"""))
         assertEquals(true, isValidAttendancePayload("""[]"""))
         assertEquals(true, isValidAttendancePayload("""[{"status":"present","date":"2026-12-06"}]"""))
         assertEquals(false, isValidAttendancePayload(""))
