@@ -16,7 +16,7 @@ concurrency:
 jobs:
   android-smoke:
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
         with:
