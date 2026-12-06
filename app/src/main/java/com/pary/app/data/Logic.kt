@@ -124,6 +124,15 @@ object Logic {
         }
     }
 
+    /** Remaining whole seconds derived from an absolute deadline, resilient to delayed UI frames. */
+    fun timerRemainingSeconds(deadlineAtMillis: Long, nowMillis: Long): Int {
+        if (deadlineAtMillis <= nowMillis) return 0
+        val remainingMillis = deadlineAtMillis - nowMillis
+        return ((remainingMillis + 999L) / 1000L)
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
+    }
+
     fun average(values: List<Int>): Double? =
         if (values.isEmpty()) null else values.sum().toDouble() / values.size
 
