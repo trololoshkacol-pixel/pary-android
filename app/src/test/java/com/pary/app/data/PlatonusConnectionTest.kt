@@ -29,6 +29,42 @@ class PlatonusConnectionTest {
     }
 
     @Test
+    fun taskParserRejectsPartialArraysAndAcceptsCompleteEmptySnapshots() {
+        val client = Platonus("https://platonus.example.edu", "login", "password")
+        val valid = client.parseTaskArray(
+            org.json.JSONArray("""[{"taskName":"Эссе","subjectName":"Английский"}]"""),
+        )
+        val partial = client.parseTaskArray(
+            org.json.JSONArray("""[{"taskName":"Эссе"},null,{"taskName":"Тест"}]"""),
+        )
+        val empty = client.parseTaskArray(org.json.JSONArray())
+
+        assertEquals("Эссе", valid.value?.single()?.title)
+        assertEquals(null, partial.value)
+        assertEquals(emptyList<Task>(), empty.value)
+    }
+
+    @Test
+    fun journalParserRejectsPartialArraysAndAcceptsCompleteEmptySnapshots() {
+        val client = Platonus("https://platonus.example.edu", "login", "password")
+        val valid = client.parseJournalArray(
+            org.json.JSONArray("""[{"subjectName":"Математика","subjectID":17}]"""),
+        )
+        val partial = client.parseJournalArray(
+            org.json.JSONArray("""[{"subjectName":"Математика"},null]"""),
+        )
+        val missingName = client.parseJournalArray(
+            org.json.JSONArray("""[{"subjectName":""}]"""),
+        )
+        val empty = client.parseJournalArray(org.json.JSONArray())
+
+        assertEquals("Математика", valid.value?.single()?.name)
+        assertEquals(null, partial.value)
+        assertEquals(null, missingName.value)
+        assertEquals(emptyList<JournalSubject>(), empty.value)
+    }
+
+    @Test
     fun completeSnapshotMergeRequiresEveryTermToSucceed() {
         val merged = combineCompleteSnapshots(
             Platonus.Result<List<String>>(value = listOf("first")),
