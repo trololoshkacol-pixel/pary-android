@@ -45,7 +45,7 @@ jobs:
             echo "EMULATOR_BOOT_COMPLETED"
             adb devices -l
             adb shell getprop sys.boot_completed
-            timeout 8m ./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain --stacktrace
+            timeout 8m gradle :app:connectedDebugAndroidTest --no-daemon --console=plain --stacktrace
       - name: Upload instrumentation test results
         if: always()
         uses: actions/upload-artifact@v7
