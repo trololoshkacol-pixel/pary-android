@@ -48,6 +48,20 @@ object StoreBackupCodec {
 
     fun decode(text: String): StoreBackup? = runCatching {
         val root = JSONObject(text)
+        // Never partially import a backup produced by a newer app version: unknown
+        // sections or changed semantics could otherwise be silently lost on re-export.
+        val version = if (!root.has("version")) {
+            1
+        } else {
+            val rawVersion = (root.opt("version") as? Number)?.toDouble()
+            require(rawVersion != null && rawVersion.isFinite() &&
+                rawVersion >= 1.0 && rawVersion <= VERSION.toDouble() &&
+                rawVersion % 1.0 == 0.0
+            ) { "Unsupported backup version" }
+            rawVersion.toInt()
+        }
+        require(version <= VERSION) { "Backup was created by a newer PARY version" }
+
         val sectionNames = listOf(
             "lessons", "tasks", "grades", "gradebook", "exams", "notes", "att",
             "focusSessions", "journal", "platonusAttendance", "journalAt",
