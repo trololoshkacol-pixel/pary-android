@@ -402,7 +402,7 @@ private fun Header(today: LocalDate, day: List<Lesson>) {
             Box(Modifier.size(7.dp).clip(CircleShape).background(
                 if (day.isEmpty()) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary))
             Text(if (day.isEmpty()) "СЕГОДНЯ БЕЗ ЗАНЯТИЙ"
-                else "\${day.size} \${Ru.plural(day.size, "пара", "пары", "пар")} · ПЕРВАЯ В \${Ru.time(day.first().start)}",
+                else "${day.size} ${Ru.plural(day.size, "пара", "пары", "пар")} · ПЕРВАЯ В ${Ru.time(day.first().start)}",
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.45.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (parity.isNotBlank()) {
