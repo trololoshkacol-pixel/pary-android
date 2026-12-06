@@ -294,14 +294,19 @@ object Sync {
                 "stats" -> {
                     head = "МОЯ УЧЁБА · СТАТИСТИКА"
                     val avg = Store.avgAll()
-                    val total = Store.totalPresent() + Store.totalMissed()
-                    val percent = if (total == 0) null else Store.totalPresent() * 100 / total
+                    val gpa = Logic.weightedGpa(Store.gradebook)
+                    val attendance = Logic.attendanceSummary(Store.attendance.values, Store.platonusAttendance)
+                    val percent = attendance.percent
                     title = avg?.let { "Средний балл · " + String.format(java.util.Locale.US, "%.2f", it) }
+                        ?: gpa?.let { "GPA · " + String.format(java.util.Locale.US, "%.2f", it) }
                         ?: "Оценок пока нет"
-                    bodyLines = 4
-                    body = "Оценок: ${Store.grades.size}\nПосещаемость: " +
-                        (percent?.let { "$it% (${Store.totalPresent()}/$total)" } ?: "нет отметок") +
-                        "\nЗадач выполнено: ${Store.tasks.count { it.done }}/${Store.tasks.size}"
+                    bodyLines = 5
+                    body = buildList {
+                        add("Оценок: ${Store.grades.size}")
+                        if (gpa != null) add("Кредитный GPA: " + String.format(java.util.Locale.US, "%.2f", gpa))
+                        add("Посещаемость: " + (percent?.let { "$it% (${attendance.present}/${attendance.total})" } ?: "нет отметок"))
+                        add("Задач выполнено: ${Store.tasks.count { it.done }}/${Store.tasks.size}")
+                    }.joinToString("\n")
                     if (percent != null) pct = percent
                 }
                 "notes" -> {
