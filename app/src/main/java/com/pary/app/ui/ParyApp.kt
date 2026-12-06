@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -160,7 +161,7 @@ private fun MoreWorkspace(
     Column(modifier = modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(
-                "ЕЩЁ В PARY",
+                "ПРОФИЛЬ И ИНСТРУМЕНТЫ",
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -187,7 +188,7 @@ private fun MainShell(initialTab: Int, initialMoreSection: Int = 0) {
         TabItem("Расписание", Icons.Filled.DateRange),
         TabItem("Оценки", Icons.Filled.Star),
         TabItem("Посещения", Icons.Filled.CheckCircle),
-        TabItem("Ещё", Icons.Filled.Settings),
+        TabItem("Профиль", Icons.Filled.Person),
     )
 
     Scaffold(
