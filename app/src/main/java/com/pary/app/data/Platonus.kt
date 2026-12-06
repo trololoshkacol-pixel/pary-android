@@ -580,12 +580,13 @@ class Platonus(private val baseUrlRaw: String, private val login: String, privat
                 } ?: keys.firstOrNull { it.equals("status", true) }
                 val rawStatus = statusKey?.let { textValue(entry.opt(it)) }.orEmpty().trim()
                 if (rawStatus.isBlank()) continue
+                val rawDate = pickFrag(entry, "lessonDate", "visitDate", "date", "day")
+                if (rawDate.isBlank()) continue
                 val present = parseAttendancePresence(rawStatus)
                 if (present == null) {
                     complete = false
                     continue
                 }
-                val rawDate = pickFrag(entry, "lessonDate", "visitDate", "date", "day")
                 val dateText = formatJournalDate(rawDate)
                 val date = runCatching { java.time.LocalDate.parse(dateText, java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) }.getOrNull()
                 if (date == null) {
