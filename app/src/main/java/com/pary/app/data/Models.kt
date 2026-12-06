@@ -301,15 +301,26 @@ data class AssessmentRecord(
         .put("score", score).put("max", maxScore).put("date", date.toString()).put("note", note)
 
     companion object {
-        fun from(o: JSONObject): AssessmentRecord = AssessmentRecord(
-            id = o.optLong("id", newId()),
-            kind = AssessmentKind.entries.firstOrNull { it.key == o.optString("kind") } ?: AssessmentKind.RATING1,
-            title = o.optString("title", ""),
-            score = o.optDouble("score", 0.0).coerceAtLeast(0.0),
-            maxScore = o.optDouble("max", 100.0).coerceAtLeast(0.01),
-            date = runCatching { LocalDate.parse(o.optString("date")) }.getOrDefault(LocalDate.now()),
-            note = o.optString("note", ""),
-        )
+        fun from(o: JSONObject): AssessmentRecord {
+            // Backups are user-editable JSON. Normalize malformed point ranges so
+            // imported records cannot inflate a component beyond 100 percent.
+            val maxScore = o.optDouble("max", 100.0)
+                .takeIf { it.isFinite() && it > 0.0 }
+                ?: 100.0
+            val score = o.optDouble("score", 0.0)
+                .takeIf { it.isFinite() }
+                ?.coerceIn(0.0, maxScore)
+                ?: 0.0
+            return AssessmentRecord(
+                id = o.optLong("id", newId()),
+                kind = AssessmentKind.entries.firstOrNull { it.key == o.optString("kind") } ?: AssessmentKind.RATING1,
+                title = o.optString("title", ""),
+                score = score,
+                maxScore = maxScore,
+                date = runCatching { LocalDate.parse(o.optString("date")) }.getOrDefault(LocalDate.now()),
+                note = o.optString("note", ""),
+            )
+        }
     }
 }
 
