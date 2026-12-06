@@ -31,15 +31,15 @@ class PlatonusConnectionTest {
     @Test
     fun completeSnapshotMergeRequiresEveryTermToSucceed() {
         val merged = combineCompleteSnapshots(
-            Platonus.Result(value = listOf("first")),
-            Platonus.Result(value = listOf("second")),
+            Platonus.Result<List<String>>(value = listOf("first")),
+            Platonus.Result<List<String>>(value = listOf("second")),
         )
         val failed = combineCompleteSnapshots(
             Platonus.Result(value = listOf("first")),
-            Platonus.Result(error = "403"),
+            Platonus.Result<List<String>>(error = "403"),
         )
         val emptySuccess = combineCompleteSnapshots(
-            Platonus.Result(value = emptyList()),
+            Platonus.Result<List<String>>(value = emptyList()),
             Platonus.Result(value = emptyList()),
         )
 
