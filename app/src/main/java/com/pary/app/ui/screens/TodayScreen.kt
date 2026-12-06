@@ -421,6 +421,12 @@ private fun Header(today: LocalDate, day: List<Lesson>) {
 
 @Composable
 private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTime) {
+    val nextDay = remember(today, Store.lessons, Store.anchor, Store.anchorParity) {
+        (1..7).firstNotNullOfOrNull { offset ->
+            val date = today.plusDays(offset.toLong())
+            Store.dayLessons(date).firstOrNull()?.let { date to it }
+        }
+    }
     val accent = MaterialTheme.colorScheme.primary
     val heroText = MaterialTheme.colorScheme.onPrimaryContainer
     val heroMuted = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
@@ -501,14 +507,10 @@ private fun Hero(cur: Lesson?, next: Lesson?, today: LocalDate, now: LocalDateTi
                 )
                 Spacer(Modifier.height(6.dp))
                 Text("Свободный день", style = MaterialTheme.typography.headlineSmall, color = heroText)
-                val nx = (1..7).firstNotNullOfOrNull { i ->
-                    val d = today.plusDays(i.toLong())
-                    Store.dayLessons(d).firstOrNull()?.let { d to it }
-                }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    if (nx != null)
-                        "Ближайшая пара: ${Ru.dow(nx.first)} в ${Ru.time(nx.second.start)} · ${nx.second.name}"
+                    if (nextDay != null)
+                        "Ближайшая пара: ${Ru.dow(nextDay.first)} в ${Ru.time(nextDay.second.start)} · ${nextDay.second.name}"
                     else "В ближайшую неделю пар нет",
                     style = MaterialTheme.typography.bodyMedium,
                     color = heroMuted,
