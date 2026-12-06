@@ -854,7 +854,6 @@ object PlatonusGrades {
 }
 
 
-/** Полная синхронизация только по реально существующим и проверяемым API-методам. */
 /** Combine provider snapshots only when every requested partition succeeded. */
 internal fun <T> combineCompleteSnapshots(vararg snapshots: Platonus.Result<List<T>>): List<T>? {
     if (snapshots.isEmpty()) return null
@@ -865,6 +864,7 @@ internal fun <T> combineCompleteSnapshots(vararg snapshots: Platonus.Result<List
     return combined
 }
 
+/** Полная синхронизация только по реально существующим и проверяемым API-методам. */
 object PlatonusFullSync {
     data class Out(
         val message: String,
