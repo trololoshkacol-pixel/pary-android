@@ -46,6 +46,42 @@ class PlatonusConnectionTest {
     }
 
     @Test
+    fun emptyTaskResponseIsNotTreatedAsUsableDataOrDeletionEvidence() {
+        val emptyTasks = PlatonusFullSync.Out(
+            message = "Авторизация успешна",
+            version = "",
+            lessons = null,
+            subjects = null,
+            tasks = emptyList(),
+            attendance = null,
+            gpa = "",
+            name = "",
+            group = "",
+        )
+
+        assertEquals(null, emptyTasks.usableTasks)
+        assertEquals(false, emptyTasks.hasUsableData)
+    }
+
+    @Test
+    fun profileSuccessDoesNotMakeEmptyTaskResponseReplaceExistingTasks() {
+        val profileOnly = PlatonusFullSync.Out(
+            message = "Авторизация успешна · Профиль загружен",
+            version = "",
+            lessons = null,
+            subjects = null,
+            tasks = emptyList(),
+            attendance = null,
+            gpa = "",
+            name = "Студент",
+            group = "ИС-24",
+        )
+
+        assertEquals(true, profileOnly.hasUsableData)
+        assertEquals(null, profileOnly.usableTasks)
+    }
+
+    @Test
     fun fullSyncRecognizesCompleteFailureAsNoUsableData() {
         val failed = PlatonusFullSync.Out(
             message = "Доступ запрещён (403)",
