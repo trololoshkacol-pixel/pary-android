@@ -112,7 +112,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             val ok = text != null && Store.importJson(text)
             Toast.makeText(
                 ctx,
-                if (ok) "Данные загружены" else "Не получилось прочитать файл",
+                if (ok) "Данные загружены" else "Не удалось импортировать или сохранить данные",
                 Toast.LENGTH_LONG,
             ).show()
             if (ok) Sync.refreshAsync(ctx)
