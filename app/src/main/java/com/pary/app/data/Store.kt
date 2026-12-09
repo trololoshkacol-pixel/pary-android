@@ -677,6 +677,7 @@ object Store {
     )
 
     fun importJson(text: String): Boolean {
+        if (sp == null) return false
         return runCatching {
             val backup = StoreBackupCodec.decode(text) ?: return false
 
@@ -693,7 +694,11 @@ object Store {
             backup.platonusAttendance?.let { platonusAttendance = it.distinctBy { record -> record.key + record.subject } }
             backup.journalAt?.let { journalAt = it }
             persist()
-            true
+            completeAfterPersistenceFlush(
+                flush = { flushPersistence() },
+                onSuccess = { true },
+                onFailure = { false },
+            )
         }.getOrDefault(false)
     }
 }
