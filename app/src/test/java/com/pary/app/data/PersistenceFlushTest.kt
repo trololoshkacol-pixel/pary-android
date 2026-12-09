@@ -27,4 +27,15 @@ class PersistenceFlushTest {
         assertEquals("success", result)
         assertEquals(listOf("flush", "success"), events)
     }
+
+    @Test
+    fun backupImportDoesNotReportSuccessWhenPersistenceFlushFails() {
+        val imported = completeAfterPersistenceFlush(
+            flush = { false },
+            onSuccess = { true },
+            onFailure = { false },
+        )
+
+        assertEquals(false, imported)
+    }
 }
