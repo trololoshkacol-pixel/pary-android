@@ -106,16 +106,18 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            val text = runCatching {
-                readChatExport(ctx, uri)
-            }.getOrNull()
-            val ok = text != null && Store.importJson(text)
-            Toast.makeText(
-                ctx,
-                if (ok) "Данные загружены" else "Не удалось импортировать или сохранить данные",
-                Toast.LENGTH_LONG,
-            ).show()
-            if (ok) Sync.refreshAsync(ctx)
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    val text = readChatExport(ctx, uri)
+                    text != null && Store.importJson(text)
+                }
+                Toast.makeText(
+                    ctx,
+                    if (ok) "Данные загружены" else "Не удалось импортировать или сохранить данные",
+                    Toast.LENGTH_LONG,
+                ).show()
+                if (ok) Sync.refreshAsync(ctx)
+            }
         }
     }
     val calendarImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
