@@ -106,4 +106,39 @@ class EncryptedSecretsTest {
         assertNull(result.fallbackCiphertext)
     }
 
+    @Test
+    fun legacySecretMigrationPersistsOnlyEncryptedValue() {
+        var persisted: String? = null
+        val migrated = Secure.migrateLegacySecret(
+            stored = "legacy-token",
+            plaintext = "legacy-token",
+            encrypt = { "enc:$it" },
+            persist = { persisted = it },
+        )
+        assertTrue(migrated)
+        assertEquals("enc:legacy-token", persisted)
+    }
+
+    @Test
+    fun failedEncryptionKeepsLegacySecretUnchanged() {
+        var persistCalled = false
+        val migrated = Secure.migrateLegacySecret(
+            stored = "legacy-token",
+            plaintext = "legacy-token",
+            encrypt = { error("Keystore unavailable") },
+            persist = { persistCalled = true },
+        )
+        assertFalse(migrated)
+        assertFalse(persistCalled)
+    }
+
+    @Test
+    fun encryptedOrEmptySecretIsNotMigratedAgain() {
+        var persistCalled = false
+        val persist: (String) -> Unit = { persistCalled = true }
+        assertFalse(Secure.migrateLegacySecret("enc:already-encrypted", "token", { "enc:$it" }, persist))
+        assertFalse(Secure.migrateLegacySecret("", "", { "enc:$it" }, persist))
+        assertFalse(persistCalled)
+    }
+
 }

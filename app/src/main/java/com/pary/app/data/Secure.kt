@@ -41,6 +41,21 @@ object Secure {
     /** Plaintext values from older releases are migrated on the next successful Keystore access. */
     fun needsMigration(stored: String): Boolean = stored.isNotEmpty() && !stored.startsWith("enc:")
 
+    /**
+     * Encrypts a legacy value before persisting it. Persistence is supplied by the caller so
+     * Android storage can use a non-blocking write without coupling this policy to SharedPreferences.
+     */
+    internal fun migrateLegacySecret(
+        stored: String,
+        plaintext: String,
+        encrypt: (String) -> String,
+        persist: (String) -> Unit,
+    ): Boolean {
+        if (!needsMigration(stored) || plaintext.isEmpty()) return false
+        val encrypted = runCatching { encrypt(plaintext) }.getOrNull() ?: return false
+        return runCatching { persist(encrypted) }.isSuccess
+    }
+
     fun encrypt(text: String): String {
         if (text.isEmpty()) return ""
         val cipher = Cipher.getInstance(TRANSFORM)

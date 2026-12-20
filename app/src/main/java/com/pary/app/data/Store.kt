@@ -202,11 +202,13 @@ object Store {
                 unreadableCiphertext = stored.takeIf { it.startsWith("enc:") },
             )
         }
-        if (Secure.needsMigration(stored) && value.isNotEmpty()) {
-            runCatching { Secure.encrypt(value) }.onSuccess { encrypted ->
-                // Keep the original value if Keystore is temporarily unavailable.
-                s.edit().putString(key, encrypted).commit()
-            }
+        Secure.migrateLegacySecret(
+            stored = stored,
+            plaintext = value,
+            encrypt = Secure::encrypt,
+        ) { encrypted ->
+            // Keep legacy data if Keystore fails; apply() avoids blocking Store.init().
+            s.edit().putString(key, encrypted).apply()
         }
         return SecretReadResult(value = value, unreadableCiphertext = null)
     }
